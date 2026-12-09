@@ -52,10 +52,10 @@ sequenceDiagram
 
 ## 3. Fail-Closed Privacy Rules
 
-1. **Default sensitive local-only:** `CloudPrivacyPolicy()` defaults to `cloud_routing_enabled=False` and `local_only=True`. Missing privacy contexts fail closed as `SENSITIVE_HEALTH_CLAIM`.
-2. **Sensitive health claims:** Cloud transmission requires both `CloudPrivacyPolicy.allow_sensitive_claim_cloud=True` and explicit `PrivacyRequestContext.authorized_sensitive_cloud(authorized_by=..., reason=...)`.
-3. **Synthetic tests:** `PrivacyRequestContext.synthetic_test_request()` allows mocked/non-sensitive tests to exercise Gemini/Groq adapters when `allow_synthetic_non_sensitive_cloud=True`, without relaxing sensitive-claim checks.
-4. **No silent local-to-cloud escape:** Unauthorized requests filter out all cloud providers immediately and either execute on eligible local Ollama or fail with `CLOUD_PRIVACY_BLOCKED`.
+1. **Default sensitive local-only:** `CloudPrivacyPolicy()` defaults to `cloud_routing_enabled=False` and `local_only=True`. Missing or invalid privacy contexts fail closed as `SENSITIVE_HEALTH_CLAIM`.
+2. **Caller-asserted sensitive cloud authorization & production limitation:** Cloud transmission of sensitive claim data requires both `CloudPrivacyPolicy.allow_sensitive_claim_cloud=True` and explicit `PrivacyRequestContext.authorized_sensitive_cloud(authorized_by=..., reason=...)`, which rejects blank reasons and automated/non-human identifiers (`AUTO`, `SYSTEM`, `BOT`, `LLM`, `AI`, `EXECUTOR`, `PIPELINE`, `AGENT`). **Important limitation:** `authorized_by` and `reason` are caller-asserted application metadata, not IdP/RBAC identity or verifiable patient consent; production cloud deployments require external identity, RBAC, and consent enforcement before creating sensitive cloud contexts.
+3. **Orchestrator-level enforcement & scoped context binding:** `AgentOrchestrator` enforces `privacy_context` (defaulting to `PrivacyRequestContext.sensitive_local_only()`) even when injected directly with `GeminiJsonAdapter` / `GroqJsonAdapter` via `llm_client` (blocking before ingestion/agents with `CLOUD_PRIVACY_BLOCKED`) and binds its `privacy_context` through `RoutedLLMClient.scoped_privacy_context(...)` so a permissive `RoutedLLMClient.default_privacy_context` (such as `synthetic_test_request()`) never leaks into claim runs.
+4. **No silent local-to-cloud escape:** Unauthorized requests filter out all cloud providers immediately and either execute on eligible local Ollama or fail with `CLOUD_PRIVACY_BLOCKED`. When `local_only=True`, cloud providers are excluded even if caller authorization metadata is supplied.
 
 ---
 
@@ -66,13 +66,13 @@ sequenceDiagram
 | `AUTH_ERROR` | Quarantine affected `credential_id` | Retry next eligible key (`<= max_key_attempts`) or fall back to next provider |
 | `RATE_LIMIT` | Apply cooldown to affected `credential_id` | Retry next eligible key or fall back to next provider |
 | `QUOTA_EXHAUSTED` | Cool down shared `quota_domain` (all keys in same project/org blocked together) | Try key in another `quota_domain` or fall back to next provider |
-| `TRANSIENT_SERVER_ERROR` | Record transient failure on key | Skip extra keys; fall back to next provider |
-| `NETWORK_TIMEOUT` | Record network timeout on key | Skip extra keys; fall back to next provider |
+| `TRANSIENT_SERVER_ERROR` | Record transient failure on key | Definite HTTP `500`/`502`/`503` fails over to next provider; ambiguous connection drops (`RemoteProtocolError`, generic `APIConnectionError`) **STOP** unless `allow_ambiguous_failover=True` |
+| `NETWORK_TIMEOUT` | Record network timeout on key (no quarantine) | Only pre-dispatch connect failures (`ConnectTimeout`, `ConnectionRefusedError`, `DEFINITIVE_FAILURE`) fail over; post-dispatch/read/gateway timeouts (`ReadTimeout`, `APITimeoutError`, `504`, `AMBIGUOUS_OUTCOME`) **STOP** to avoid duplicate remote execution/billing unless `allow_ambiguous_failover=True` |
 | `INVALID_MODEL` | Disable `(provider, model)` route for session | Do not quarantine/rotate keys; fall back to next provider |
 | `INVALID_REQUEST` | No key blame | **STOP** immediately (no failover) |
 | `INVALID_JSON` | No key blame | **STOP** immediately (no key rotation or failover) |
 | `SCHEMA_VALIDATION_ERROR` | No key blame | **STOP** immediately (no key rotation or failover) |
-| `UNKNOWN_PROVIDER_ERROR` | Unclassified | Conservative bounded provider failover (`<= max_provider_attempts`) |
+| `UNKNOWN_PROVIDER_ERROR` | Ambiguous outcome by default | **STOP** unless `allow_ambiguous_failover=True` |
 
 Atomic reservations via `CredentialReservationManager.reserve(..., exclude_credential_ids=...)` ensure failed credentials are never repeated in the same request, locks are released before SDK/HTTP execution, and concurrent workers select distinct eligible keys deterministically.
 
@@ -81,7 +81,7 @@ Atomic reservations via `CredentialReservationManager.reserve(..., exclude_crede
 ## 5. Local Ollama Fallback & Mac Memory Safeguards
 
 - `ProviderRegistry.get("ollama")` and `RoutedLLMClient.check_availability(probe_providers=False)` perform zero network or model-loading calls.
-- Before calling `OllamaJsonAdapter.chat_json(...)`, `RoutedLLMClient` checks both `check_availability()` and `evaluate_local_ollama_memory()` (monitoring `/api/ps` resident model status, pre-load `>= 5.00 GB` available RAM when not loaded, runtime `>= 1.25 GB`, swap `<= 10.00 GB`, Ollama RSS `<= 7.00 GB`, free memory `>= 15%`, VM pressure `< 4`, disk `>= 10.00 GB`, and fail-closed telemetry checks).
+- Before calling `OllamaJsonAdapter.chat_json(...)`, `RoutedLLMClient` checks both `check_availability()` and `evaluate_local_ollama_memory()` (monitoring `/api/ps` resident model status, pre-load `>= 5.00 GB` available RAM when not loaded, runtime `>= 1.25 GB`, swap `<= 10.00 GB`, combined deduplicated Ollama RSS `<= 6.50 GB` across GUI, `ollama serve`, and `llama-server`/runner children, free memory `>= 15%`, VM pressure `< 4`, disk `>= 10.00 GB`, and fail-closed telemetry checks including unidentified runner RSS when a model is loaded).
 - When memory safeguards reject or Ollama is unavailable, `RoutedLLMClient` returns a controlled failure without loading a large model.
 
 ---
@@ -96,4 +96,4 @@ Atomic reservations via `CredentialReservationManager.reserve(..., exclude_crede
 ## 7. Non-Secret Configuration & Limitations
 
 - Example routing profiles: [llm_routing.example.json](file:///Users/vinit/Vinit/ITM/Agent%20AI%20Foundations/Major%20Project/suraksha-claim-processor/docs/phase4/llm_routing.example.json). Provider quota thresholds and rate limits depend on your actual Google Cloud / Groq account plan and cannot be inferred statically.
-- Limitation: Actual end-to-end cloud throughput, latency, and billing behavior require live credentials in an authorized environment; Milestone 4 verifies all routing logic offline with deterministic mocks and clocks.
+- Limitation: Actual end-to-end cloud throughput, latency, HTTP timeout behavior, and billing behavior require live credentials in an authorized environment; Milestones 4 and 4A verify routing, privacy, memory, and outcome-certainty logic offline with deterministic mocks, exception doubles, and clocks (`allow_ambiguous_failover` defaults to `False`). See [milestone4a_safety_verification.md](file:///Users/vinit/Vinit/ITM/Agent%20AI%20Foundations/Major%20Project/suraksha-claim-processor/docs/phase4/milestone4a_safety_verification.md) for full safety audit evidence.
