@@ -53,10 +53,10 @@ flowchart LR
 
 | Path | Purpose |
 |---|---|
-| `src/suraksha_claim_processor/` | Core Planner DAG, 5 executors, `financials.py`, `ingestion.py`, `human_review.py`, `orchestrator.py`, `cost_analysis.py`, `cli.py`, `web_demo.py`, `llm/` multi-provider subsystem |
-| `scripts/` | Dataset builder & validator, OCR/Qwen/Phase 3 benchmarks, CLI claim runner, local web demo launcher (`demo_ui.py`) |
+| `src/suraksha_claim_processor/` | Core Planner DAG, 5 executors, `financials.py`, `ingestion.py`, `human_review.py`, `orchestrator.py`, `cost_analysis.py`, `cli.py`, `web_demo.py`, `dashboard_data.py`, `llm/` multi-provider subsystem |
+| `scripts/` | Dataset builder & validator, OCR/Qwen/Phase 3 benchmarks, CLI claim runner, stdlib web demo (`demo_ui.py`), optional Streamlit workbench (`streamlit_app.py`) |
 | `data/` | `250` claims / `1,250` PDFs, Draft 2020-12 schemas, source licenses ([SOURCES_AND_LICENSES.md](file:///Users/vinit/Vinit/ITM/Agent%20AI%20Foundations/Major%20Project/suraksha-claim-processor/data/sources/SOURCES_AND_LICENSES.md)), preserved case study `C-7781`, manifests |
-| `tests/` | `14` deterministic offline test modules + guarded live Ollama tests |
+| `tests/` | `15` deterministic offline test modules + guarded live Ollama tests |
 | `docs/` | Architecture, Data Flow, Planner–Executor, LLM Routing (+ `docs/phase4/`), Privacy & Security, Financials, Evaluation, Testing, Demo Guide, Limitations |
 | `reports/` | Audit matrix, test/evaluation/security reports, OCR benchmark, Phase 3 checkpoints, `FINAL_PROJECT_DELIVERY.md` |
 
@@ -70,7 +70,7 @@ flowchart LR
 uv sync
 ```
 
-*(Requires Python `>= 3.13`, `uv`, and local `tesseract` OCR with `eng` language data; optional cloud extras: `uv sync --extra cloud`.)*
+*(Requires Python `>= 3.13`, `uv`, and local `tesseract` OCR with `eng` language data; optional extras: `--extra cloud`, `--extra dashboard`, or `--all-extras`.)*
 
 ### Run the Interactive Local Web Workbench (Use Brave Browser)
 
@@ -78,6 +78,19 @@ uv sync
 uv run python scripts/demo_ui.py --port 8765
 # Open http://127.0.0.1:8765 in Brave Browser
 ```
+
+### Run the Optional Streamlit Demonstration Dashboard (Use Brave Browser)
+
+```bash
+# Install optional Streamlit presentation dependency (core works without it)
+uv sync --extra dashboard
+
+# Launch Suraksha | Intelligent Claims Workbench locally
+uv run --extra dashboard streamlit run scripts/streamlit_app.py
+# Open the printed 127.0.0.1 / localhost URL in Brave Browser
+```
+
+Sections: **Overview Dashboard**, **Run a Synthetic Claim** (`PENDING_HUMAN_DECISION` enforced, synthetic IDs only, local-only execution), **Execution Trace** (DAG steps, dependencies, replans/escalations), and **Financial Analysis** (`C-7781 = ₹63,000` breakdown + ReAct vs Planner–Executor `12%` replanning cost model). Full details & limitations: [STREAMLIT_DASHBOARD.md](file:///Users/vinit/Vinit/ITM/Agent%20AI%20Foundations/Major%20Project/suraksha-claim-processor/docs/STREAMLIT_DASHBOARD.md).
 
 ### Run CLI Workflows
 
@@ -102,7 +115,7 @@ uv run suraksha-claim-processor cost --days 30
 ### Run Tests & Dataset Validation
 
 ```bash
-# Deterministic offline test suite (all 14 offline test files)
+# Deterministic offline test suite (all 15 offline test files; install --all-extras for AppTest + cloud adapters)
 uv run python -m unittest \
   tests/test_models.py tests/test_planner.py tests/test_pipeline_and_dataset.py \
   tests/test_financials_cost_and_security.py tests/test_acceptance_scenarios.py \
@@ -110,7 +123,7 @@ uv run python -m unittest \
   tests/test_glm_ocr_mocked.py tests/test_phase3_semantic_eval.py \
   tests/test_provider_protocol.py tests/test_credential_manager.py \
   tests/test_provider_adapters.py tests/test_provider_routing.py \
-  tests/test_milestone4a_safety.py -v
+  tests/test_milestone4a_safety.py tests/test_streamlit_dashboard.py -v
 
 # Verify dataset manifests, schemas, split leakage, and financial math (250 claims / 1,250 PDFs)
 uv run python scripts/validate_dataset.py
