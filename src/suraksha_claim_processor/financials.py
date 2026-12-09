@@ -10,8 +10,9 @@ hospital diagnoses (ICD-10), procedure codes, medications, and lab panels.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from decimal import ROUND_HALF_EVEN, Decimal
-from typing import Any
+from decimal import ROUND_HALF_EVEN, Decimal, InvalidOperation
+import re
+from typing import Any, Mapping, Sequence
 
 
 @dataclass(frozen=True)
@@ -333,6 +334,42 @@ TEMPLATE_BY_PROC: dict[str, ClinicalTemplate] = {
 }
 
 
+_INR_CLEAN_RE = re.compile(r"^\s*(?:₹|inr|rs\.?)?\s*([+-]?[0-9][0-9,]*(?:\.[0-9]+)?)\s*$", re.IGNORECASE)
+
+
+def parse_inr_amount(raw: Any, *, allow_zero: bool = True) -> float | None:
+    """Parse an INR monetary value conservatively without guessing missing/ambiguous strings.
+
+    Accepts ints, floats, Decimals, and formatted INR strings (e.g. ``'₹63,000.00'``,
+    ``'INR 5,00,000'``, ``'Rs. 1,250.5'``). Rejects booleans, NaN/Inf, negative
+    amounts, and ambiguous text (returns ``None``).
+    """
+    if raw is None or isinstance(raw, bool):
+        return None
+    if isinstance(raw, (int, float, Decimal)):
+        try:
+            d = Decimal(str(raw))
+        except InvalidOperation:
+            return None
+    elif isinstance(raw, str):
+        m = _INR_CLEAN_RE.match(raw)
+        if not m:
+            return None
+        cleaned = m.group(1).replace(",", "")
+        try:
+            d = Decimal(cleaned)
+        except InvalidOperation:
+            return None
+    else:
+        return None
+
+    if not d.is_finite():
+        return None
+    if d < Decimal("0") or (not allow_zero and d == Decimal("0")):
+        return None
+    return float(d.quantize(Decimal("0.01"), rounding=ROUND_HALF_EVEN))
+
+
 def calculate_payout(
     *,
     stay_days: int,
@@ -346,6 +383,7 @@ def calculate_payout(
     consumables_covered: bool,
     policy_status: str = "active",
     other_exclusions_deduction: float = 0.0,
+    prior_utilized_sum_insured: float = 0.0,
     hold_or_reject: bool = False,
 ) -> dict[str, float]:
     """Deterministically compute claim deductions, eligible amount, and payout in INR.
@@ -375,6 +413,7 @@ def calculate_payout(
         "room_rent_limit": room_rent_limit,
         "co_payment_pct": co_payment_pct,
         "other_exclusions_deduction": other_exclusions_deduction,
+        "prior_utilized_sum_insured": prior_utilized_sum_insured,
     }
     for name, val in numeric_checks.items():
         if isinstance(val, bool) or not isinstance(val, (int, float)) or float(val) < 0:
@@ -395,6 +434,8 @@ def calculate_payout(
     d_limit = _q2(Decimal(str(room_rent_limit)))
     d_copay_pct = Decimal(str(co_payment_pct))
     d_other = _q2(Decimal(str(other_exclusions_deduction)))
+    d_prior_si = _q2(Decimal(str(prior_utilized_sum_insured)))
+    d_available_si = _q2(max(Decimal("0.00"), d_si - d_prior_si))
 
     d_room_total = _q2(d_days * d_room)
     d_reconciled = _q2(d_room_total + d_doc + d_med + d_cons)
@@ -418,7 +459,7 @@ def calculate_payout(
             d_reconciled - d_room_excess - d_prop_ded - d_excl_cons - d_other_clamped,
         )
     )
-    d_capped_eligible = _q2(min(d_raw_eligible, max(Decimal("0.00"), d_si)))
+    d_capped_eligible = _q2(min(d_raw_eligible, d_available_si))
     d_si_cap_ded = _q2(max(Decimal("0.00"), d_raw_eligible - d_capped_eligible))
 
     clamped_pct = max(Decimal("0.0"), min(Decimal("100.0"), d_copay_pct))
@@ -452,4 +493,68 @@ def calculate_payout(
         "expected_deductions": float(d_exp_ded),
         "net_calculated_payout": float(d_net_calc),
         "expected_payout": float(d_exp_payout),
+    }
+
+
+def calculate_shared_policy_payouts(
+    claims: Sequence[Mapping[str, Any]],
+    *,
+    annual_sum_insured: float,
+    room_rent_limit: float,
+    co_payment_pct: float,
+    consumables_covered: bool,
+    policy_status: str = "active",
+    initial_utilized_sum_insured: float = 0.0,
+) -> dict[str, Any]:
+    """Deterministically settle multiple sequential claims against one shared policy sum insured.
+
+    Tracks utilized sum insured using post-co-pay payable amounts (or remaining balance
+    consumption up to ``annual_sum_insured``) so subsequent claims reflect prior utilization
+    and exhaustion safely without producing negative payouts.
+    """
+    if isinstance(annual_sum_insured, bool) or float(annual_sum_insured) < 0:
+        raise ValueError("annual_sum_insured must be non-negative")
+    if isinstance(initial_utilized_sum_insured, bool) or float(initial_utilized_sum_insured) < 0:
+        raise ValueError("initial_utilized_sum_insured must be non-negative")
+
+    total_si = Decimal(str(annual_sum_insured)).quantize(Decimal("0.01"), rounding=ROUND_HALF_EVEN)
+    utilized = Decimal(str(initial_utilized_sum_insured)).quantize(Decimal("0.01"), rounding=ROUND_HALF_EVEN)
+    results: list[dict[str, Any]] = []
+
+    for idx, item in enumerate(claims):
+        before_rem = max(Decimal("0.00"), total_si - utilized)
+        calc = calculate_payout(
+            stay_days=int(item["stay_days"]),
+            room_rent_per_day=float(item["room_rent_per_day"]),
+            doctor_nursing=float(item["doctor_nursing"]),
+            medicines=float(item["medicines"]),
+            consumables=float(item["consumables"]),
+            sum_insured=float(total_si),
+            prior_utilized_sum_insured=float(utilized),
+            room_rent_limit=float(item.get("room_rent_limit", room_rent_limit)),
+            co_payment_pct=float(item.get("co_payment_pct", co_payment_pct)),
+            consumables_covered=bool(item.get("consumables_covered", consumables_covered)),
+            policy_status=str(item.get("policy_status", policy_status)),
+            other_exclusions_deduction=float(item.get("other_exclusions_deduction", 0.0)),
+            hold_or_reject=bool(item.get("hold_or_reject", False)),
+        )
+        paid = Decimal(str(calc["expected_payout"])).quantize(Decimal("0.01"), rounding=ROUND_HALF_EVEN)
+        utilized = min(total_si, utilized + paid)
+        after_rem = max(Decimal("0.00"), total_si - utilized)
+        results.append(
+            {
+                "claim_index": idx,
+                "claim_id": str(item.get("claim_id") or f"CLAIM-{idx + 1}"),
+                "remaining_sum_insured_before": float(before_rem),
+                "remaining_sum_insured_after": float(after_rem),
+                "sum_insured_exhausted_before": before_rem <= Decimal("0.00"),
+                **calc,
+            }
+        )
+
+    return {
+        "annual_sum_insured": float(total_si),
+        "total_utilized_sum_insured": float(utilized),
+        "final_remaining_sum_insured": float(max(Decimal("0.00"), total_si - utilized)),
+        "claim_results": results,
     }

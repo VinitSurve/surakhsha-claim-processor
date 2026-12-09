@@ -13,6 +13,7 @@ from __future__ import annotations
 import copy
 import datetime as dt
 import json
+import os
 from dataclasses import asdict, dataclass
 from enum import Enum
 from pathlib import Path
@@ -84,7 +85,12 @@ class HumanDecision:
         if not isinstance(self.officer_id, str) or not self.officer_id.strip():
             raise ValueError("officer_id cannot be empty")
         upper_officer = self.officer_id.strip().upper()
-        if any(tok == upper_officer or upper_officer.startswith(tok + "-") for tok in _NON_HUMAN_TOKENS):
+        if any(
+            tok == upper_officer
+            or upper_officer.startswith(tok + "-")
+            or upper_officer.startswith(tok + "_")
+            for tok in _NON_HUMAN_TOKENS
+        ):
             raise PermissionError(f"Automated or non-human actor '{self.officer_id}' cannot record a human decision")
         if not isinstance(self.decision, HumanDecisionType):
             raise ValueError("decision must be a valid HumanDecisionType")
@@ -157,8 +163,16 @@ class HumanDecisionAuditLog:
 
         if self._log_path is not None:
             self._log_path.parent.mkdir(parents=True, exist_ok=True)
-            with open(self._log_path, "a", encoding="utf-8") as f:
-                f.write(json.dumps(entry) + "\n")
+            fd = os.open(self._log_path, os.O_WRONLY | os.O_CREAT | os.O_APPEND, 0o600)
+            try:
+                handle = os.fdopen(fd, "a", encoding="utf-8")
+            except Exception:
+                os.close(fd)
+                raise
+            with handle:
+                handle.write(json.dumps(entry) + "\n")
+                handle.flush()
+            os.chmod(self._log_path, 0o600)
 
         return copy.deepcopy(entry)
 
