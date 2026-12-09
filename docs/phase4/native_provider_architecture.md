@@ -36,10 +36,8 @@ Wraps the existing `OllamaClient` (`src/suraksha_claim_processor/llm_client.py`)
 
 ---
 
-## 3. Planned Integration Points (Future Milestones Only)
+## 3. Milestone Status & Remaining Scope
 
-Support for cloud providers, multi-key management, and automatic routing is **not implemented in Milestone 1** and awaits explicit authorization in subsequent milestones:
-
-1. **Native Credential, Health & Quota Tracking (`Milestone 2`):** Add `APIKeyManager` (macOS Keychain via `/usr/bin/security` and CI env fallback), `KeyHealthTracker` (cooldowns, quarantine, in-flight leases), and `QuotaDomainTracker` (project-level / org-level limits).
-2. **Cloud Provider Adapters & Wire Schema Normalization (`Milestone 3`):** Implement native adapters (such as future Google Gemini and Groq adapters) with per-provider wire-schema normalization while continuing to enforce unmodified local Draft 2020-12 JSON Schema validation.
-3. **Deterministic Router & Failover Policy (`Milestone 4`):** Implement `ProviderRegistry`, `ProviderFallbackPolicy`, and `RoutedLLMClient` over `StructuredJsonClient` with distinct `key_rotation`, `provider_failover`, and `local_ollama_fallback` telemetry and controlled escalation when all routes fail.
+1. **Native Credential, Health & Quota Tracking (`Milestone 2 — Implemented`):** `APIKeyManager`, `MacOSKeychainSecretStore`, `EnvironmentSecretStore`, `KeyHealthTracker`, `QuotaDomainTracker`, and `CredentialReservationManager` implemented under `src/suraksha_claim_processor/llm/credentials/` (see [credential_management_architecture.md](file:///Users/vinit/Vinit/ITM/Agent%20AI%20Foundations/Major%20Project/suraksha-claim-processor/docs/phase4/credential_management_architecture.md)).
+2. **Cloud Provider Adapters & Wire Schema Normalization (`Milestone 3 — Implemented`):** `GeminiJsonAdapter` and `GroqJsonAdapter` implemented under `src/suraksha_claim_processor/llm/providers/` with Draft 2020-12 post-parse validation, error normalization, and `APIKeyManager` integration (see [provider_adapters.md](file:///Users/vinit/Vinit/ITM/Agent%20AI%20Foundations/Major%20Project/suraksha-claim-processor/docs/phase4/provider_adapters.md)).
+3. **Deterministic Router & Failover Policy (`Milestone 4 — Deferred`):** `ProviderRegistry`, `ProviderFallbackPolicy`, and `RoutedLLMClient` over `StructuredJsonClient` with explicit `key_rotation`, `provider_failover`, and `local_ollama_fallback` routing await separate authorization.
