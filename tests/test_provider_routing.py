@@ -272,10 +272,18 @@ class TestProviderRegistryAndRouting(unittest.TestCase):
     # ------------------------------------------------------------------
 
     def test_primary_and_ordered_fallback_preserve_prompt_and_schema(self) -> None:
-        # 8-12, 25-26: Primary success, then failover on transient server error & timeout preserving inputs
+        # 8-12, 25-26: Failover on definitive 503 & pre-dispatch connect timeout preserves inputs
         schema_orig = copy.deepcopy(PLANNER_PLAN_SCHEMA)
         gem_down = _ScriptedAdapter("gemini", [_err_resp(ProviderErrorCategory.TRANSIENT_SERVER_ERROR.value, "503")])
-        grq_timeout = _ScriptedAdapter("groq", [_err_resp(ProviderErrorCategory.NETWORK_TIMEOUT.value, "timed out")])
+        grq_timeout = _ScriptedAdapter(
+            "groq",
+            [
+                _err_resp(
+                    ProviderErrorCategory.NETWORK_TIMEOUT.value,
+                    "ConnectTimeout: pre_dispatch connect timeout",
+                )
+            ],
+        )
         oll_ok = _ScriptedAdapter("ollama", [_ok_resp(_valid_plan("SYNTH-FB"), model="qwen3:8b")])
 
         registry = ProviderRegistry()
