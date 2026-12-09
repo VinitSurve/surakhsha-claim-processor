@@ -35,11 +35,15 @@ def main() -> None:
         description="Run Suraksha Planner-Executor pipeline on a claim package and inspect human-review bundle."
     )
     parser.add_argument("--claim-id", default="C-7781", help="Claim ID (e.g. C-7781, CLM-0213)")
+    parser.add_argument("--json", action="store_true", help="Emit complete JSON bundle instead of text summary")
     args = parser.parse_args()
 
     docs_dir, gt_path = resolve_claim_paths(args.claim_id)
     runner = ClaimPipelineRunner()
     result = runner.process_claim_directory(args.claim_id, docs_dir)
+    if args.json:
+        print(json.dumps(result, indent=2))
+        return
 
     print(f"=== Suraksha Planner-Executor Execution: {args.claim_id} ===")
     print(f"Documents folder : {docs_dir}")
