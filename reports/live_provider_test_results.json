@@ -1,0 +1,829 @@
+{
+  "experiment": "live_gemini_and_groq_validation",
+  "started_at_epoch": 1796821881.899904,
+  "models": {
+    "gemini": "gemini-3.8-flash",
+    "groq": "openai/gpt-oss-120b"
+  },
+  "planned_total": 42,
+  "tests": {
+    "A.gemini.001": {
+      "test_id": "A.gemini.001",
+      "group": "A",
+      "provider": "gemini",
+      "model": "gemini-3.8-flash",
+      "alias": "gemini-key-001",
+      "credential_id": "cred-cc8aaf236231",
+      "schema": "PLANNER_REPLAN_SCHEMA",
+      "status": "FAILED",
+      "provider_ok": false,
+      "draft2020_12_valid": false,
+      "latency_ms": 7284.2,
+      "finish_reason": null,
+      "prompt_tokens": null,
+      "completion_tokens": null,
+      "total_tokens": null,
+      "error_category": "TRANSIENT_SERVER_ERROR",
+      "error_message": "ServerError: 503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.', 'status': 'UNAVAILABLE'}}",
+      "stripped_schema_keywords": [
+        "minLength"
+      ],
+      "output_sample": null
+    },
+    "A.gemini.002": {
+      "test_id": "A.gemini.002",
+      "group": "A",
+      "provider": "gemini",
+      "model": "gemini-3.8-flash",
+      "alias": "gemini-key-002",
+      "credential_id": "cred-c6f3b70bf139",
+      "schema": "PLANNER_REPLAN_SCHEMA",
+      "status": "FAILED",
+      "provider_ok": false,
+      "draft2020_12_valid": false,
+      "latency_ms": 270.71,
+      "finish_reason": null,
+      "prompt_tokens": null,
+      "completion_tokens": null,
+      "total_tokens": null,
+      "error_category": "QUOTA_EXHAUSTED",
+      "error_message": "ClientError: 429 RESOURCE_EXHAUSTED. {'error': {'code': 429, 'message': \"Quota exceeded for quota metric 'Generate Content API requests per minute' and limit 'GenerateContent request limit per minute for a region' of service 'generativelanguage.googleapis.com' for consumer 'project_number:667209723911'.\", 'status': 'RESOURCE_EXHAUSTED', 'details': [{'@type': 'type.googleapis.com/google.rpc.ErrorInfo', 'reason': 'RATE_LIMIT_EXCEEDED', 'domain': 'googleapis.com', 'metadata': {'quota_limit_value': '0', 'quota_limit': 'GenerateContentRequestsPerMinutePerProjectPerRegion', 'quota_unit': '1/min/{project}/{region}', 'quota_location': 'asia-southeast1', 'service': 'generativelanguage.googleapis.com', 'consumer': 'projects/667209723911', 'quota_metric': 'generativelanguage.googleapis.com/generate_content_requests'}}, {'@type': 'type.googleapis.com/google.rpc.Help', 'links': [{'description': 'Request a higher quota limit.', 'url': 'https://cloud.google.com/docs/quotas/help/request_increase'}]}]}}",
+      "stripped_schema_keywords": [
+        "minLength"
+      ],
+      "output_sample": null
+    },
+    "A.gemini.003": {
+      "test_id": "A.gemini.003",
+      "status": "BLOCKED",
+      "error_category": "QUOTA_OR_BILLING_STOP",
+      "error_message": "Stopped gemini live tests due to quota/billing response on gemini-key-002: ClientError: 429 RESOURCE_EXHAUSTED. {'error': {'code': 429, 'message': \"Quota exceeded for quota metric 'Generate Content API requests per minute' and limit 'GenerateContent request limit per minute for a region' of service 'generativelanguage.googleapis.com' for consumer 'project_number:667209723911'.\", 'status': 'RESOURCE_EXHAUSTED', 'details': [{'@type': 'type.googleapis.com/google.rpc.ErrorInfo', 'reason': 'RATE_LIMIT_EXCEEDED', 'domain': 'googleapis.com', 'metadata': {'quota_limit_value': '0', 'quota_limit': 'GenerateContentRequestsPerMinutePerProjectPerRegion', 'quota_unit': '1/min/{project}/{region}', 'quota_location': 'asia-southeast1', 'service': 'generativelanguage.googleapis.com', 'consumer': 'projects/667209723911', 'quota_metric': 'generativelanguage.googleapis.com/generate_content_requests'}}, {'@type': 'type.googleapis.com/google.rpc.Help', 'links': [{'description': 'Request a higher quota limit.', 'url': 'https://cloud.google.com/docs/quotas/help/request_increase'}]}]}}"
+    },
+    "A.gemini.004": {
+      "test_id": "A.gemini.004",
+      "status": "BLOCKED",
+      "error_category": "QUOTA_OR_BILLING_STOP",
+      "error_message": "Stopped gemini live tests due to quota/billing response on gemini-key-002: ClientError: 429 RESOURCE_EXHAUSTED. {'error': {'code': 429, 'message': \"Quota exceeded for quota metric 'Generate Content API requests per minute' and limit 'GenerateContent request limit per minute for a region' of service 'generativelanguage.googleapis.com' for consumer 'project_number:667209723911'.\", 'status': 'RESOURCE_EXHAUSTED', 'details': [{'@type': 'type.googleapis.com/google.rpc.ErrorInfo', 'reason': 'RATE_LIMIT_EXCEEDED', 'domain': 'googleapis.com', 'metadata': {'quota_limit_value': '0', 'quota_limit': 'GenerateContentRequestsPerMinutePerProjectPerRegion', 'quota_unit': '1/min/{project}/{region}', 'quota_location': 'asia-southeast1', 'service': 'generativelanguage.googleapis.com', 'consumer': 'projects/667209723911', 'quota_metric': 'generativelanguage.googleapis.com/generate_content_requests'}}, {'@type': 'type.googleapis.com/google.rpc.Help', 'links': [{'description': 'Request a higher quota limit.', 'url': 'https://cloud.google.com/docs/quotas/help/request_increase'}]}]}}"
+    },
+    "A.gemini.005": {
+      "test_id": "A.gemini.005",
+      "status": "BLOCKED",
+      "error_category": "QUOTA_OR_BILLING_STOP",
+      "error_message": "Stopped gemini live tests due to quota/billing response on gemini-key-002: ClientError: 429 RESOURCE_EXHAUSTED. {'error': {'code': 429, 'message': \"Quota exceeded for quota metric 'Generate Content API requests per minute' and limit 'GenerateContent request limit per minute for a region' of service 'generativelanguage.googleapis.com' for consumer 'project_number:667209723911'.\", 'status': 'RESOURCE_EXHAUSTED', 'details': [{'@type': 'type.googleapis.com/google.rpc.ErrorInfo', 'reason': 'RATE_LIMIT_EXCEEDED', 'domain': 'googleapis.com', 'metadata': {'quota_limit_value': '0', 'quota_limit': 'GenerateContentRequestsPerMinutePerProjectPerRegion', 'quota_unit': '1/min/{project}/{region}', 'quota_location': 'asia-southeast1', 'service': 'generativelanguage.googleapis.com', 'consumer': 'projects/667209723911', 'quota_metric': 'generativelanguage.googleapis.com/generate_content_requests'}}, {'@type': 'type.googleapis.com/google.rpc.Help', 'links': [{'description': 'Request a higher quota limit.', 'url': 'https://cloud.google.com/docs/quotas/help/request_increase'}]}]}}"
+    },
+    "A.gemini.006": {
+      "test_id": "A.gemini.006",
+      "status": "BLOCKED",
+      "error_category": "QUOTA_OR_BILLING_STOP",
+      "error_message": "Stopped gemini live tests due to quota/billing response on gemini-key-002: ClientError: 429 RESOURCE_EXHAUSTED. {'error': {'code': 429, 'message': \"Quota exceeded for quota metric 'Generate Content API requests per minute' and limit 'GenerateContent request limit per minute for a region' of service 'generativelanguage.googleapis.com' for consumer 'project_number:667209723911'.\", 'status': 'RESOURCE_EXHAUSTED', 'details': [{'@type': 'type.googleapis.com/google.rpc.ErrorInfo', 'reason': 'RATE_LIMIT_EXCEEDED', 'domain': 'googleapis.com', 'metadata': {'quota_limit_value': '0', 'quota_limit': 'GenerateContentRequestsPerMinutePerProjectPerRegion', 'quota_unit': '1/min/{project}/{region}', 'quota_location': 'asia-southeast1', 'service': 'generativelanguage.googleapis.com', 'consumer': 'projects/667209723911', 'quota_metric': 'generativelanguage.googleapis.com/generate_content_requests'}}, {'@type': 'type.googleapis.com/google.rpc.Help', 'links': [{'description': 'Request a higher quota limit.', 'url': 'https://cloud.google.com/docs/quotas/help/request_increase'}]}]}}"
+    },
+    "A.gemini.007": {
+      "test_id": "A.gemini.007",
+      "status": "BLOCKED",
+      "error_category": "QUOTA_OR_BILLING_STOP",
+      "error_message": "Stopped gemini live tests due to quota/billing response on gemini-key-002: ClientError: 429 RESOURCE_EXHAUSTED. {'error': {'code': 429, 'message': \"Quota exceeded for quota metric 'Generate Content API requests per minute' and limit 'GenerateContent request limit per minute for a region' of service 'generativelanguage.googleapis.com' for consumer 'project_number:667209723911'.\", 'status': 'RESOURCE_EXHAUSTED', 'details': [{'@type': 'type.googleapis.com/google.rpc.ErrorInfo', 'reason': 'RATE_LIMIT_EXCEEDED', 'domain': 'googleapis.com', 'metadata': {'quota_limit_value': '0', 'quota_limit': 'GenerateContentRequestsPerMinutePerProjectPerRegion', 'quota_unit': '1/min/{project}/{region}', 'quota_location': 'asia-southeast1', 'service': 'generativelanguage.googleapis.com', 'consumer': 'projects/667209723911', 'quota_metric': 'generativelanguage.googleapis.com/generate_content_requests'}}, {'@type': 'type.googleapis.com/google.rpc.Help', 'links': [{'description': 'Request a higher quota limit.', 'url': 'https://cloud.google.com/docs/quotas/help/request_increase'}]}]}}"
+    },
+    "A.gemini.008": {
+      "test_id": "A.gemini.008",
+      "status": "BLOCKED",
+      "error_category": "QUOTA_OR_BILLING_STOP",
+      "error_message": "Stopped gemini live tests due to quota/billing response on gemini-key-002: ClientError: 429 RESOURCE_EXHAUSTED. {'error': {'code': 429, 'message': \"Quota exceeded for quota metric 'Generate Content API requests per minute' and limit 'GenerateContent request limit per minute for a region' of service 'generativelanguage.googleapis.com' for consumer 'project_number:667209723911'.\", 'status': 'RESOURCE_EXHAUSTED', 'details': [{'@type': 'type.googleapis.com/google.rpc.ErrorInfo', 'reason': 'RATE_LIMIT_EXCEEDED', 'domain': 'googleapis.com', 'metadata': {'quota_limit_value': '0', 'quota_limit': 'GenerateContentRequestsPerMinutePerProjectPerRegion', 'quota_unit': '1/min/{project}/{region}', 'quota_location': 'asia-southeast1', 'service': 'generativelanguage.googleapis.com', 'consumer': 'projects/667209723911', 'quota_metric': 'generativelanguage.googleapis.com/generate_content_requests'}}, {'@type': 'type.googleapis.com/google.rpc.Help', 'links': [{'description': 'Request a higher quota limit.', 'url': 'https://cloud.google.com/docs/quotas/help/request_increase'}]}]}}"
+    },
+    "A.gemini.009": {
+      "test_id": "A.gemini.009",
+      "status": "BLOCKED",
+      "error_category": "QUOTA_OR_BILLING_STOP",
+      "error_message": "Stopped gemini live tests due to quota/billing response on gemini-key-002: ClientError: 429 RESOURCE_EXHAUSTED. {'error': {'code': 429, 'message': \"Quota exceeded for quota metric 'Generate Content API requests per minute' and limit 'GenerateContent request limit per minute for a region' of service 'generativelanguage.googleapis.com' for consumer 'project_number:667209723911'.\", 'status': 'RESOURCE_EXHAUSTED', 'details': [{'@type': 'type.googleapis.com/google.rpc.ErrorInfo', 'reason': 'RATE_LIMIT_EXCEEDED', 'domain': 'googleapis.com', 'metadata': {'quota_limit_value': '0', 'quota_limit': 'GenerateContentRequestsPerMinutePerProjectPerRegion', 'quota_unit': '1/min/{project}/{region}', 'quota_location': 'asia-southeast1', 'service': 'generativelanguage.googleapis.com', 'consumer': 'projects/667209723911', 'quota_metric': 'generativelanguage.googleapis.com/generate_content_requests'}}, {'@type': 'type.googleapis.com/google.rpc.Help', 'links': [{'description': 'Request a higher quota limit.', 'url': 'https://cloud.google.com/docs/quotas/help/request_increase'}]}]}}"
+    },
+    "A.gemini.010": {
+      "test_id": "A.gemini.010",
+      "status": "BLOCKED",
+      "error_category": "QUOTA_OR_BILLING_STOP",
+      "error_message": "Stopped gemini live tests due to quota/billing response on gemini-key-002: ClientError: 429 RESOURCE_EXHAUSTED. {'error': {'code': 429, 'message': \"Quota exceeded for quota metric 'Generate Content API requests per minute' and limit 'GenerateContent request limit per minute for a region' of service 'generativelanguage.googleapis.com' for consumer 'project_number:667209723911'.\", 'status': 'RESOURCE_EXHAUSTED', 'details': [{'@type': 'type.googleapis.com/google.rpc.ErrorInfo', 'reason': 'RATE_LIMIT_EXCEEDED', 'domain': 'googleapis.com', 'metadata': {'quota_limit_value': '0', 'quota_limit': 'GenerateContentRequestsPerMinutePerProjectPerRegion', 'quota_unit': '1/min/{project}/{region}', 'quota_location': 'asia-southeast1', 'service': 'generativelanguage.googleapis.com', 'consumer': 'projects/667209723911', 'quota_metric': 'generativelanguage.googleapis.com/generate_content_requests'}}, {'@type': 'type.googleapis.com/google.rpc.Help', 'links': [{'description': 'Request a higher quota limit.', 'url': 'https://cloud.google.com/docs/quotas/help/request_increase'}]}]}}"
+    },
+    "A.groq.001": {
+      "test_id": "A.groq.001",
+      "group": "A",
+      "provider": "groq",
+      "model": "openai/gpt-oss-120b",
+      "alias": "groq-key-001",
+      "credential_id": "cred-d8940e232592",
+      "schema": "PLANNER_REPLAN_SCHEMA",
+      "status": "PASSED",
+      "provider_ok": true,
+      "draft2020_12_valid": true,
+      "latency_ms": 964.31,
+      "finish_reason": "stop",
+      "prompt_tokens": 356,
+      "completion_tokens": 199,
+      "total_tokens": 555,
+      "error_category": null,
+      "error_message": null,
+      "stripped_schema_keywords": [
+        "maxItems",
+        "minLength"
+      ],
+      "output_sample": {
+        "action": "finalize_pending_human_decision"
+      }
+    },
+    "A.groq.002": {
+      "test_id": "A.groq.002",
+      "group": "A",
+      "provider": "groq",
+      "model": "openai/gpt-oss-120b",
+      "alias": "groq-key-002",
+      "credential_id": "cred-2e39a81f8dfa",
+      "schema": "PLANNER_REPLAN_SCHEMA",
+      "status": "PASSED",
+      "provider_ok": true,
+      "draft2020_12_valid": true,
+      "latency_ms": 881.41,
+      "finish_reason": "stop",
+      "prompt_tokens": 356,
+      "completion_tokens": 213,
+      "total_tokens": 569,
+      "error_category": null,
+      "error_message": null,
+      "stripped_schema_keywords": [
+        "maxItems",
+        "minLength"
+      ],
+      "output_sample": {
+        "action": "finalize_pending_human_decision"
+      }
+    },
+    "A.groq.003": {
+      "test_id": "A.groq.003",
+      "group": "A",
+      "provider": "groq",
+      "model": "openai/gpt-oss-120b",
+      "alias": "groq-key-003",
+      "credential_id": "cred-8f2b0eec4447",
+      "schema": "PLANNER_REPLAN_SCHEMA",
+      "status": "FAILED",
+      "provider_ok": false,
+      "draft2020_12_valid": false,
+      "latency_ms": 90.31,
+      "finish_reason": null,
+      "prompt_tokens": null,
+      "completion_tokens": null,
+      "total_tokens": null,
+      "error_category": "AUTH_ERROR",
+      "error_message": "AuthenticationError: Error code: 401 - {'error': {'message': 'Invalid API Key', 'type': 'invalid_request_error', 'code': 'invalid_api_key'}}",
+      "stripped_schema_keywords": [
+        "maxItems",
+        "minLength"
+      ],
+      "output_sample": null
+    },
+    "A.groq.004": {
+      "test_id": "A.groq.004",
+      "group": "A",
+      "provider": "groq",
+      "model": "openai/gpt-oss-120b",
+      "alias": "groq-key-004",
+      "credential_id": "cred-2e09843bf4ff",
+      "schema": "PLANNER_REPLAN_SCHEMA",
+      "status": "PASSED",
+      "provider_ok": true,
+      "draft2020_12_valid": true,
+      "latency_ms": 1004.93,
+      "finish_reason": "stop",
+      "prompt_tokens": 356,
+      "completion_tokens": 199,
+      "total_tokens": 555,
+      "error_category": null,
+      "error_message": null,
+      "stripped_schema_keywords": [
+        "maxItems",
+        "minLength"
+      ],
+      "output_sample": {
+        "action": "finalize_pending_human_decision"
+      }
+    },
+    "A.groq.005": {
+      "test_id": "A.groq.005",
+      "group": "A",
+      "provider": "groq",
+      "model": "openai/gpt-oss-120b",
+      "alias": "groq-key-005",
+      "credential_id": "cred-ba137630c95c",
+      "schema": "PLANNER_REPLAN_SCHEMA",
+      "status": "PASSED",
+      "provider_ok": true,
+      "draft2020_12_valid": true,
+      "latency_ms": 763.01,
+      "finish_reason": "stop",
+      "prompt_tokens": 356,
+      "completion_tokens": 199,
+      "total_tokens": 555,
+      "error_category": null,
+      "error_message": null,
+      "stripped_schema_keywords": [
+        "maxItems",
+        "minLength"
+      ],
+      "output_sample": {
+        "action": "finalize_pending_human_decision"
+      }
+    },
+    "A.groq.006": {
+      "test_id": "A.groq.006",
+      "group": "A",
+      "provider": "groq",
+      "model": "openai/gpt-oss-120b",
+      "alias": "groq-key-006",
+      "credential_id": "cred-453b1d49b75c",
+      "schema": "PLANNER_REPLAN_SCHEMA",
+      "status": "PASSED",
+      "provider_ok": true,
+      "draft2020_12_valid": true,
+      "latency_ms": 1034.98,
+      "finish_reason": "stop",
+      "prompt_tokens": 356,
+      "completion_tokens": 199,
+      "total_tokens": 555,
+      "error_category": null,
+      "error_message": null,
+      "stripped_schema_keywords": [
+        "maxItems",
+        "minLength"
+      ],
+      "output_sample": {
+        "action": "finalize_pending_human_decision"
+      }
+    },
+    "B.gemini.PLANNER_PLAN_SCHEMA": {
+      "test_id": "B.gemini.PLANNER_PLAN_SCHEMA",
+      "group": "B",
+      "provider": "gemini",
+      "schema": "PLANNER_PLAN_SCHEMA",
+      "status": "BLOCKED",
+      "error_category": "QUOTA_OR_BILLING_STOP",
+      "error_message": "Stopped gemini live tests due to quota/billing response on gemini-key-002: ClientError: 429 RESOURCE_EXHAUSTED. {'error': {'code': 429, 'message': \"Quota exceeded for quota metric 'Generate Content API requests per minute' and limit 'GenerateContent request limit per minute for a region' of service 'generativelanguage.googleapis.com' for consumer 'project_number:667209723911'.\", 'status': 'RESOURCE_EXHAUSTED', 'details': [{'@type': 'type.googleapis.com/google.rpc.ErrorInfo', 'reason': 'RATE_LIMIT_EXCEEDED', 'domain': 'googleapis.com', 'metadata': {'quota_limit_value': '0', 'quota_limit': 'GenerateContentRequestsPerMinutePerProjectPerRegion', 'quota_unit': '1/min/{project}/{region}', 'quota_location': 'asia-southeast1', 'service': 'generativelanguage.googleapis.com', 'consumer': 'projects/667209723911', 'quota_metric': 'generativelanguage.googleapis.com/generate_content_requests'}}, {'@type': 'type.googleapis.com/google.rpc.Help', 'links': [{'description': 'Request a higher quota limit.', 'url': 'https://cloud.google.com/docs/quotas/help/request_increase'}]}]}}"
+    },
+    "B.gemini.PLANNER_REPLAN_SCHEMA": {
+      "test_id": "B.gemini.PLANNER_REPLAN_SCHEMA",
+      "group": "B",
+      "provider": "gemini",
+      "schema": "PLANNER_REPLAN_SCHEMA",
+      "status": "BLOCKED",
+      "error_category": "QUOTA_OR_BILLING_STOP",
+      "error_message": "Stopped gemini live tests due to quota/billing response on gemini-key-002: ClientError: 429 RESOURCE_EXHAUSTED. {'error': {'code': 429, 'message': \"Quota exceeded for quota metric 'Generate Content API requests per minute' and limit 'GenerateContent request limit per minute for a region' of service 'generativelanguage.googleapis.com' for consumer 'project_number:667209723911'.\", 'status': 'RESOURCE_EXHAUSTED', 'details': [{'@type': 'type.googleapis.com/google.rpc.ErrorInfo', 'reason': 'RATE_LIMIT_EXCEEDED', 'domain': 'googleapis.com', 'metadata': {'quota_limit_value': '0', 'quota_limit': 'GenerateContentRequestsPerMinutePerProjectPerRegion', 'quota_unit': '1/min/{project}/{region}', 'quota_location': 'asia-southeast1', 'service': 'generativelanguage.googleapis.com', 'consumer': 'projects/667209723911', 'quota_metric': 'generativelanguage.googleapis.com/generate_content_requests'}}, {'@type': 'type.googleapis.com/google.rpc.Help', 'links': [{'description': 'Request a higher quota limit.', 'url': 'https://cloud.google.com/docs/quotas/help/request_increase'}]}]}}"
+    },
+    "B.gemini.DOCUMENT_INTERPRETATION_SCHEMA": {
+      "test_id": "B.gemini.DOCUMENT_INTERPRETATION_SCHEMA",
+      "group": "B",
+      "provider": "gemini",
+      "schema": "DOCUMENT_INTERPRETATION_SCHEMA",
+      "status": "BLOCKED",
+      "error_category": "QUOTA_OR_BILLING_STOP",
+      "error_message": "Stopped gemini live tests due to quota/billing response on gemini-key-002: ClientError: 429 RESOURCE_EXHAUSTED. {'error': {'code': 429, 'message': \"Quota exceeded for quota metric 'Generate Content API requests per minute' and limit 'GenerateContent request limit per minute for a region' of service 'generativelanguage.googleapis.com' for consumer 'project_number:667209723911'.\", 'status': 'RESOURCE_EXHAUSTED', 'details': [{'@type': 'type.googleapis.com/google.rpc.ErrorInfo', 'reason': 'RATE_LIMIT_EXCEEDED', 'domain': 'googleapis.com', 'metadata': {'quota_limit_value': '0', 'quota_limit': 'GenerateContentRequestsPerMinutePerProjectPerRegion', 'quota_unit': '1/min/{project}/{region}', 'quota_location': 'asia-southeast1', 'service': 'generativelanguage.googleapis.com', 'consumer': 'projects/667209723911', 'quota_metric': 'generativelanguage.googleapis.com/generate_content_requests'}}, {'@type': 'type.googleapis.com/google.rpc.Help', 'links': [{'description': 'Request a higher quota limit.', 'url': 'https://cloud.google.com/docs/quotas/help/request_increase'}]}]}}"
+    },
+    "B.gemini.POLICY_AGENT_SCHEMA": {
+      "test_id": "B.gemini.POLICY_AGENT_SCHEMA",
+      "group": "B",
+      "provider": "gemini",
+      "schema": "POLICY_AGENT_SCHEMA",
+      "status": "BLOCKED",
+      "error_category": "QUOTA_OR_BILLING_STOP",
+      "error_message": "Stopped gemini live tests due to quota/billing response on gemini-key-002: ClientError: 429 RESOURCE_EXHAUSTED. {'error': {'code': 429, 'message': \"Quota exceeded for quota metric 'Generate Content API requests per minute' and limit 'GenerateContent request limit per minute for a region' of service 'generativelanguage.googleapis.com' for consumer 'project_number:667209723911'.\", 'status': 'RESOURCE_EXHAUSTED', 'details': [{'@type': 'type.googleapis.com/google.rpc.ErrorInfo', 'reason': 'RATE_LIMIT_EXCEEDED', 'domain': 'googleapis.com', 'metadata': {'quota_limit_value': '0', 'quota_limit': 'GenerateContentRequestsPerMinutePerProjectPerRegion', 'quota_unit': '1/min/{project}/{region}', 'quota_location': 'asia-southeast1', 'service': 'generativelanguage.googleapis.com', 'consumer': 'projects/667209723911', 'quota_metric': 'generativelanguage.googleapis.com/generate_content_requests'}}, {'@type': 'type.googleapis.com/google.rpc.Help', 'links': [{'description': 'Request a higher quota limit.', 'url': 'https://cloud.google.com/docs/quotas/help/request_increase'}]}]}}"
+    },
+    "B.gemini.MEDICAL_AGENT_SCHEMA": {
+      "test_id": "B.gemini.MEDICAL_AGENT_SCHEMA",
+      "group": "B",
+      "provider": "gemini",
+      "schema": "MEDICAL_AGENT_SCHEMA",
+      "status": "BLOCKED",
+      "error_category": "QUOTA_OR_BILLING_STOP",
+      "error_message": "Stopped gemini live tests due to quota/billing response on gemini-key-002: ClientError: 429 RESOURCE_EXHAUSTED. {'error': {'code': 429, 'message': \"Quota exceeded for quota metric 'Generate Content API requests per minute' and limit 'GenerateContent request limit per minute for a region' of service 'generativelanguage.googleapis.com' for consumer 'project_number:667209723911'.\", 'status': 'RESOURCE_EXHAUSTED', 'details': [{'@type': 'type.googleapis.com/google.rpc.ErrorInfo', 'reason': 'RATE_LIMIT_EXCEEDED', 'domain': 'googleapis.com', 'metadata': {'quota_limit_value': '0', 'quota_limit': 'GenerateContentRequestsPerMinutePerProjectPerRegion', 'quota_unit': '1/min/{project}/{region}', 'quota_location': 'asia-southeast1', 'service': 'generativelanguage.googleapis.com', 'consumer': 'projects/667209723911', 'quota_metric': 'generativelanguage.googleapis.com/generate_content_requests'}}, {'@type': 'type.googleapis.com/google.rpc.Help', 'links': [{'description': 'Request a higher quota limit.', 'url': 'https://cloud.google.com/docs/quotas/help/request_increase'}]}]}}"
+    },
+    "B.gemini.FRAUD_AGENT_SCHEMA": {
+      "test_id": "B.gemini.FRAUD_AGENT_SCHEMA",
+      "group": "B",
+      "provider": "gemini",
+      "schema": "FRAUD_AGENT_SCHEMA",
+      "status": "BLOCKED",
+      "error_category": "QUOTA_OR_BILLING_STOP",
+      "error_message": "Stopped gemini live tests due to quota/billing response on gemini-key-002: ClientError: 429 RESOURCE_EXHAUSTED. {'error': {'code': 429, 'message': \"Quota exceeded for quota metric 'Generate Content API requests per minute' and limit 'GenerateContent request limit per minute for a region' of service 'generativelanguage.googleapis.com' for consumer 'project_number:667209723911'.\", 'status': 'RESOURCE_EXHAUSTED', 'details': [{'@type': 'type.googleapis.com/google.rpc.ErrorInfo', 'reason': 'RATE_LIMIT_EXCEEDED', 'domain': 'googleapis.com', 'metadata': {'quota_limit_value': '0', 'quota_limit': 'GenerateContentRequestsPerMinutePerProjectPerRegion', 'quota_unit': '1/min/{project}/{region}', 'quota_location': 'asia-southeast1', 'service': 'generativelanguage.googleapis.com', 'consumer': 'projects/667209723911', 'quota_metric': 'generativelanguage.googleapis.com/generate_content_requests'}}, {'@type': 'type.googleapis.com/google.rpc.Help', 'links': [{'description': 'Request a higher quota limit.', 'url': 'https://cloud.google.com/docs/quotas/help/request_increase'}]}]}}"
+    },
+    "B.groq.PLANNER_PLAN_SCHEMA": {
+      "test_id": "B.groq.PLANNER_PLAN_SCHEMA",
+      "group": "B",
+      "provider": "groq",
+      "model": "openai/gpt-oss-120b",
+      "alias": "groq-key-001",
+      "credential_id": "cred-d8940e232592",
+      "schema": "PLANNER_PLAN_SCHEMA",
+      "status": "PASSED",
+      "provider_ok": true,
+      "draft2020_12_valid": true,
+      "latency_ms": 2490.93,
+      "finish_reason": "stop",
+      "prompt_tokens": 465,
+      "completion_tokens": 999,
+      "total_tokens": 1464,
+      "error_category": null,
+      "error_message": null,
+      "stripped_schema_keywords": [
+        "maxItems",
+        "minItems",
+        "minLength"
+      ],
+      "output_sample": {
+        "claim_id": "SYNTH-SCH-01",
+        "missing_information": [],
+        "plan_rationale": "All required inputs are available, so a straightforward DAG can be built to extract documents, verify policy status, validate medical codes, assess fraud risk, and finally calculate the payout.",
+        "replan_needed": false,
+        "replan_reason": "",
+        "tasks": [
+          {
+            "task_id": "TASK-001",
+            "executor": "document_extraction",
+            "expected_output": "Extracted documents ready for downstream checks",
+            "depends_on": [],
+            "success_check": "Extraction completed without errors",
+            "failure_handling": "Retry up to 3 times; if still failing, flag for manual review"
+          },
+          {
+            "task_id": "TASK-002",
+            "executor": "policy_check",
+            "expected_output": "Policy status confirmed as active",
+            "depends_on": [
+              "TASK-001"
+            ],
+            "success_check": "Policy is active",
+            "failure_handling": "If policy is inactive, abort and raise replan"
+          },
+          {
+            "task_id": "TASK-003",
+            "executor": "medical_code_check",
+            "expected_output": "Medical codes verified as valid",
+            "depends_on": [
+              "TASK-001"
+            ],
+            "success_check": "All codes are verified",
+            "failure_handling": "If codes are invalid, request clarification before proceeding"
+          },
+          {
+            "task_id": "TASK-004",
+            "executor": "fraud_score",
+            "expected_output": "Fraud risk score calculated",
+            "depends_on": [
+              "TASK-002",
+              "TASK-003"
+            ],
+            "success_check": "Fraud score within acceptable threshold",
+            "failure_handling": "If fraud score exceeds threshold, flag for manual investigation"
+          },
+          {
+            "task_id": "TASK-005",
+            "executor": "payout_calculator",
+            "expected_output": "Payout amount determined",
+            "depends_on": [
+              "TASK-002",
+              "TASK-003"
+            ],
+            "success_check": "Payout amount computed successfully",
+            "failure_handling": "If calculation fails, retry; if persistent, raise alert"
+          }
+        ]
+      }
+    },
+    "B.groq.PLANNER_REPLAN_SCHEMA": {
+      "test_id": "B.groq.PLANNER_REPLAN_SCHEMA",
+      "group": "B",
+      "provider": "groq",
+      "model": "openai/gpt-oss-120b",
+      "alias": "groq-key-002",
+      "credential_id": "cred-2e39a81f8dfa",
+      "schema": "PLANNER_REPLAN_SCHEMA",
+      "status": "PASSED",
+      "provider_ok": true,
+      "draft2020_12_valid": true,
+      "latency_ms": 838.47,
+      "finish_reason": "stop",
+      "prompt_tokens": 356,
+      "completion_tokens": 199,
+      "total_tokens": 555,
+      "error_category": null,
+      "error_message": null,
+      "stripped_schema_keywords": [
+        "maxItems",
+        "minLength"
+      ],
+      "output_sample": {
+        "action": "finalize_pending_human_decision",
+        "replan_reason": "All prerequisite tasks completed successfully.",
+        "tasks_to_rerun": [],
+        "escalation_notes": []
+      }
+    },
+    "B.groq.DOCUMENT_INTERPRETATION_SCHEMA": {
+      "test_id": "B.groq.DOCUMENT_INTERPRETATION_SCHEMA",
+      "group": "B",
+      "provider": "groq",
+      "model": "openai/gpt-oss-120b",
+      "alias": "groq-key-004",
+      "credential_id": "cred-2e09843bf4ff",
+      "schema": "DOCUMENT_INTERPRETATION_SCHEMA",
+      "status": "PASSED",
+      "provider_ok": true,
+      "draft2020_12_valid": true,
+      "latency_ms": 1591.56,
+      "finish_reason": "stop",
+      "prompt_tokens": 842,
+      "completion_tokens": 525,
+      "total_tokens": 1367,
+      "error_category": null,
+      "error_message": null,
+      "stripped_schema_keywords": [
+        "maxItems"
+      ],
+      "output_sample": {
+        "claim_id": "SYNTH-SCH-02",
+        "classifications": [
+          {
+            "filename": "synth_bill.pdf",
+            "document_type": "hospital_bill",
+            "evidence_quote": "SYNTH BILL TOTAL 1000"
+          },
+          {
+            "filename": "synth_policy.pdf",
+            "document_type": "policy_schedule",
+            "evidence_quote": "POLICY ACTIVE"
+          }
+        ],
+        "missing_documents": [],
+        "duplicate_documents": [],
+        "extracted_fields": {
+          "claim_id": "SYNTH-SCH-02",
+          "patient_id": "PAT-SYNTH-9",
+          "policy_id": "POL-SYNTH-9",
+          "hospital_name": "Synthetic Demo Hospital",
+          "admission_date": "2026-01-01",
+          "discharge_date": "2026-01-03",
+          "stay_days": 2,
+          "room_rent_per_day": 2000,
+          "doctor_nursing": 3000,
+          "medicines": 1000,
+          "consumables": 500,
+          "printed_bill_total": 8500,
+          "diagnosis_codes": [
+            "J06.9"
+          ],
+          "procedure_codes": [
+            "PROC-TEST-001"
+          ]
+        },
+        "inconsistencies": [],
+        "uncertainties": []
+      }
+    },
+    "B.groq.POLICY_AGENT_SCHEMA": {
+      "test_id": "B.groq.POLICY_AGENT_SCHEMA",
+      "group": "B",
+      "provider": "groq",
+      "model": "openai/gpt-oss-120b",
+      "alias": "groq-key-005",
+      "credential_id": "cred-ba137630c95c",
+      "schema": "POLICY_AGENT_SCHEMA",
+      "status": "PASSED",
+      "provider_ok": true,
+      "draft2020_12_valid": true,
+      "latency_ms": 1290.14,
+      "finish_reason": "stop",
+      "prompt_tokens": 466,
+      "completion_tokens": 394,
+      "total_tokens": 860,
+      "error_category": null,
+      "error_message": null,
+      "stripped_schema_keywords": [
+        "maxItems"
+      ],
+      "output_sample": {
+        "policy_status": "active",
+        "policy_valid": true,
+        "room_rent_limit": 5000,
+        "co_payment_pct": 10,
+        "consumables_covered": false,
+        "exclusions": [
+          "Cosmetic"
+        ],
+        "waiting_periods": [],
+        "conflicts_detected": [],
+        "missing_policy_terms": [],
+        "evidence": [
+          {
+            "clause": "Room Limit",
+            "quote": "5000 per day"
+          }
+        ]
+      }
+    },
+    "B.groq.MEDICAL_AGENT_SCHEMA": {
+      "test_id": "B.groq.MEDICAL_AGENT_SCHEMA",
+      "group": "B",
+      "provider": "groq",
+      "model": "openai/gpt-oss-120b",
+      "alias": "groq-key-006",
+      "credential_id": "cred-453b1d49b75c",
+      "schema": "MEDICAL_AGENT_SCHEMA",
+      "status": "PASSED",
+      "provider_ok": true,
+      "draft2020_12_valid": true,
+      "latency_ms": 1563.7,
+      "finish_reason": "stop",
+      "prompt_tokens": 394,
+      "completion_tokens": 450,
+      "total_tokens": 844,
+      "error_category": null,
+      "error_message": null,
+      "stripped_schema_keywords": [
+        "maxItems"
+      ],
+      "output_sample": {
+        "basis_explanation": "All provided codes are syntactically valid and found in the reference catalog; no conflicts or uncertainties detected.",
+        "diagnosis_codes": [
+          "J06.9"
+        ],
+        "procedure_codes": [
+          "PROC-GEN-101"
+        ],
+        "syntactically_valid_codes": [
+          "J06.9",
+          "PROC-GEN-101"
+        ],
+        "unsupported_or_invalid_codes": [],
+        "policy_coverage_conflicts": [],
+        "uncertain_mappings": [],
+        "requires_human_review": false
+      }
+    },
+    "B.groq.FRAUD_AGENT_SCHEMA": {
+      "test_id": "B.groq.FRAUD_AGENT_SCHEMA",
+      "group": "B",
+      "provider": "groq",
+      "model": "openai/gpt-oss-120b",
+      "alias": "groq-key-001",
+      "credential_id": "cred-d8940e232592",
+      "schema": "FRAUD_AGENT_SCHEMA",
+      "status": "PASSED",
+      "provider_ok": true,
+      "draft2020_12_valid": true,
+      "latency_ms": 920.15,
+      "finish_reason": "stop",
+      "prompt_tokens": 369,
+      "completion_tokens": 202,
+      "total_tokens": 571,
+      "error_category": null,
+      "error_message": null,
+      "stripped_schema_keywords": [
+        "maxItems",
+        "maximum",
+        "minimum"
+      ],
+      "output_sample": {
+        "confirmed_fraud": false,
+        "fraud_risk_level": "low",
+        "observed_indicators": [],
+        "requires_human_review": false,
+        "risk_score": 0.05,
+        "uncertainty_notes": []
+      }
+    },
+    "C.gemini.simple_json": {
+      "test_id": "C.gemini.simple_json",
+      "group": "C",
+      "provider": "gemini",
+      "status": "BLOCKED",
+      "error_category": "QUOTA_OR_BILLING_STOP",
+      "error_message": "Stopped gemini live tests due to quota/billing response on gemini-key-002: ClientError: 429 RESOURCE_EXHAUSTED. {'error': {'code': 429, 'message': \"Quota exceeded for quota metric 'Generate Content API requests per minute' and limit 'GenerateContent request limit per minute for a region' of service 'generativelanguage.googleapis.com' for consumer 'project_number:667209723911'.\", 'status': 'RESOURCE_EXHAUSTED', 'details': [{'@type': 'type.googleapis.com/google.rpc.ErrorInfo', 'reason': 'RATE_LIMIT_EXCEEDED', 'domain': 'googleapis.com', 'metadata': {'quota_limit_value': '0', 'quota_limit': 'GenerateContentRequestsPerMinutePerProjectPerRegion', 'quota_unit': '1/min/{project}/{region}', 'quota_location': 'asia-southeast1', 'service': 'generativelanguage.googleapis.com', 'consumer': 'projects/667209723911', 'quota_metric': 'generativelanguage.googleapis.com/generate_content_requests'}}, {'@type': 'type.googleapis.com/google.rpc.Help', 'links': [{'description': 'Request a higher quota limit.', 'url': 'https://cloud.google.com/docs/quotas/help/request_increase'}]}]}}"
+    },
+    "C.gemini.enum_classification": {
+      "test_id": "C.gemini.enum_classification",
+      "group": "C",
+      "provider": "gemini",
+      "status": "BLOCKED",
+      "error_category": "QUOTA_OR_BILLING_STOP",
+      "error_message": "Stopped gemini live tests due to quota/billing response on gemini-key-002: ClientError: 429 RESOURCE_EXHAUSTED. {'error': {'code': 429, 'message': \"Quota exceeded for quota metric 'Generate Content API requests per minute' and limit 'GenerateContent request limit per minute for a region' of service 'generativelanguage.googleapis.com' for consumer 'project_number:667209723911'.\", 'status': 'RESOURCE_EXHAUSTED', 'details': [{'@type': 'type.googleapis.com/google.rpc.ErrorInfo', 'reason': 'RATE_LIMIT_EXCEEDED', 'domain': 'googleapis.com', 'metadata': {'quota_limit_value': '0', 'quota_limit': 'GenerateContentRequestsPerMinutePerProjectPerRegion', 'quota_unit': '1/min/{project}/{region}', 'quota_location': 'asia-southeast1', 'service': 'generativelanguage.googleapis.com', 'consumer': 'projects/667209723911', 'quota_metric': 'generativelanguage.googleapis.com/generate_content_requests'}}, {'@type': 'type.googleapis.com/google.rpc.Help', 'links': [{'description': 'Request a higher quota limit.', 'url': 'https://cloud.google.com/docs/quotas/help/request_increase'}]}]}}"
+    },
+    "C.gemini.nullable_fields": {
+      "test_id": "C.gemini.nullable_fields",
+      "group": "C",
+      "provider": "gemini",
+      "status": "BLOCKED",
+      "error_category": "QUOTA_OR_BILLING_STOP",
+      "error_message": "Stopped gemini live tests due to quota/billing response on gemini-key-002: ClientError: 429 RESOURCE_EXHAUSTED. {'error': {'code': 429, 'message': \"Quota exceeded for quota metric 'Generate Content API requests per minute' and limit 'GenerateContent request limit per minute for a region' of service 'generativelanguage.googleapis.com' for consumer 'project_number:667209723911'.\", 'status': 'RESOURCE_EXHAUSTED', 'details': [{'@type': 'type.googleapis.com/google.rpc.ErrorInfo', 'reason': 'RATE_LIMIT_EXCEEDED', 'domain': 'googleapis.com', 'metadata': {'quota_limit_value': '0', 'quota_limit': 'GenerateContentRequestsPerMinutePerProjectPerRegion', 'quota_unit': '1/min/{project}/{region}', 'quota_location': 'asia-southeast1', 'service': 'generativelanguage.googleapis.com', 'consumer': 'projects/667209723911', 'quota_metric': 'generativelanguage.googleapis.com/generate_content_requests'}}, {'@type': 'type.googleapis.com/google.rpc.Help', 'links': [{'description': 'Request a higher quota limit.', 'url': 'https://cloud.google.com/docs/quotas/help/request_increase'}]}]}}"
+    },
+    "C.gemini.insufficient_info": {
+      "test_id": "C.gemini.insufficient_info",
+      "group": "C",
+      "provider": "gemini",
+      "status": "BLOCKED",
+      "error_category": "QUOTA_OR_BILLING_STOP",
+      "error_message": "Stopped gemini live tests due to quota/billing response on gemini-key-002: ClientError: 429 RESOURCE_EXHAUSTED. {'error': {'code': 429, 'message': \"Quota exceeded for quota metric 'Generate Content API requests per minute' and limit 'GenerateContent request limit per minute for a region' of service 'generativelanguage.googleapis.com' for consumer 'project_number:667209723911'.\", 'status': 'RESOURCE_EXHAUSTED', 'details': [{'@type': 'type.googleapis.com/google.rpc.ErrorInfo', 'reason': 'RATE_LIMIT_EXCEEDED', 'domain': 'googleapis.com', 'metadata': {'quota_limit_value': '0', 'quota_limit': 'GenerateContentRequestsPerMinutePerProjectPerRegion', 'quota_unit': '1/min/{project}/{region}', 'quota_location': 'asia-southeast1', 'service': 'generativelanguage.googleapis.com', 'consumer': 'projects/667209723911', 'quota_metric': 'generativelanguage.googleapis.com/generate_content_requests'}}, {'@type': 'type.googleapis.com/google.rpc.Help', 'links': [{'description': 'Request a higher quota limit.', 'url': 'https://cloud.google.com/docs/quotas/help/request_increase'}]}]}}"
+    },
+    "C.groq.simple_json": {
+      "test_id": "C.groq.simple_json",
+      "group": "C",
+      "provider": "groq",
+      "model": "openai/gpt-oss-120b",
+      "alias": "groq-key-002",
+      "credential_id": "cred-2e39a81f8dfa",
+      "schema": "PLANNER_REPLAN_SCHEMA",
+      "status": "PASSED",
+      "provider_ok": true,
+      "draft2020_12_valid": true,
+      "latency_ms": 1006.92,
+      "finish_reason": "stop",
+      "prompt_tokens": 344,
+      "completion_tokens": 181,
+      "total_tokens": 525,
+      "error_category": null,
+      "error_message": null,
+      "stripped_schema_keywords": [
+        "maxItems",
+        "minLength"
+      ],
+      "output_sample": {
+        "action": "finalize_pending_human_decision",
+        "replan_reason": "All synthetic checks passed",
+        "tasks_to_rerun": [],
+        "escalation_notes": []
+      }
+    },
+    "C.groq.enum_classification": {
+      "test_id": "C.groq.enum_classification",
+      "group": "C",
+      "provider": "groq",
+      "model": "openai/gpt-oss-120b",
+      "alias": "groq-key-004",
+      "credential_id": "cred-2e09843bf4ff",
+      "schema": "POLICY_AGENT_SCHEMA",
+      "status": "PASSED",
+      "provider_ok": true,
+      "draft2020_12_valid": true,
+      "latency_ms": 1271.1,
+      "finish_reason": "stop",
+      "prompt_tokens": 465,
+      "completion_tokens": 340,
+      "total_tokens": 805,
+      "error_category": null,
+      "error_message": null,
+      "stripped_schema_keywords": [
+        "maxItems"
+      ],
+      "output_sample": {
+        "policy_status": "expired",
+        "policy_valid": false,
+        "room_rent_limit": 4000,
+        "co_payment_pct": 10,
+        "consumables_covered": true,
+        "exclusions": [],
+        "waiting_periods": [],
+        "conflicts_detected": [],
+        "missing_policy_terms": [],
+        "evidence": []
+      }
+    },
+    "C.groq.nullable_fields": {
+      "test_id": "C.groq.nullable_fields",
+      "group": "C",
+      "provider": "groq",
+      "model": "openai/gpt-oss-120b",
+      "alias": "groq-key-005",
+      "credential_id": "cred-ba137630c95c",
+      "schema": "POLICY_AGENT_SCHEMA",
+      "status": "PASSED",
+      "provider_ok": true,
+      "draft2020_12_valid": true,
+      "latency_ms": 1200.41,
+      "finish_reason": "stop",
+      "prompt_tokens": 450,
+      "completion_tokens": 359,
+      "total_tokens": 809,
+      "error_category": null,
+      "error_message": null,
+      "stripped_schema_keywords": [
+        "maxItems"
+      ],
+      "output_sample": {
+        "policy_status": "active",
+        "policy_valid": true,
+        "room_rent_limit": 5000,
+        "co_payment_pct": null,
+        "consumables_covered": false,
+        "exclusions": [],
+        "waiting_periods": [],
+        "conflicts_detected": [],
+        "missing_policy_terms": [],
+        "evidence": []
+      }
+    },
+    "C.groq.insufficient_info": {
+      "test_id": "C.groq.insufficient_info",
+      "group": "C",
+      "provider": "groq",
+      "model": "openai/gpt-oss-120b",
+      "alias": "groq-key-006",
+      "credential_id": "cred-453b1d49b75c",
+      "schema": "POLICY_AGENT_SCHEMA",
+      "status": "PASSED",
+      "provider_ok": true,
+      "draft2020_12_valid": true,
+      "latency_ms": 1262.81,
+      "finish_reason": "stop",
+      "prompt_tokens": 468,
+      "completion_tokens": 370,
+      "total_tokens": 838,
+      "error_category": null,
+      "error_message": null,
+      "stripped_schema_keywords": [
+        "maxItems"
+      ],
+      "output_sample": {
+        "policy_status": "missing",
+        "policy_valid": false,
+        "room_rent_limit": null,
+        "co_payment_pct": null,
+        "consumables_covered": null,
+        "exclusions": [],
+        "waiting_periods": [],
+        "conflicts_detected": [],
+        "missing_policy_terms": [
+          "sum insured",
+          "room rent limit",
+          "co-payment percentage",
+          "consumables coverage"
+        ],
+        "evidence": []
+      }
+    },
+    "D.1.credential_discovery": {
+      "test_id": "D.1.credential_discovery",
+      "group": "D",
+      "status": "PASSED",
+      "gemini_enabled": 10,
+      "groq_enabled": 6,
+      "default_max_key_attempts": {
+        "gemini": null,
+        "groq": null
+      }
+    },
+    "D.2.multi_key_reservation_and_route": {
+      "test_id": "D.2.multi_key_reservation_and_route",
+      "group": "D",
+      "status": "PASSED",
+      "concurrent_reserved_aliases": [
+        "gemini-key-001",
+        "gemini-key-002"
+      ],
+      "post_release_active_reservations": 0,
+      "live_gemini_routed_status": "BLOCKED",
+      "live_groq_routed_ok": true,
+      "live_groq_selected_aliases": [
+        "groq-key-001",
+        "groq-key-002"
+      ],
+      "live_groq_latencies_ms": [
+        858.0,
+        867.71
+      ]
+    },
+    "D.3.shared_quota_domain": {
+      "test_id": "D.3.shared_quota_domain",
+      "group": "D",
+      "status": "PASSED",
+      "gemini_default_blocked_all_10_keys": true,
+      "groq_default_independent": true
+    },
+    "D.4.bounded_fallback_ambiguous_stop": {
+      "test_id": "D.4.bounded_fallback_ambiguous_stop",
+      "group": "D",
+      "status": "PASSED",
+      "http_503_action": "stop",
+      "reason": "ambiguous_transient_server_error_failover_blocked"
+    },
+    "E.1.privacy_gate_fail_closed": {
+      "test_id": "E.1.privacy_gate_fail_closed",
+      "group": "E",
+      "status": "PASSED",
+      "error_type": "CLOUD_PRIVACY_BLOCKED",
+      "error_message": "Cloud routing blocked by privacy policy (local_only_policy_enforced) and no local Ollama fallback is configured."
+    },
+    "E.2.secret_redaction_verification": {
+      "test_id": "E.2.secret_redaction_verification",
+      "group": "E",
+      "status": "PASSED",
+      "verified_secret_count": 16,
+      "leaked_locations": []
+    }
+  },
+  "quota_stop": {
+    "gemini": "Stopped gemini live tests due to quota/billing response on gemini-key-002: ClientError: 429 RESOURCE_EXHAUSTED. {'error': {'code': 429, 'message': \"Quota exceeded for quota metric 'Generate Content API requests per minute' and limit 'GenerateContent request limit per minute for a region' of service 'generativelanguage.googleapis.com' for consumer 'project_number:667209723911'.\", 'status': 'RESOURCE_EXHAUSTED', 'details': [{'@type': 'type.googleapis.com/google.rpc.ErrorInfo', 'reason': 'RATE_LIMIT_EXCEEDED', 'domain': 'googleapis.com', 'metadata': {'quota_limit_value': '0', 'quota_limit': 'GenerateContentRequestsPerMinutePerProjectPerRegion', 'quota_unit': '1/min/{project}/{region}', 'quota_location': 'asia-southeast1', 'service': 'generativelanguage.googleapis.com', 'consumer': 'projects/667209723911', 'quota_metric': 'generativelanguage.googleapis.com/generate_content_requests'}}, {'@type': 'type.googleapis.com/google.rpc.Help', 'links': [{'description': 'Request a higher quota limit.', 'url': 'https://cloud.google.com/docs/quotas/help/request_increase'}]}]}}",
+    "groq": null
+  }
+}
