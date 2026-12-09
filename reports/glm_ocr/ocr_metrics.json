@@ -1,0 +1,227 @@
+{
+  "ocr_benchmarks": {
+    "tesseract": {
+      "backend": "tesseract",
+      "scanned_documents": 189,
+      "scanned_pages": 189,
+      "readable_documents_for_cer_wer": 187,
+      "obscured_documents_excluded_from_cer_wer": 2,
+      "failure_count": 0,
+      "failure_rate": 0.0,
+      "classification_accuracy_on_scans": 1.0,
+      "mean_cer_readable": 0.2646,
+      "median_cer_readable": 0.2427,
+      "mean_wer_readable": 0.3346,
+      "median_wer_readable": 0.3163,
+      "mean_key_token_recall_readable": 0.9706,
+      "all_monitored_field_accuracy": 0.9907,
+      "financial_field_accuracy": 0.9816,
+      "missing_field_rate_on_readable_scans": 0.0074,
+      "obscured_scan_detection": {
+        "obscured_fields_evaluated": 10,
+        "missing_flagged_null_count": 10,
+        "wrong_hallucinated_guess_count": 0,
+        "obscured_missing_detection_rate": 1.0
+      },
+      "field_accuracy_by_field": {
+        "claim_id": 1.0,
+        "claimed_total": 0.8537,
+        "co_payment_pct": 1.0,
+        "consumables": 1.0,
+        "doctor_nursing": 0.9877,
+        "medicines": 1.0,
+        "patient_id": 0.9947,
+        "policy_id": 0.9934,
+        "printed_bill_total": 0.975,
+        "room_rent_limit": 1.0,
+        "room_rent_per_day": 1.0,
+        "stay_days": 1.0
+      },
+      "by_scan_profile": {
+        "clean_scan": {
+          "documents": 40,
+          "mean_cer": 0.2474,
+          "mean_wer": 0.3165,
+          "mean_key_token_recall": 0.975,
+          "field_accuracy": 0.9919,
+          "mean_latency_ms": 446.34
+        },
+        "faint_text_scan": {
+          "documents": 35,
+          "mean_cer": 0.2755,
+          "mean_wer": 0.3423,
+          "mean_key_token_recall": 0.969,
+          "field_accuracy": 0.9948,
+          "mean_latency_ms": 408.37
+        },
+        "low_res_scan": {
+          "documents": 41,
+          "mean_cer": 0.2463,
+          "mean_wer": 0.3162,
+          "mean_key_token_recall": 0.9797,
+          "field_accuracy": 0.9915,
+          "mean_latency_ms": 417.18
+        },
+        "noisy_blurred_scan": {
+          "documents": 44,
+          "mean_cer": 0.2752,
+          "mean_wer": 0.3463,
+          "mean_key_token_recall": 0.9545,
+          "field_accuracy": 0.9852,
+          "mean_latency_ms": 509.51
+        },
+        "skewed_scan": {
+          "documents": 27,
+          "mean_cer": 0.2868,
+          "mean_wer": 0.3605,
+          "mean_key_token_recall": 0.9784,
+          "field_accuracy": 0.9924,
+          "mean_latency_ms": 427.43
+        }
+      },
+      "total_processing_seconds": 84.2,
+      "runtime_per_page_mean_ms": 445.51,
+      "runtime_per_page_median_ms": 444.74,
+      "runtime_per_page_p95_ms": 603.6,
+      "peak_process_rss_mb": 575.81
+    },
+    "glm_ocr": {
+      "backend": "glm_ocr",
+      "scanned_documents": 189,
+      "scanned_pages": 189,
+      "readable_documents_for_cer_wer": 187,
+      "obscured_documents_excluded_from_cer_wer": 2,
+      "failure_count": 0,
+      "failure_rate": 0.0,
+      "classification_accuracy_on_scans": 1.0,
+      "mean_cer_readable": 0.2242,
+      "median_cer_readable": 0.2008,
+      "mean_wer_readable": 0.2955,
+      "median_wer_readable": 0.2645,
+      "mean_key_token_recall_readable": 0.9037,
+      "all_monitored_field_accuracy": 0.9294,
+      "financial_field_accuracy": 1.0,
+      "missing_field_rate_on_readable_scans": 0.0706,
+      "obscured_scan_detection": {
+        "obscured_fields_evaluated": 10,
+        "missing_flagged_null_count": 10,
+        "wrong_hallucinated_guess_count": 0,
+        "obscured_missing_detection_rate": 1.0
+      },
+      "field_accuracy_by_field": {
+        "claim_id": 0.8824,
+        "claimed_total": 1.0,
+        "co_payment_pct": 1.0,
+        "consumables": 1.0,
+        "doctor_nursing": 1.0,
+        "medicines": 1.0,
+        "patient_id": 0.8824,
+        "policy_id": 0.8947,
+        "printed_bill_total": 1.0,
+        "room_rent_limit": 1.0,
+        "room_rent_per_day": 1.0,
+        "stay_days": 0.8632
+      },
+      "by_scan_profile": {
+        "clean_scan": {
+          "documents": 40,
+          "mean_cer": 0.2254,
+          "mean_wer": 0.3059,
+          "mean_key_token_recall": 0.8812,
+          "field_accuracy": 0.9113,
+          "mean_latency_ms": 20461.96
+        },
+        "faint_text_scan": {
+          "documents": 35,
+          "mean_cer": 0.2667,
+          "mean_wer": 0.3535,
+          "mean_key_token_recall": 0.8429,
+          "field_accuracy": 0.8639,
+          "mean_latency_ms": 18597.64
+        },
+        "low_res_scan": {
+          "documents": 41,
+          "mean_cer": 0.2005,
+          "mean_wer": 0.2567,
+          "mean_key_token_recall": 0.939,
+          "field_accuracy": 0.9576,
+          "mean_latency_ms": 19495.07
+        },
+        "noisy_blurred_scan": {
+          "documents": 44,
+          "mean_cer": 0.2135,
+          "mean_wer": 0.2812,
+          "mean_key_token_recall": 0.9034,
+          "field_accuracy": 0.941,
+          "mean_latency_ms": 19896.48
+        },
+        "skewed_scan": {
+          "documents": 27,
+          "mean_cer": 0.2209,
+          "mean_wer": 0.2868,
+          "mean_key_token_recall": 0.963,
+          "field_accuracy": 0.9847,
+          "mean_latency_ms": 19169.4
+        }
+      },
+      "total_processing_seconds": 3707.16,
+      "runtime_per_page_mean_ms": 19614.61,
+      "runtime_per_page_median_ms": 18856.12,
+      "runtime_per_page_p95_ms": 25649.35,
+      "peak_process_rss_mb": 338.17
+    }
+  },
+  "pipeline_comparisons": {
+    "tesseract": {
+      "ocr_backend": "tesseract",
+      "claims_evaluated": 11,
+      "outcome_accuracy": 1.0,
+      "payout_exact_accuracy": 1.0,
+      "payout_mae_inr": 0.0,
+      "qwen_field_extraction_accuracy": 1.0,
+      "all_pending_human_decision": true,
+      "autonomous_rejections": 0,
+      "mean_wall_seconds_per_claim": 98.73,
+      "mean_ocr_ms_per_claim": 1248.75,
+      "peak_rss_mb": 32.31
+    },
+    "glm_ocr": {
+      "ocr_backend": "glm_ocr",
+      "claims_evaluated": 11,
+      "outcome_accuracy": 1.0,
+      "payout_exact_accuracy": 1.0,
+      "payout_mae_inr": 0.0,
+      "qwen_field_extraction_accuracy": 1.0,
+      "all_pending_human_decision": true,
+      "autonomous_rejections": 0,
+      "mean_wall_seconds_per_claim": 165.22,
+      "mean_ocr_ms_per_claim": 45174.81,
+      "peak_rss_mb": 23.62
+    }
+  },
+  "resource_probe": {
+    "total_ram_gb": 16.0,
+    "idle_available_gb": 8.16,
+    "idle_ollama_ps": "NAME    ID    SIZE    PROCESSOR    CONTEXT    RUNNER    UNTIL",
+    "glm_only": {
+      "sample_call_seconds": 20.02,
+      "available_gb": 3.96,
+      "used_percent": 75.3,
+      "ollama_ps": "NAME              ID              SIZE      PROCESSOR    CONTEXT    RUNNER      UNTIL              \nglm-ocr:latest    89d735dd9c07    2.1 GB    100% GPU     8192       llamacpp    4 minutes from now"
+    },
+    "glm_unload_seconds": 0.0,
+    "after_glm_unload_ps": "NAME    ID    SIZE    PROCESSOR    CONTEXT    RUNNER    UNTIL",
+    "qwen_only": {
+      "sample_call_seconds": 2.69,
+      "available_gb": 1.78,
+      "used_percent": 88.8,
+      "ollama_ps": "NAME        ID              SIZE      PROCESSOR    CONTEXT    RUNNER      UNTIL               \nqwen3:8b    500a1f067a9f    5.9 GB    100% GPU     6144       llamacpp    14 minutes from now"
+    },
+    "coresident_both_loaded": {
+      "glm_call_while_qwen_loaded_seconds": 21.55,
+      "available_gb": 1.04,
+      "used_percent": 93.5,
+      "ollama_ps": "NAME              ID              SIZE      PROCESSOR    CONTEXT    RUNNER      UNTIL               \nqwen3:8b          500a1f067a9f    5.9 GB    100% GPU     6144       llamacpp    14 minutes from now    \nglm-ocr:latest    89d735dd9c07    2.1 GB    100% GPU     8192       llamacpp    4 minutes from now"
+    }
+  }
+}

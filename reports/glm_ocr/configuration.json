@@ -1,0 +1,69 @@
+{
+  "generated_at_utc": "2026-12-06T17:26:19.785388+00:00",
+  "commands_executed": [
+    "scripts/run_glm_ocr_benchmark.py --splits case_study validation --pilot --run-pipeline --dpi 150 --timeout 120.0"
+  ],
+  "splits": [
+    "case_study",
+    "validation"
+  ],
+  "pilot_mode": true,
+  "environment": {
+    "os": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+    "cpu_cores": 10,
+    "ollama_version": "ollama version is 0.40.19",
+    "glm_ocr_config": {
+      "base_url": "http://localhost:11434",
+      "model": "glm-ocr:latest",
+      "prompt": "Text Recognition: extract all columns, tables, forms, headers, and footers completely.",
+      "dpi": 150,
+      "image_format": "png",
+      "preprocess_scan": true,
+      "num_ctx": 8192,
+      "num_predict": 2048,
+      "temperature": 0.0,
+      "keep_alive": "5m",
+      "timeout_seconds": 120.0,
+      "max_technical_retries": 1
+    },
+    "qwen_config": {
+      "base_url": "http://localhost:11434",
+      "model": "qwen3:8b",
+      "temperature": 0.0,
+      "top_p": 0.9,
+      "num_ctx": 6144,
+      "num_predict": 1024,
+      "think": false,
+      "timeout_seconds": 120.0,
+      "max_technical_retries": 1,
+      "keep_alive": "15m"
+    },
+    "claims_selected": 11,
+    "scanned_pdfs_selected": 26
+  },
+  "resource_probe_16gb_m5": {
+    "total_ram_gb": 16.0,
+    "idle_available_gb": 8.16,
+    "idle_ollama_ps": "NAME    ID    SIZE    PROCESSOR    CONTEXT    RUNNER    UNTIL",
+    "glm_only": {
+      "sample_call_seconds": 20.02,
+      "available_gb": 3.96,
+      "used_percent": 75.3,
+      "ollama_ps": "NAME              ID              SIZE      PROCESSOR    CONTEXT    RUNNER      UNTIL              \nglm-ocr:latest    89d735dd9c07    2.1 GB    100% GPU     8192       llamacpp    4 minutes from now"
+    },
+    "glm_unload_seconds": 0.0,
+    "after_glm_unload_ps": "NAME    ID    SIZE    PROCESSOR    CONTEXT    RUNNER    UNTIL",
+    "qwen_only": {
+      "sample_call_seconds": 2.69,
+      "available_gb": 1.78,
+      "used_percent": 88.8,
+      "ollama_ps": "NAME        ID              SIZE      PROCESSOR    CONTEXT    RUNNER      UNTIL               \nqwen3:8b    500a1f067a9f    5.9 GB    100% GPU     6144       llamacpp    14 minutes from now"
+    },
+    "coresident_both_loaded": {
+      "glm_call_while_qwen_loaded_seconds": 21.55,
+      "available_gb": 1.04,
+      "used_percent": 93.5,
+      "ollama_ps": "NAME              ID              SIZE      PROCESSOR    CONTEXT    RUNNER      UNTIL               \nqwen3:8b          500a1f067a9f    5.9 GB    100% GPU     6144       llamacpp    14 minutes from now    \nglm-ocr:latest    89d735dd9c07    2.1 GB    100% GPU     8192       llamacpp    4 minutes from now"
+    }
+  }
+}

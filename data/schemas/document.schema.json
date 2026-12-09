@@ -1,0 +1,121 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://suraksha.local/schemas/document.schema.json",
+  "title": "Suraksha Claim Document Record",
+  "description": "Schema for a single generated insurance document file and its field-level extraction annotations.",
+  "type": "object",
+  "required": [
+    "document_id",
+    "claim_id",
+    "split",
+    "document_type",
+    "filename",
+    "relative_path",
+    "file_format",
+    "render_mode",
+    "scan_profile",
+    "layout_variant",
+    "page_count",
+    "file_size_bytes",
+    "sha256",
+    "is_duplicate_copy",
+    "printed_fields",
+    "expected_key_tokens"
+  ],
+  "properties": {
+    "document_id": {
+      "type": "string",
+      "pattern": "^DOC-[A-Z0-9-]+$"
+    },
+    "claim_id": {
+      "type": "string",
+      "pattern": "^(CLM-\\d{4}|C-\\d+)$"
+    },
+    "split": {
+      "type": "string",
+      "enum": ["train", "validation", "test", "case_study"]
+    },
+    "document_type": {
+      "type": "string",
+      "enum": [
+        "claim_form",
+        "hospital_bill",
+        "discharge_summary",
+        "prescription_or_lab",
+        "policy_schedule"
+      ]
+    },
+    "document_subtype": {
+      "type": "string"
+    },
+    "filename": {
+      "type": "string",
+      "minLength": 5
+    },
+    "relative_path": {
+      "type": "string",
+      "minLength": 5
+    },
+    "file_format": {
+      "type": "string",
+      "enum": ["pdf"]
+    },
+    "render_mode": {
+      "type": "string",
+      "enum": ["digital_pdf", "scanned_pdf"]
+    },
+    "scan_profile": {
+      "type": "string",
+      "enum": [
+        "digital_clean",
+        "clean_scan",
+        "skewed_scan",
+        "low_res_scan",
+        "noisy_blurred_scan",
+        "faint_text_scan",
+        "obscured_amounts_scan"
+      ]
+    },
+    "layout_variant": {
+      "type": "string"
+    },
+    "date_format_style": {
+      "type": "string"
+    },
+    "currency_format_style": {
+      "type": "string"
+    },
+    "page_count": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "file_size_bytes": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "sha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "is_duplicate_copy": {
+      "type": "boolean"
+    },
+    "has_intentionally_unreadable_fields": {
+      "type": "boolean"
+    },
+    "printed_fields": {
+      "type": "object",
+      "description": "Exact structured field values printed inside this specific PDF document."
+    },
+    "expected_key_tokens": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "Key normalized text snippets expected to be present in digital text or OCR output for CER/WER and token recall verification."
+    },
+    "reference_text": {
+      "type": "string",
+      "description": "Clean canonical textual rendering of document lines prior to scan degradation for OCR CER/WER evaluation."
+    }
+  },
+  "additionalProperties": false
+}

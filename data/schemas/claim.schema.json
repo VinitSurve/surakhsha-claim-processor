@@ -1,0 +1,350 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://suraksha.local/schemas/claim.schema.json",
+  "title": "Suraksha Claim Package Ground-Truth Record",
+  "description": "Machine-readable ground-truth schema for a synthetic cashless health insurance claim package.",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "claim_id",
+    "split",
+    "is_case_study",
+    "seed",
+    "scenario",
+    "scenario_category",
+    "expected_document_count",
+    "missing_documents",
+    "patient",
+    "policy",
+    "hospital",
+    "admission",
+    "clinical",
+    "billing",
+    "financial_reconciliation",
+    "ground_truth_outcome",
+    "documents"
+  ],
+  "properties": {
+    "schema_version": { "type": "string" },
+    "claim_id": {
+      "type": "string",
+      "pattern": "^(CLM-\\d{4}|C-\\d+)$"
+    },
+    "split": {
+      "type": "string",
+      "enum": ["train", "validation", "test", "case_study"]
+    },
+    "is_case_study": { "type": "boolean" },
+    "case_study_note": { "type": "string" },
+    "seed": { "type": "integer" },
+    "scenario": {
+      "type": "string",
+      "enum": [
+        "complete_valid",
+        "missing_claim_form",
+        "missing_discharge_summary",
+        "missing_hospital_bill",
+        "duplicate_bill",
+        "mismatched_identifiers",
+        "incorrect_bill_totals",
+        "invalid_policy_number",
+        "policy_expired",
+        "room_rent_limit_exceeded",
+        "co_payment_applicable",
+        "excluded_consumables",
+        "unrecognized_medical_codes",
+        "inconsistent_diagnosis",
+        "unusually_high_billing",
+        "duplicate_procedures",
+        "suspicious_claim_patterns",
+        "missing_or_unreadable_amounts",
+        "conflicting_dates",
+        "multi_doc_inconsistent_values",
+        "human_review_required"
+      ]
+    },
+    "scenario_category": {
+      "type": "string",
+      "enum": [
+        "valid_approval",
+        "deduction_adjustment",
+        "missing_document",
+        "policy_invalid",
+        "consistency_mismatch",
+        "medical_validation",
+        "fraud_risk_indicator",
+        "ocr_quality_escalation",
+        "human_review"
+      ]
+    },
+    "clinical_seed_source": {
+      "type": "object",
+      "required": ["source", "synthea_condition_code", "synthea_condition_desc", "cms_los_reference_days", "adapted_for_india"],
+      "properties": {
+        "source": { "type": "string" },
+        "synthea_condition_code": { "type": "string" },
+        "synthea_condition_desc": { "type": "string" },
+        "cms_los_reference_days": { "type": "integer", "minimum": 1 },
+        "adapted_for_india": { "type": "boolean" }
+      }
+    },
+    "expected_document_count": {
+      "type": "integer",
+      "minimum": 4,
+      "maximum": 6
+    },
+    "missing_documents": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "claim_form",
+          "hospital_bill",
+          "discharge_summary",
+          "prescription_or_lab",
+          "policy_schedule"
+        ]
+      }
+    },
+    "patient": {
+      "type": "object",
+      "required": ["patient_id", "full_name", "age", "gender", "city", "state"],
+      "properties": {
+        "patient_id": { "type": "string", "minLength": 4 },
+        "full_name": { "type": "string", "minLength": 2 },
+        "age": { "type": "integer", "minimum": 1, "maximum": 100 },
+        "gender": { "type": "string", "enum": ["M", "F"] },
+        "city": { "type": "string" },
+        "state": { "type": "string" }
+      }
+    },
+    "policy": {
+      "type": "object",
+      "required": [
+        "policy_id",
+        "plan_name",
+        "policy_start_date",
+        "policy_end_date",
+        "policy_status",
+        "sum_insured",
+        "room_rent_limit",
+        "co_payment_pct",
+        "consumables_covered",
+        "exclusions"
+      ],
+      "properties": {
+        "policy_id": { "type": "string", "minLength": 4 },
+        "plan_name": { "type": "string" },
+        "policy_start_date": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "policy_end_date": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "policy_status": { "type": "string", "enum": ["active", "expired", "invalid"] },
+        "sum_insured": { "type": "number", "minimum": 0 },
+        "room_rent_limit": { "type": "number", "minimum": 0 },
+        "co_payment_pct": { "type": "number", "minimum": 0, "maximum": 100 },
+        "consumables_covered": { "type": "boolean" },
+        "exclusions": {
+          "type": "array",
+          "items": { "type": "string" }
+        }
+      }
+    },
+    "hospital": {
+      "type": "object",
+      "required": ["hospital_id", "hospital_name", "city", "state", "rohini_id", "network_hospital"],
+      "properties": {
+        "hospital_id": { "type": "string" },
+        "hospital_name": { "type": "string", "minLength": 3 },
+        "city": { "type": "string" },
+        "state": { "type": "string" },
+        "rohini_id": { "type": "string" },
+        "network_hospital": { "type": "boolean" }
+      }
+    },
+    "admission": {
+      "type": "object",
+      "required": ["admission_date", "discharge_date", "stay_days", "ward_type", "attending_doctor"],
+      "properties": {
+        "admission_date": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "discharge_date": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "stay_days": { "type": "integer", "minimum": 1 },
+        "ward_type": { "type": "string" },
+        "attending_doctor": { "type": "string" }
+      }
+    },
+    "clinical": {
+      "type": "object",
+      "required": [
+        "diagnosis_codes",
+        "diagnosis_descriptions",
+        "procedure_codes",
+        "procedure_descriptions",
+        "medications",
+        "lab_tests"
+      ],
+      "properties": {
+        "diagnosis_codes": { "type": "array", "items": { "type": "string" }, "minItems": 1 },
+        "diagnosis_descriptions": { "type": "array", "items": { "type": "string" }, "minItems": 1 },
+        "procedure_codes": { "type": "array", "items": { "type": "string" }, "minItems": 1 },
+        "procedure_descriptions": { "type": "array", "items": { "type": "string" }, "minItems": 1 },
+        "medications": { "type": "array", "items": { "type": "string" } },
+        "lab_tests": { "type": "array", "items": { "type": "object" } }
+      }
+    },
+    "billing": {
+      "type": "object",
+      "required": [
+        "currency",
+        "room_rent_per_day",
+        "room_rent_total",
+        "doctor_nursing",
+        "medicines",
+        "consumables",
+        "line_items_total",
+        "printed_bill_total",
+        "line_items"
+      ],
+      "properties": {
+        "currency": { "type": "string", "const": "INR" },
+        "room_rent_per_day": { "type": "number", "minimum": 0 },
+        "room_rent_total": { "type": "number", "minimum": 0 },
+        "doctor_nursing": { "type": "number", "minimum": 0 },
+        "medicines": { "type": "number", "minimum": 0 },
+        "consumables": { "type": "number", "minimum": 0 },
+        "line_items_total": { "type": "number", "minimum": 0 },
+        "printed_bill_total": { "type": "number", "minimum": 0 },
+        "line_items": {
+          "type": "array",
+          "minItems": 4,
+          "items": {
+            "type": "object",
+            "required": ["category", "description", "code", "quantity", "unit_rate", "amount", "is_non_payable", "is_duplicate"],
+            "properties": {
+              "category": { "type": "string", "enum": ["room_rent", "doctor_nursing", "medicines", "consumables"] },
+              "description": { "type": "string" },
+              "code": { "type": "string" },
+              "quantity": { "type": "integer", "minimum": 1 },
+              "unit_rate": { "type": "number", "minimum": 0 },
+              "amount": { "type": "number", "minimum": 0 },
+              "is_non_payable": { "type": "boolean" },
+              "is_duplicate": { "type": "boolean" }
+            }
+          }
+        }
+      }
+    },
+    "financial_reconciliation": {
+      "type": "object",
+      "required": [
+        "gross_claimed_amount",
+        "reconciled_line_items_total",
+        "room_rent_excess_deduction",
+        "proportionate_deduction",
+        "excluded_consumables_deduction",
+        "other_exclusions_deduction",
+        "eligible_amount_before_copay",
+        "sum_insured_cap_deduction",
+        "expected_eligible_amount",
+        "co_payment_deduction",
+        "expected_deductions",
+        "net_calculated_payout",
+        "expected_payout"
+      ],
+      "properties": {
+        "gross_claimed_amount": { "type": "number", "minimum": 0 },
+        "reconciled_line_items_total": { "type": "number", "minimum": 0 },
+        "room_rent_excess_deduction": { "type": "number", "minimum": 0 },
+        "proportionate_deduction": { "type": "number", "minimum": 0 },
+        "excluded_consumables_deduction": { "type": "number", "minimum": 0 },
+        "other_exclusions_deduction": { "type": "number", "minimum": 0 },
+        "eligible_amount_before_copay": { "type": "number", "minimum": 0 },
+        "sum_insured_cap_deduction": { "type": "number", "minimum": 0 },
+        "expected_eligible_amount": { "type": "number", "minimum": 0 },
+        "co_payment_deduction": { "type": "number", "minimum": 0 },
+        "expected_deductions": { "type": "number", "minimum": 0 },
+        "net_calculated_payout": { "type": "number", "minimum": 0 },
+        "expected_payout": { "type": "number", "minimum": 0 }
+      }
+    },
+    "ground_truth_outcome": {
+      "type": "object",
+      "required": [
+        "expected_outcome",
+        "requires_human_review",
+        "human_review_reasons",
+        "fraud_risk_level",
+        "fraud_indicators",
+        "confirmed_fraud",
+        "consistency_issues",
+        "policy_validation_expected",
+        "medical_validation_expected"
+      ],
+      "properties": {
+        "expected_outcome": {
+          "type": "string",
+          "enum": [
+            "APPROVED",
+            "APPROVED_WITH_DEDUCTIONS",
+            "HOLD_MISSING_DOCUMENTS",
+            "REJECTED",
+            "ESCALATE_HUMAN_REVIEW"
+          ]
+        },
+        "requires_human_review": { "type": "boolean" },
+        "human_review_reasons": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "fraud_risk_level": {
+          "type": "string",
+          "enum": ["low", "medium", "high"]
+        },
+        "fraud_indicators": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "confirmed_fraud": {
+          "type": "boolean",
+          "const": false
+        },
+        "consistency_issues": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["issue_type", "documents_involved", "details"],
+            "properties": {
+              "issue_type": { "type": "string" },
+              "documents_involved": { "type": "array", "items": { "type": "string" } },
+              "expected_value": {},
+              "conflicting_value": {},
+              "details": { "type": "string" }
+            }
+          }
+        },
+        "policy_validation_expected": {
+          "type": "object",
+          "required": ["valid", "reasons"],
+          "properties": {
+            "valid": { "type": "boolean" },
+            "reasons": { "type": "array", "items": { "type": "string" } }
+          }
+        },
+        "medical_validation_expected": {
+          "type": "object",
+          "required": ["valid", "unrecognized_codes", "inconsistent_diagnosis"],
+          "properties": {
+            "valid": { "type": "boolean" },
+            "unrecognized_codes": { "type": "array", "items": { "type": "string" } },
+            "inconsistent_diagnosis": { "type": "boolean" }
+          }
+        }
+      }
+    },
+    "documents": {
+      "type": "array",
+      "minItems": 4,
+      "maxItems": 6,
+      "items": { "$ref": "document.schema.json" }
+    }
+  },
+  "additionalProperties": false
+}

@@ -1,0 +1,105 @@
+{
+  "evaluated_splits": [
+    "validation",
+    "test"
+  ],
+  "claims_evaluated": 75,
+  "documents_evaluated": 375,
+  "metrics": {
+    "document_classification_accuracy": 1.0,
+    "overall_field_extraction_accuracy": 0.9979,
+    "field_extraction_accuracy_by_field": {
+      "claim_id": 1.0,
+      "consumables": 1.0,
+      "doctor_nursing": 0.9933,
+      "medicines": 1.0,
+      "patient_id": 0.9973,
+      "policy_id": 0.9966,
+      "printed_bill_total": 0.987,
+      "room_rent_per_day": 1.0,
+      "stay_days": 1.0
+    },
+    "missing_document_detection_accuracy": 1.0,
+    "consistency_detection": {
+      "tp": 24,
+      "fp": 4,
+      "fn": 0,
+      "precision": 0.8571,
+      "recall": 1.0
+    },
+    "policy_validation_accuracy": 1.0,
+    "payout_exact_match_accuracy": 1.0,
+    "payout_mae_inr": 0.0,
+    "fraud_risk_level_accuracy": 0.9733,
+    "confirmed_fraud_never_asserted": true,
+    "all_automated_statuses_pending_human_decision": true,
+    "automated_rejections_count": 0,
+    "human_review_escalation": {
+      "accuracy": 1.0,
+      "precision": 1.0,
+      "recall": 1.0
+    },
+    "end_to_end_outcome_accuracy": 1.0
+  },
+  "ocr_by_scan_profile": {
+    "clean_scan": {
+      "documents": 39,
+      "mean_cer": 0.2459,
+      "mean_wer": 0.3157,
+      "mean_key_token_recall": 0.9744,
+      "mean_ocr_confidence": 0.9402
+    },
+    "digital_clean": {
+      "documents": 188,
+      "mean_cer": 0.0,
+      "mean_wer": 0.0,
+      "mean_key_token_recall": 1.0,
+      "mean_ocr_confidence": 1.0
+    },
+    "faint_text_scan": {
+      "documents": 35,
+      "mean_cer": 0.2755,
+      "mean_wer": 0.3423,
+      "mean_key_token_recall": 0.969,
+      "mean_ocr_confidence": 0.9393
+    },
+    "low_res_scan": {
+      "documents": 41,
+      "mean_cer": 0.2463,
+      "mean_wer": 0.3162,
+      "mean_key_token_recall": 0.9797,
+      "mean_ocr_confidence": 0.941
+    },
+    "noisy_blurred_scan": {
+      "documents": 44,
+      "mean_cer": 0.2752,
+      "mean_wer": 0.3463,
+      "mean_key_token_recall": 0.9545,
+      "mean_ocr_confidence": 0.9382
+    },
+    "obscured_amounts_scan": {
+      "documents": 2,
+      "mean_cer": 0.357,
+      "mean_wer": 0.4681,
+      "mean_key_token_recall": 0.75,
+      "mean_ocr_confidence": 0.8944
+    },
+    "skewed_scan": {
+      "documents": 26,
+      "mean_cer": 0.2895,
+      "mean_wer": 0.3644,
+      "mean_key_token_recall": 0.9776,
+      "mean_ocr_confidence": 0.9399
+    }
+  },
+  "supplementary_cord_v2_ocr_benchmark": {
+    "available": true,
+    "dataset": "naver-clova-ix/cord-v2 (CC-BY-4.0)",
+    "evaluated_samples": 25,
+    "mean_cer": 0.6362,
+    "mean_wer": 0.9567,
+    "mean_ocr_confidence": 0.4599,
+    "note": "Real photographed Indonesian receipts; evaluated purely as supplementary raw OCR benchmark."
+  },
+  "discrepancies": []
+}

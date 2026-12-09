@@ -1,0 +1,79 @@
+{
+  "schema_version": "1.0",
+  "seed": 20261206,
+  "generated_at_utc": "2026-12-06T07:31:23.889460+00:00",
+  "primary_claims_total": 250,
+  "primary_documents_total": 1250,
+  "case_studies": [
+    {
+      "claim_id": "C-7781",
+      "document_count": 5,
+      "scenario": "room_rent_limit_exceeded",
+      "expected_payout": 63000.0
+    }
+  ],
+  "splits": {
+    "train": {
+      "claims": 175,
+      "documents": 875
+    },
+    "validation": {
+      "claims": 37,
+      "documents": 185
+    },
+    "test": {
+      "claims": 38,
+      "documents": 190
+    }
+  },
+  "scenario_counts": {
+    "co_payment_applicable": 12,
+    "complete_valid": 40,
+    "conflicting_dates": 12,
+    "duplicate_bill": 20,
+    "duplicate_procedures": 9,
+    "excluded_consumables": 12,
+    "human_review_required": 9,
+    "inconsistent_diagnosis": 10,
+    "incorrect_bill_totals": 12,
+    "invalid_policy_number": 11,
+    "mismatched_identifiers": 12,
+    "missing_claim_form": 7,
+    "missing_discharge_summary": 7,
+    "missing_hospital_bill": 6,
+    "missing_or_unreadable_amounts": 9,
+    "multi_doc_inconsistent_values": 11,
+    "policy_expired": 11,
+    "room_rent_limit_exceeded": 12,
+    "suspicious_claim_patterns": 9,
+    "unrecognized_medical_codes": 10,
+    "unusually_high_billing": 9
+  },
+  "expected_outcome_counts": {
+    "APPROVED": 40,
+    "APPROVED_WITH_DEDUCTIONS": 36,
+    "ESCALATE_HUMAN_REVIEW": 132,
+    "HOLD_MISSING_DOCUMENTS": 20,
+    "REJECTED": 22
+  },
+  "render_mode_counts": {
+    "digital_pdf": 585,
+    "scanned_pdf": 665
+  },
+  "scan_profile_counts": {
+    "clean_scan": 162,
+    "digital_clean": 585,
+    "faint_text_scan": 104,
+    "low_res_scan": 124,
+    "noisy_blurred_scan": 139,
+    "obscured_amounts_scan": 9,
+    "skewed_scan": 127
+  },
+  "document_type_counts": {
+    "claim_form": 243,
+    "discharge_summary": 243,
+    "hospital_bill": 264,
+    "policy_schedule": 250,
+    "prescription_or_lab": 250
+  }
+}

@@ -1,0 +1,57 @@
+{
+  "claim_id": "C-7781",
+  "case_study_note": "Preserved separately from the 250 randomized benchmark claims. Matches the original assignment C-7781 case study figures: Sum insured INR 5,00,000; room rent limit 1% per day (INR 5,000/day); 4-day stay; room rent INR 8,000/day; doctor/nursing INR 40,000 (reduced proportionately in room-rent ratio); medicines INR 25,000; consumables INR 6,000 (excluded); co-pay 10%.",
+  "scenario": "room_rent_limit_exceeded",
+  "patient": {
+    "patient_id": "PAT-7781",
+    "full_name": "Rajeshwar Kulkarni",
+    "age": 48,
+    "gender": "M",
+    "city": "Pune",
+    "state": "Maharashtra"
+  },
+  "policy": {
+    "policy_id": "SUR-HLT-2025-7781",
+    "plan_name": "Suraksha Arogya Kavach Gold",
+    "policy_start_date": "2025-04-01",
+    "policy_end_date": "2026-03-31",
+    "policy_status": "active",
+    "sum_insured": 500000.0,
+    "room_rent_limit": 5000.0,
+    "co_payment_pct": 10.0,
+    "consumables_covered": false,
+    "exclusions": [
+      "IRDAI Non-Medical Consumables",
+      "Cosmetic & Experimental Procedures"
+    ]
+  },
+  "hospital": {
+    "hospital_id": "HOSP-MH-104",
+    "hospital_name": "Sahyadri Specialty Care Hospital",
+    "city": "Pune",
+    "state": "Maharashtra",
+    "rohini_id": "8900080234101",
+    "network_hospital": true
+  },
+  "admission": {
+    "admission_date": "2026-01-12",
+    "discharge_date": "2026-01-16",
+    "stay_days": 4,
+    "ward_type": "Single Deluxe Room",
+    "attending_doctor": "Dr. Aniruddha Deshmukh (MD, General Medicine)"
+  },
+  "clinical_template_id": "CT-PNEUMONIA",
+  "billing_overrides": {
+    "room_rent_per_day": 8000.0,
+    "doctor_nursing": 40000.0,
+    "medicines": 25000.0,
+    "consumables": 6000.0
+  },
+  "render_modes": {
+    "claim_form": "digital_clean",
+    "hospital_bill": "clean_scan",
+    "discharge_summary": "digital_clean",
+    "prescription_or_lab": "skewed_scan",
+    "policy_schedule": "digital_clean"
+  }
+}

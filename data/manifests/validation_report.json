@@ -1,0 +1,52 @@
+{
+  "validation_passed": true,
+  "actual_primary_claims": 250,
+  "actual_primary_documents": 1250,
+  "case_study_c7781_valid": true,
+  "splits": {
+    "train": {
+      "claims": 175,
+      "documents": 875
+    },
+    "validation": {
+      "claims": 37,
+      "documents": 185
+    },
+    "test": {
+      "claims": 38,
+      "documents": 190
+    }
+  },
+  "scenario_count_distinct": 21,
+  "scenario_counts": {
+    "co_payment_applicable": 12,
+    "complete_valid": 40,
+    "conflicting_dates": 12,
+    "duplicate_bill": 20,
+    "duplicate_procedures": 9,
+    "excluded_consumables": 12,
+    "human_review_required": 9,
+    "inconsistent_diagnosis": 10,
+    "incorrect_bill_totals": 12,
+    "invalid_policy_number": 11,
+    "mismatched_identifiers": 12,
+    "missing_claim_form": 7,
+    "missing_discharge_summary": 7,
+    "missing_hospital_bill": 6,
+    "missing_or_unreadable_amounts": 9,
+    "multi_doc_inconsistent_values": 11,
+    "policy_expired": 11,
+    "room_rent_limit_exceeded": 12,
+    "suspicious_claim_patterns": 9,
+    "unrecognized_medical_codes": 10,
+    "unusually_high_billing": 9
+  },
+  "split_leakage_detected": false,
+  "schema_errors": 0,
+  "file_errors": 0,
+  "financial_reconciliation_errors": 0,
+  "error_count": 0,
+  "warning_count": 0,
+  "errors": [],
+  "warnings": []
+}
