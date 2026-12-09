@@ -668,7 +668,7 @@ class TestPhase3MetricsValidatorAndDatasetIntegrity(unittest.TestCase):
         self.assertTrue(
             any("5.00 GB" in b for b in runner_mod.check_mac_safety_thresholds(low_preload, baseline_b_swap_gb=None, is_preload=True))
         )
-        # Runtime hard stops: < 1.25 GB RAM, > 10.00 GB swap, > 6.50 GB Ollama RSS, > 2.00 GB growth, < 15% free, level >= 4, < 10 GB disk
+        # Runtime hard stops: < 1.25 GB RAM, > 10.00 GB swap, > 7.00 GB Ollama RSS, > 2.00 GB growth, < 15% free, level >= 4, < 10 GB disk
         self.assertTrue(
             any("1.25 GB" in b for b in runner_mod.check_mac_safety_thresholds({**healthy_snap, "ram_available_gb": 1.24}, baseline_b_swap_gb=8.0))
         )
@@ -678,8 +678,17 @@ class TestPhase3MetricsValidatorAndDatasetIntegrity(unittest.TestCase):
         self.assertTrue(
             any("10.00 GB" in b for b in runner_mod.check_mac_safety_thresholds({**healthy_snap, "ram_available_gb": 2.1, "swap_used_gb": 10.1}, baseline_b_swap_gb=None))
         )
+        # Ollama RSS boundary: 6.50 GB and 7.00 GB permitted; > 7.00 GB triggers stop
+        self.assertEqual(
+            runner_mod.check_mac_safety_thresholds({**healthy_snap, "ram_available_gb": 2.1, "ollama_total_rss_gb": 6.50}, baseline_b_swap_gb=8.0),
+            [],
+        )
+        self.assertEqual(
+            runner_mod.check_mac_safety_thresholds({**healthy_snap, "ram_available_gb": 2.1, "ollama_total_rss_gb": 7.00}, baseline_b_swap_gb=8.0),
+            [],
+        )
         self.assertTrue(
-            any("6.50 GB" in b for b in runner_mod.check_mac_safety_thresholds({**healthy_snap, "ram_available_gb": 2.1, "ollama_total_rss_gb": 6.55}, baseline_b_swap_gb=8.0))
+            any("7.00 GB" in b for b in runner_mod.check_mac_safety_thresholds({**healthy_snap, "ram_available_gb": 2.1, "ollama_total_rss_gb": 7.01}, baseline_b_swap_gb=8.0))
         )
         self.assertTrue(
             any("< 15%" in b for b in runner_mod.check_mac_safety_thresholds({**healthy_snap, "ram_available_gb": 2.1, "sys_memory_free_pct": 14}, baseline_b_swap_gb=8.0))
