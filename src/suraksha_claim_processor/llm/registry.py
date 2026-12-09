@@ -239,6 +239,7 @@ class ProviderRegistry:
                     temperature=base_cfg.temperature,
                     top_p=base_cfg.top_p,
                     max_completion_tokens=base_cfg.max_completion_tokens,
+                    agent_max_completion_tokens=base_cfg.agent_max_completion_tokens,
                     timeout_seconds=eff_timeout if eff_timeout is not None else base_cfg.timeout_seconds,
                     strict_schema=base_cfg.strict_schema,
                     base_url=base_cfg.base_url,

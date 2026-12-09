@@ -22,6 +22,7 @@ from suraksha_claim_processor.llm.credentials.models import CredentialMetadata, 
 from suraksha_claim_processor.llm.credentials.quotas import QuotaDomainTracker
 from suraksha_claim_processor.llm.providers.errors import (
     AdapterCallError,
+    OutcomeCertainty,
     ProviderErrorCategory,
     classify_outcome_certainty,
     classify_provider_exception,
@@ -34,6 +35,24 @@ from suraksha_claim_processor.llm.providers.telemetry import (
     build_call_log_entry,
     build_telemetry_dict,
 )
+
+
+def _is_truncated_finish_reason(finish_reason: str | None) -> bool:
+    """Return True when the provider terminated generation due to output/completion token limits."""
+    if not finish_reason:
+        return False
+    norm = str(finish_reason).strip().lower()
+    return norm in {"length", "max_tokens", "max_output_tokens"} or norm.endswith(".max_tokens")
+
+
+def _is_truncation_exception_message(message: str) -> bool:
+    """Detect provider error messages indicating completion token exhaustion before valid JSON finished."""
+    lower = (message or "").lower()
+    return (
+        "max completion tokens reached" in lower
+        or "truncated to fit max_completion_tokens" in lower
+        or ("completion token limit" in lower and "truncated" in lower)
+    )
 
 
 def _call_client_factory(
@@ -237,6 +256,12 @@ class BaseCloudJsonAdapter:
         stripped_keywords: tuple[str, ...] = ()
         meta: CredentialMetadata | None = None
         secret_box: SecretValue | None = None
+        budget_fn = getattr(self.config, "resolve_max_completion_tokens", None)
+        completion_budget: int | None = (
+            int(budget_fn(agent_name))
+            if callable(budget_fn)
+            else getattr(self.config, "max_completion_tokens", getattr(self.config, "max_output_tokens", None))
+        )
 
         try:
             prepared = prepare_schema_fn(schema)
@@ -246,6 +271,14 @@ class BaseCloudJsonAdapter:
             raw_text, prompt_tokens, completion_tokens, total_tokens, finish_reason = invoke_client_fn(
                 sdk_client, prepared.wire_schema
             )
+            if _is_truncated_finish_reason(finish_reason):
+                raise AdapterCallError(
+                    ProviderErrorCategory.INVALID_JSON,
+                    f"{self.provider_name} response truncated due to completion token limit "
+                    f"(finish_reason={finish_reason!r}, budget={completion_budget}); partial output rejected without parsing.",
+                    outcome_certainty=OutcomeCertainty.DEFINITIVE_FAILURE,
+                    extra_secrets=extra_secrets,
+                )
             parsed = parse_and_validate_json(
                 raw_text,
                 schema=schema,
@@ -256,6 +289,7 @@ class BaseCloudJsonAdapter:
             extra_secrets = (secret_box.get_secret_value(),) if secret_box is not None else ()
             error_cat, safe_msg = classify_provider_exception(exc, extra_secrets=extra_secrets)
             certainty = classify_outcome_certainty(exc, category=error_cat, message=safe_msg)
+            truncated_flag = _is_truncated_finish_reason(finish_reason) or _is_truncation_exception_message(safe_msg)
             elapsed_ms = (time.perf_counter() - t0) * 1000.0
             telemetry = build_telemetry_dict(
                 provider=self.provider_name,
@@ -272,6 +306,8 @@ class BaseCloudJsonAdapter:
                 error_category=error_cat.value,
                 outcome_certainty=certainty.value,
                 stripped_schema_keywords=stripped_keywords,
+                completion_token_budget=completion_budget,
+                truncated=truncated_flag,
             )
             self._append_log(
                 build_call_log_entry(telemetry=telemetry, error_message=safe_msg, extra_secrets=extra_secrets)
@@ -304,6 +340,8 @@ class BaseCloudJsonAdapter:
             finish_reason=finish_reason,
             error_category=None,
             stripped_schema_keywords=stripped_keywords,
+            completion_token_budget=completion_budget,
+            truncated=False,
         )
         self._append_log(build_call_log_entry(telemetry=telemetry))
         self._record_trackers(ok=True, meta=meta, error_category=None, error_message=None)

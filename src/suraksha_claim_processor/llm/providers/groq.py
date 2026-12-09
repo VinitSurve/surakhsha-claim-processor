@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Callable
+from typing import Any, Callable, Mapping
 
 from suraksha_claim_processor.llm.credentials.health import KeyHealthTracker
 from suraksha_claim_processor.llm.credentials.manager import APIKeyManager
@@ -22,6 +22,20 @@ from suraksha_claim_processor.llm.providers.telemetry import (
 )
 
 
+DEFAULT_GROQ_MAX_COMPLETION_TOKENS = 1024
+
+# Agent-specific completion budgets tuned for reasoning models (e.g. openai/gpt-oss-120b),
+# avoiding one-size-fits-all ceiling inflation while giving multi-doc extraction 4096 tokens.
+DEFAULT_GROQ_AGENT_MAX_COMPLETION_TOKENS: dict[str, int] = {
+    "qwen_document_extraction": 4096,
+    "qwen_planner": 2048,
+    "qwen_policy_check": 2048,
+    "qwen_medical_code_check": 1536,
+    "qwen_fraud_assessment": 1536,
+    "qwen_planner_replan": 1024,
+}
+
+
 @dataclass(frozen=True)
 class GroqConfig:
     """Configuration for Groq Cloud structured JSON completions."""
@@ -29,10 +43,44 @@ class GroqConfig:
     model: str = "openai/gpt-oss-120b"
     temperature: float = 0.0
     top_p: float = 0.9
-    max_completion_tokens: int = 1024
+    max_completion_tokens: int = DEFAULT_GROQ_MAX_COMPLETION_TOKENS
+    agent_max_completion_tokens: Mapping[str, int] | None = None
     timeout_seconds: float = 45.0
     strict_schema: bool = True
     base_url: str | None = None
+
+    def __post_init__(self) -> None:
+        if isinstance(self.max_completion_tokens, bool) or not isinstance(self.max_completion_tokens, int) or self.max_completion_tokens < 1:
+            raise ValueError("GroqConfig.max_completion_tokens must be a positive integer.")
+
+        if self.agent_max_completion_tokens is None:
+            resolved_map = (
+                dict(DEFAULT_GROQ_AGENT_MAX_COMPLETION_TOKENS)
+                if self.max_completion_tokens == DEFAULT_GROQ_MAX_COMPLETION_TOKENS
+                else {}
+            )
+        else:
+            if not isinstance(self.agent_max_completion_tokens, Mapping):
+                raise ValueError("GroqConfig.agent_max_completion_tokens must be a mapping of agent_name -> int.")
+            resolved_map = {}
+            for k, v in self.agent_max_completion_tokens.items():
+                if not isinstance(k, str) or not k.strip():
+                    raise ValueError("GroqConfig.agent_max_completion_tokens keys must be non-empty strings.")
+                if isinstance(v, bool) or not isinstance(v, int) or v < 1:
+                    raise ValueError(
+                        f"GroqConfig.agent_max_completion_tokens[{k!r}] must be a positive integer."
+                    )
+                resolved_map[k.strip()] = int(v)
+
+        object.__setattr__(self, "agent_max_completion_tokens", resolved_map)
+
+    def resolve_max_completion_tokens(self, agent_name: str | None) -> int:
+        """Return the completion-token budget for ``agent_name``, falling back to ``max_completion_tokens``."""
+        key = (agent_name or "").strip()
+        budgets = self.agent_max_completion_tokens or {}
+        if key in budgets:
+            return int(budgets[key])
+        return int(self.max_completion_tokens)
 
 
 def _import_groq_sdk() -> Any:
@@ -132,6 +180,7 @@ class GroqJsonAdapter(BaseCloudJsonAdapter):
                     "schema": wire_schema,
                 },
             }
+            max_tokens_budget = self.config.resolve_max_completion_tokens(agent_name)
             completion = sdk_client.chat.completions.create(
                 model=self.config.model,
                 messages=[
@@ -140,7 +189,7 @@ class GroqJsonAdapter(BaseCloudJsonAdapter):
                 ],
                 temperature=self.config.temperature,
                 top_p=self.config.top_p,
-                max_completion_tokens=self.config.max_completion_tokens,
+                max_completion_tokens=max_tokens_budget,
                 response_format=response_format,
                 timeout=float(self.config.timeout_seconds),
             )
