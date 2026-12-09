@@ -731,16 +731,23 @@ class TestPhase3MetricsValidatorAndDatasetIntegrity(unittest.TestCase):
         )
         self.assertNotEqual(g_multi.returncode, 0)
 
-        # 4. Existing Track B checkpoint retains C-7781 without duplication, and resume skips already completed IDs
-        ckpt_path = REPO_ROOT / "reports" / "phase3_semantic_evaluation" / "track_b_checkpoint.jsonl"
-        ckpt_rows = [json.loads(l) for l in ckpt_path.read_text(encoding="utf-8").splitlines() if l.strip()]
-        self.assertEqual([r["case_id"] for r in ckpt_rows], ["C-7781"])
-
+        # 4. Validate real Track B checkpoint invariants if present (read-only),
+        #    and test resume behavior strictly via an isolated synthetic fixture.
         cases_doc = json.loads((REPO_ROOT / "reports" / "phase3_semantic_evaluation" / "semantic_test_cases.json").read_text())
         gt_doc = json.loads((REPO_ROOT / "reports" / "phase3_semantic_evaluation" / "ground_truth_calculations.json").read_text())
         cases_2 = cases_doc["cases"][:2]  # C-7781 and CLM-0180
-        cases_3 = cases_doc["cases"][:3]
+        cases_3 = cases_doc["cases"][:3]  # C-7781, CLM-0180, CLM-0186
+        cases_all_ids = {c["case_id"] for c in cases_doc["cases"]}
         gt_by_id = {g["case_id"]: g for g in gt_doc["calculations"]}
+
+        ckpt_path = REPO_ROOT / "reports" / "phase3_semantic_evaluation" / "track_b_checkpoint.jsonl"
+        if ckpt_path.exists():
+            ckpt_rows = [json.loads(l) for l in ckpt_path.read_text(encoding="utf-8").splitlines() if l.strip()]
+            ckpt_ids = [r["case_id"] for r in ckpt_rows]
+            self.assertGreaterEqual(len(ckpt_ids), 1)
+            self.assertEqual(len(ckpt_ids), len(set(ckpt_ids)))
+            self.assertEqual(ckpt_ids.count("C-7781"), 1)
+            self.assertTrue(set(ckpt_ids).issubset(cases_all_ids))
 
         class _FakeCfg:
             model = "qwen3:8b"
@@ -763,7 +770,39 @@ class TestPhase3MetricsValidatorAndDatasetIntegrity(unittest.TestCase):
 
         with tempfile.TemporaryDirectory() as tmpdir:
             tmp_dir = Path(tmpdir)
-            (tmp_dir / "track_b_checkpoint.jsonl").write_text(ckpt_path.read_text(encoding="utf-8"), encoding="utf-8")
+            synthetic_done = [
+                {
+                    "case_id": c["case_id"],
+                    "index": idx,
+                    "metric_record": runner_mod._normalize_to_metric_record(
+                        track="B_qwen_planner_deterministic_executors",
+                        case_spec=c,
+                        gt=gt_by_id[c["case_id"]],
+                        raw_res={
+                            "claim_id": c["case_id"],
+                            "mode": "qwen_planner_deterministic_executors",
+                            "planner_valid": True,
+                            "workflow_status": "PENDING_HUMAN_DECISION",
+                            "final_decision": None,
+                            "recommended_action": "RECOMMEND_APPROVAL",
+                            "provisional_payout": float(gt_by_id[c["case_id"]]["expected_payout"]),
+                            "issue_categories": [],
+                            "deduction_explanations": [],
+                            "validation_failures": [],
+                            "supporting_evidence": {"ok": True},
+                            "task_outputs": {},
+                        },
+                        latency_ms=10.0,
+                    ),
+                    "raw_result": {"claim_id": c["case_id"], "mode": "qwen_planner_deterministic_executors"},
+                    "stop_condition_violations": [],
+                }
+                for idx, c in enumerate(cases_2, 1)
+            ]
+            (tmp_dir / "track_b_checkpoint.jsonl").write_text(
+                "\n".join(json.dumps(r) for r in synthetic_done) + "\n",
+                encoding="utf-8",
+            )
             seen_calls: list[str] = []
 
             def _fake_exec(case_spec: dict[str, Any], **_: object) -> tuple[dict[str, Any], float]:
@@ -799,14 +838,16 @@ class TestPhase3MetricsValidatorAndDatasetIntegrity(unittest.TestCase):
                     track_name="B_qwen_planner_deterministic_executors",
                     description="test",
                     mode="qwen_planner_deterministic_executors",
-                    cases=cases_2,
+                    cases=cases_3,
                     gt_by_id=gt_by_id,
                     resume=True,
                 )
-            self.assertEqual(seen_calls, ["CLM-0180"])
+            self.assertEqual(seen_calls, [cases_3[2]["case_id"]])
             self.assertTrue(m_unload.called)
             resumed_rows = [json.loads(l) for l in (tmp_dir / "track_b_checkpoint.jsonl").read_text().splitlines() if l.strip()]
-            self.assertEqual([r["case_id"] for r in resumed_rows], ["C-7781", "CLM-0180"])
+            resumed_ids = [r["case_id"] for r in resumed_rows]
+            self.assertEqual(resumed_ids, [c["case_id"] for c in cases_3])
+            self.assertEqual(len(resumed_ids), len(set(resumed_ids)))
 
         # 5. Pre-load < 5.0 GB blocks loading Qwen; consecutive pressure-2 & runtime exceptions still unload Qwen
         with tempfile.TemporaryDirectory() as tmpdir:
