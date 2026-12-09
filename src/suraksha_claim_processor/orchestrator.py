@@ -39,6 +39,7 @@ from suraksha_claim_processor.human_review import (
 )
 from suraksha_claim_processor.ingestion import ingest_claim_package
 from suraksha_claim_processor.llm.protocol import StructuredJsonClient
+from suraksha_claim_processor.llm.routed_client import RoutedLLMClient
 from suraksha_claim_processor.llm_client import OllamaClient, OllamaConfig
 from suraksha_claim_processor.models import ExecutorName
 from suraksha_claim_processor.planner import Planner
@@ -68,6 +69,7 @@ class AgentOrchestrator:
         ollama_config: OllamaConfig | None = None,
         ollama_client: StructuredJsonClient | None = None,
         llm_client: StructuredJsonClient | None = None,
+        routed_client: RoutedLLMClient | None = None,
         max_replans: int = 2,
         authorized_officers: Iterable[str] | None = None,
         audit_log_path: str | Path | None = None,
@@ -84,9 +86,11 @@ class AgentOrchestrator:
         self.max_replans = max(0, int(max_replans))
         self.ocr_backend = ocr_backend
         self.unload_models_between_stages = unload_models_between_stages
-        if llm_client is not None and ollama_client is not None:
-            raise ValueError("Pass either 'llm_client' or 'ollama_client', not both.")
-        self.client: StructuredJsonClient = llm_client or ollama_client or OllamaClient(
+        provided_clients = [x for x in (llm_client, ollama_client, routed_client) if x is not None]
+        if len(provided_clients) > 1:
+            raise ValueError("Pass at most one of 'llm_client', 'ollama_client', or 'routed_client'.")
+        self.routed_client: RoutedLLMClient | None = routed_client
+        self.client: StructuredJsonClient = routed_client or llm_client or ollama_client or OllamaClient(
             config=ollama_config or OllamaConfig(),
             log_path=model_log_path,
         )
@@ -166,12 +170,18 @@ class AgentOrchestrator:
 
         # Sequential memory protection on 16 GB hosts: unload Qwen before loading GLM-OCR
         unload_ms = 0.0
-        client_cfg = getattr(self.client, "config", None)
+        ollama_adapter = (
+            self.routed_client.registry.get_static_adapter("ollama")
+            if self.routed_client is not None and self.routed_client.registry.is_registered("ollama")
+            else self.client
+        )
+        client_cfg = getattr(ollama_adapter, "config", None)
         if (
             self.ocr_backend != "tesseract"
             and self.unload_models_between_stages
             and isinstance(client_cfg, OllamaConfig)
-            and self.client.get_call_logs()
+            and ollama_adapter is not None
+            and ollama_adapter.get_call_logs()
         ):
             t_ul0 = time.perf_counter()
             unload_ollama_model(client_cfg.model, base_url=client_cfg.base_url)
@@ -631,6 +641,11 @@ class AgentOrchestrator:
             "model_call_telemetry": [
                 c for c in self.client.get_call_logs() if c["claim_id"] == claim_id
             ],
+            "routing_audit_events": (
+                [e for e in self.routed_client.get_routing_events() if e.get("claim_id") == claim_id]
+                if self.routed_client is not None
+                else []
+            ),
             "audit_events": audit_events,
             "audit_history": self.audit_log.get_decisions(claim_id),
         }
@@ -750,6 +765,11 @@ class AgentOrchestrator:
             "model_call_telemetry": [
                 c for c in self.client.get_call_logs() if c["claim_id"] == claim_id
             ],
+            "routing_audit_events": (
+                [e for e in self.routed_client.get_routing_events() if e.get("claim_id") == claim_id]
+                if self.routed_client is not None
+                else []
+            ),
             "audit_events": audit_events,
             "audit_history": self.audit_log.get_decisions(claim_id),
         }
