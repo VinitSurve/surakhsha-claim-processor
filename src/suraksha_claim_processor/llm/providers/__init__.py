@@ -2,7 +2,9 @@
 
 from suraksha_claim_processor.llm.providers.errors import (
     AdapterCallError,
+    OutcomeCertainty,
     ProviderErrorCategory,
+    classify_outcome_certainty,
     classify_provider_exception,
 )
 from suraksha_claim_processor.llm.providers.gemini import GeminiConfig, GeminiJsonAdapter
@@ -22,8 +24,10 @@ __all__ = [
     "GroqConfig",
     "GroqJsonAdapter",
     "OllamaJsonAdapter",
+    "OutcomeCertainty",
     "PreparedProviderSchema",
     "ProviderErrorCategory",
+    "classify_outcome_certainty",
     "classify_provider_exception",
     "parse_and_validate_json",
     "prepare_gemini_json_schema",

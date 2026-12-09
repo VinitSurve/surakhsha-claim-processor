@@ -65,6 +65,7 @@ class RoutingAuditEvent:
     privacy_reason: str
     privacy_data_classification: str | None = None
     local_only_enforced: bool | None = None
+    outcome_certainty: str | None = None
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)
@@ -99,6 +100,7 @@ class RoutingTelemetryRecorder:
         privacy_reason: str,
         privacy_data_classification: str | None = None,
         local_only_enforced: bool | None = None,
+        outcome_certainty: str | None = None,
         extra_secrets: Iterable[str] = (),
     ) -> dict[str, Any]:
         event = RoutingAuditEvent(
@@ -121,6 +123,7 @@ class RoutingTelemetryRecorder:
             privacy_reason=privacy_reason,
             privacy_data_classification=privacy_data_classification,
             local_only_enforced=local_only_enforced,
+            outcome_certainty=outcome_certainty,
         ).to_dict()
         _assert_safe_audit_payload(event)
 

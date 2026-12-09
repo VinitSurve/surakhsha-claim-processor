@@ -23,6 +23,7 @@ from suraksha_claim_processor.llm.credentials.quotas import QuotaDomainTracker
 from suraksha_claim_processor.llm.providers.errors import (
     AdapterCallError,
     ProviderErrorCategory,
+    classify_outcome_certainty,
     classify_provider_exception,
 )
 from suraksha_claim_processor.llm.providers.schema_adapter import (
@@ -254,6 +255,7 @@ class BaseCloudJsonAdapter:
         except Exception as exc:
             extra_secrets = (secret_box.get_secret_value(),) if secret_box is not None else ()
             error_cat, safe_msg = classify_provider_exception(exc, extra_secrets=extra_secrets)
+            certainty = classify_outcome_certainty(exc, category=error_cat, message=safe_msg)
             elapsed_ms = (time.perf_counter() - t0) * 1000.0
             telemetry = build_telemetry_dict(
                 provider=self.provider_name,
@@ -268,6 +270,7 @@ class BaseCloudJsonAdapter:
                 total_tokens=total_tokens,
                 finish_reason=finish_reason,
                 error_category=error_cat.value,
+                outcome_certainty=certainty.value,
                 stripped_schema_keywords=stripped_keywords,
             )
             self._append_log(

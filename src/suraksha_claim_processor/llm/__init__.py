@@ -7,7 +7,9 @@ from suraksha_claim_processor.llm.fallback import (
     evaluate_failure_policy,
     evaluate_local_ollama_memory,
     normalize_error_category,
+    normalize_outcome_certainty,
 )
+from suraksha_claim_processor.llm.providers.errors import OutcomeCertainty, classify_outcome_certainty
 from suraksha_claim_processor.llm.privacy import (
     CloudDataClassification,
     CloudPrivacyPolicy,
@@ -31,6 +33,7 @@ __all__ = [
     "FallbackAction",
     "FallbackDecision",
     "MacMemoryCheckResult",
+    "OutcomeCertainty",
     "PrivacyDecision",
     "PrivacyRequestContext",
     "ProviderRegistration",
@@ -42,8 +45,10 @@ __all__ = [
     "RoutingTelemetryRecorder",
     "SUPPORTED_ROUTED_PROVIDERS",
     "StructuredJsonClient",
+    "classify_outcome_certainty",
     "evaluate_cloud_privacy",
     "evaluate_failure_policy",
     "evaluate_local_ollama_memory",
     "normalize_error_category",
+    "normalize_outcome_certainty",
 ]

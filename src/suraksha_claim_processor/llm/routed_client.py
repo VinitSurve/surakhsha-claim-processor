@@ -18,10 +18,12 @@ from suraksha_claim_processor.llm.credentials.quotas import QuotaDomainTracker
 from suraksha_claim_processor.llm.credentials.reservation import CredentialReservationManager
 from suraksha_claim_processor.llm.fallback import (
     FallbackAction,
+    FallbackDecision,
     MacMemoryCheckResult,
     evaluate_failure_policy,
     evaluate_local_ollama_memory,
     normalize_error_category,
+    normalize_outcome_certainty,
 )
 from suraksha_claim_processor.llm.privacy import (
     PrivacyRequestContext,
@@ -29,6 +31,7 @@ from suraksha_claim_processor.llm.privacy import (
 )
 from suraksha_claim_processor.llm.protocol import StructuredJsonClient
 from suraksha_claim_processor.llm.providers.errors import (
+    OutcomeCertainty,
     ProviderErrorCategory,
     sanitize_error_message,
 )
@@ -129,8 +132,13 @@ class RoutedLLMClient:
         quota_domain: str | None,
         error_category: ProviderErrorCategory,
         reason: str,
+        decision: FallbackDecision | None = None,
     ) -> None:
-        decision = evaluate_failure_policy(error_category)
+        decision = decision or evaluate_failure_policy(
+            error_category,
+            error_message=reason,
+            allow_ambiguous_failover=self.config.allow_ambiguous_failover,
+        )
         if credential_id is not None:
             already_tracked_health = (
                 adapter is not None and getattr(adapter, "_health_tracker", None) is self.health_tracker
@@ -312,6 +320,17 @@ class RoutedLLMClient:
             return ProviderErrorCategory.RATE_LIMIT
         return ProviderErrorCategory.AUTH_ERROR
 
+    @staticmethod
+    def _resolve_response_certainty(
+        *,
+        resp: dict[str, Any] | None,
+        err_cat: ProviderErrorCategory,
+        err_msg: str,
+    ) -> OutcomeCertainty:
+        raw_telem = (resp or {}).get("telemetry") or {}
+        raw_val = raw_telem.get("outcome_certainty") if isinstance(raw_telem, dict) else None
+        return normalize_outcome_certainty(raw_val, category=err_cat, message=err_msg)
+
     def _record_local_ollama_attempt(
         self,
         *,
@@ -361,6 +380,7 @@ class RoutedLLMClient:
                 privacy_reason=privacy_reason,
                 privacy_data_classification=privacy_data_classification,
                 local_only_enforced=local_only_enforced,
+                outcome_certainty=OutcomeCertainty.DEFINITIVE_FAILURE.value,
             )
             return False, None, err_cat, reason
 
@@ -387,6 +407,7 @@ class RoutedLLMClient:
                 privacy_reason=privacy_reason,
                 privacy_data_classification=privacy_data_classification,
                 local_only_enforced=local_only_enforced,
+                outcome_certainty=OutcomeCertainty.DEFINITIVE_FAILURE.value,
             )
             return False, None, ProviderErrorCategory.TRANSIENT_SERVER_ERROR, reason
 
@@ -424,6 +445,13 @@ class RoutedLLMClient:
 
         err_cat = normalize_error_category(resp.get("error_type"))
         err_msg = sanitize_error_message(str(resp.get("error_message") or "Ollama inference failed"))
+        certainty = self._resolve_response_certainty(resp=resp, err_cat=err_cat, err_msg=err_msg)
+        decision = evaluate_failure_policy(
+            err_cat,
+            outcome_certainty=certainty,
+            error_message=err_msg,
+            allow_ambiguous_failover=self.config.allow_ambiguous_failover,
+        )
         self._audit.record(
             request_id=request_id,
             claim_id=claim_id,
@@ -433,7 +461,7 @@ class RoutedLLMClient:
             credential_id=None,
             attempt_number=attempt_number,
             error_category=err_cat.value,
-            fallback_reason=evaluate_failure_policy(err_cat).reason,
+            fallback_reason=decision.reason,
             quota_domain=None,
             duration_ms=dur,
             final_provider=None,
@@ -443,6 +471,7 @@ class RoutedLLMClient:
             privacy_reason=privacy_reason,
             privacy_data_classification=privacy_data_classification,
             local_only_enforced=local_only_enforced,
+            outcome_certainty=certainty.value,
         )
         return False, resp, err_cat, err_msg
 
@@ -540,6 +569,7 @@ class RoutedLLMClient:
         last_error_type = "PROVIDER_UNAVAILABLE"
         last_error_msg = "No eligible providers succeeded."
         last_provider: str | None = None
+        last_outcome_certainty: str | None = None
         last_resp_telemetry: dict[str, Any] = {}
 
         for provider in candidate_providers:
@@ -624,7 +654,18 @@ class RoutedLLMClient:
                 last_error_type = err_cat.value
                 last_error_msg = err_msg
                 last_resp_telemetry = dict((resp or {}).get("telemetry") or {})
-                decision = evaluate_failure_policy(err_cat)
+                certainty = (
+                    OutcomeCertainty.DEFINITIVE_FAILURE
+                    if resp is None
+                    else self._resolve_response_certainty(resp=resp, err_cat=err_cat, err_msg=err_msg)
+                )
+                last_outcome_certainty = certainty.value
+                decision = evaluate_failure_policy(
+                    err_cat,
+                    outcome_certainty=certainty,
+                    error_message=err_msg,
+                    allow_ambiguous_failover=self.config.allow_ambiguous_failover,
+                )
                 if decision.mark_route_invalid_model:
                     with self._lock:
                         self._unavailable_model_routes.add(("ollama", model_target))
@@ -671,7 +712,13 @@ class RoutedLLMClient:
 
                 err_cat = normalize_error_category(resp.get("error_type"))
                 err_msg = sanitize_error_message(str(resp.get("error_message") or f"{provider} request failed"))
-                decision = evaluate_failure_policy(err_cat)
+                certainty = self._resolve_response_certainty(resp=resp, err_cat=err_cat, err_msg=err_msg)
+                decision = evaluate_failure_policy(
+                    err_cat,
+                    outcome_certainty=certainty,
+                    error_message=err_msg,
+                    allow_ambiguous_failover=self.config.allow_ambiguous_failover,
+                )
                 self._audit.record(
                     request_id=request_id,
                     claim_id=claim_id,
@@ -691,10 +738,12 @@ class RoutedLLMClient:
                     privacy_reason=privacy.reason,
                     privacy_data_classification=privacy.data_classification.value,
                     local_only_enforced=privacy.local_only_enforced,
+                    outcome_certainty=certainty.value,
                 )
                 last_provider = provider
                 last_error_type = err_cat.value
                 last_error_msg = err_msg
+                last_outcome_certainty = certainty.value
                 last_resp_telemetry = dict(resp.get("telemetry") or {})
                 if decision.mark_route_invalid_model:
                     with self._lock:
@@ -759,13 +808,20 @@ class RoutedLLMClient:
 
                         err_cat = normalize_error_category(resp.get("error_type"))
                         err_msg = sanitize_error_message(str(resp.get("error_message") or f"{provider} call failed"))
-                        decision = evaluate_failure_policy(err_cat)
+                        certainty = self._resolve_response_certainty(resp=resp, err_cat=err_cat, err_msg=err_msg)
+                        decision = evaluate_failure_policy(
+                            err_cat,
+                            outcome_certainty=certainty,
+                            error_message=err_msg,
+                            allow_ambiguous_failover=self.config.allow_ambiguous_failover,
+                        )
                         self._update_trackers_for_failure(
                             adapter=cred_adapter,
                             credential_id=cred_id,
                             quota_domain=q_domain,
                             error_category=err_cat,
                             reason=err_msg,
+                            decision=decision,
                         )
                         self._audit.record(
                             request_id=request_id,
@@ -786,10 +842,12 @@ class RoutedLLMClient:
                             privacy_reason=privacy.reason,
                             privacy_data_classification=privacy.data_classification.value,
                             local_only_enforced=privacy.local_only_enforced,
+                            outcome_certainty=certainty.value,
                         )
                         last_provider = provider
                         last_error_type = err_cat.value
                         last_error_msg = err_msg
+                        last_outcome_certainty = certainty.value
                         last_resp_telemetry = dict(resp.get("telemetry") or {})
                         if decision.mark_route_invalid_model:
                             with self._lock:
@@ -804,6 +862,7 @@ class RoutedLLMClient:
                     last_provider = provider
                     if not excluded_cids:
                         last_error_type = res_cat.value
+                        last_outcome_certainty = OutcomeCertainty.DEFINITIVE_FAILURE.value
                     last_error_msg = sanitize_error_message(str(exc))
                     self._audit.record(
                         request_id=request_id,
@@ -824,6 +883,7 @@ class RoutedLLMClient:
                         privacy_reason=privacy.reason,
                         privacy_data_classification=privacy.data_classification.value,
                         local_only_enforced=privacy.local_only_enforced,
+                        outcome_certainty=OutcomeCertainty.DEFINITIVE_FAILURE.value,
                     )
                     break
 
@@ -843,6 +903,7 @@ class RoutedLLMClient:
             "total_latency_ms": total_ms,
             "error_category": last_error_type,
             "error_type": last_error_type,
+            "outcome_certainty": last_outcome_certainty,
             "privacy_decision": privacy.to_dict(),
             "prompt_tokens": last_resp_telemetry.get("prompt_tokens"),
             "completion_tokens": last_resp_telemetry.get("completion_tokens"),
@@ -858,6 +919,7 @@ class RoutedLLMClient:
                 "provider": last_provider,
                 "schema_valid": False,
                 "error_type": last_error_type,
+                "outcome_certainty": last_outcome_certainty,
                 "error_message": last_error_msg,
                 "latency_ms": total_ms,
                 "prompt_eval_count": final_telem["prompt_eval_count"],

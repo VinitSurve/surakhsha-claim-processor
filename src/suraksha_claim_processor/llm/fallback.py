@@ -13,7 +13,11 @@ from dataclasses import dataclass
 from enum import Enum
 from typing import Any, Callable
 
-from suraksha_claim_processor.llm.providers.errors import ProviderErrorCategory
+from suraksha_claim_processor.llm.providers.errors import (
+    OutcomeCertainty,
+    ProviderErrorCategory,
+    classify_outcome_certainty,
+)
 
 # Conservative MacBook Air M5 baseline safeguards (restored 6.50 GB Ollama RSS ceiling)
 MAC_PRELOAD_MIN_RAM_GB = 5.00
@@ -47,6 +51,7 @@ class FallbackDecision:
     should_retry_other_key: bool
     should_failover_provider: bool
     reason: str
+    outcome_certainty: OutcomeCertainty = OutcomeCertainty.DEFINITIVE_FAILURE
 
 
 _LEGACY_OLLAMA_CATEGORY_MAP: dict[str, ProviderErrorCategory] = {
@@ -80,9 +85,53 @@ def normalize_error_category(error_type: str | ProviderErrorCategory | None) -> 
     return _LEGACY_OLLAMA_CATEGORY_MAP.get(cleaned.lower(), ProviderErrorCategory.UNKNOWN_PROVIDER_ERROR)
 
 
-def evaluate_failure_policy(error_type: str | ProviderErrorCategory | None) -> FallbackDecision:
-    """Map a normalized failure category to its deterministic health, quota, and failover policy."""
+def normalize_outcome_certainty(
+    outcome_certainty: str | OutcomeCertainty | None,
+    *,
+    category: ProviderErrorCategory,
+    message: str = "",
+) -> OutcomeCertainty:
+    """Resolve an explicit OutcomeCertainty or infer it safely from category and message."""
+    if isinstance(outcome_certainty, OutcomeCertainty):
+        return outcome_certainty
+    if isinstance(outcome_certainty, str) and outcome_certainty.strip():
+        cleaned = outcome_certainty.strip().upper()
+        try:
+            return OutcomeCertainty(cleaned)
+        except ValueError:
+            pass
+    return classify_outcome_certainty(None, category=category, message=message)
+
+
+def evaluate_failure_policy(
+    error_type: str | ProviderErrorCategory | None,
+    *,
+    outcome_certainty: str | OutcomeCertainty | None = None,
+    error_message: str = "",
+    allow_ambiguous_failover: bool = False,
+) -> FallbackDecision:
+    """Map a normalized failure category and outcome certainty to deterministic failover policy.
+
+    When a request fails with an AMBIGUOUS_OUTCOME (for instance a read/dispatch timeout
+    where the remote API may have started or completed billing/execution), automatic key
+    rotation and cross-provider failover are blocked unless ``allow_ambiguous_failover=True``.
+    """
     cat = normalize_error_category(error_type)
+    certainty = normalize_outcome_certainty(outcome_certainty, category=cat, message=error_message)
+
+    if certainty == OutcomeCertainty.AMBIGUOUS_OUTCOME and not allow_ambiguous_failover:
+        return FallbackDecision(
+            action=FallbackAction.STOP,
+            category=cat,
+            quarantine_credential=False,
+            cooldown_credential=False,
+            cooldown_quota_domain=False,
+            mark_route_invalid_model=False,
+            should_retry_other_key=False,
+            should_failover_provider=False,
+            reason=f"ambiguous_{cat.value.lower()}_failover_blocked",
+            outcome_certainty=certainty,
+        )
 
     if cat == ProviderErrorCategory.AUTH_ERROR:
         return FallbackDecision(
@@ -95,6 +144,7 @@ def evaluate_failure_policy(error_type: str | ProviderErrorCategory | None) -> F
             should_retry_other_key=True,
             should_failover_provider=True,
             reason="auth_error_quarantine_and_try_next",
+            outcome_certainty=certainty,
         )
 
     if cat == ProviderErrorCategory.RATE_LIMIT:
@@ -108,6 +158,7 @@ def evaluate_failure_policy(error_type: str | ProviderErrorCategory | None) -> F
             should_retry_other_key=True,
             should_failover_provider=True,
             reason="rate_limit_cooldown_and_try_next",
+            outcome_certainty=certainty,
         )
 
     if cat == ProviderErrorCategory.QUOTA_EXHAUSTED:
@@ -121,6 +172,7 @@ def evaluate_failure_policy(error_type: str | ProviderErrorCategory | None) -> F
             should_retry_other_key=True,
             should_failover_provider=True,
             reason="quota_domain_exhausted_switch_domain_or_provider",
+            outcome_certainty=certainty,
         )
 
     if cat == ProviderErrorCategory.TRANSIENT_SERVER_ERROR:
@@ -134,6 +186,7 @@ def evaluate_failure_policy(error_type: str | ProviderErrorCategory | None) -> F
             should_retry_other_key=False,
             should_failover_provider=True,
             reason="transient_server_error_provider_failover",
+            outcome_certainty=certainty,
         )
 
     if cat == ProviderErrorCategory.NETWORK_TIMEOUT:
@@ -147,6 +200,7 @@ def evaluate_failure_policy(error_type: str | ProviderErrorCategory | None) -> F
             should_retry_other_key=False,
             should_failover_provider=True,
             reason="network_timeout_provider_failover",
+            outcome_certainty=certainty,
         )
 
     if cat == ProviderErrorCategory.INVALID_MODEL:
@@ -160,6 +214,7 @@ def evaluate_failure_policy(error_type: str | ProviderErrorCategory | None) -> F
             should_retry_other_key=False,
             should_failover_provider=True,
             reason="invalid_model_route_disabled_failover",
+            outcome_certainty=certainty,
         )
 
     if cat in (
@@ -177,6 +232,7 @@ def evaluate_failure_policy(error_type: str | ProviderErrorCategory | None) -> F
             should_retry_other_key=False,
             should_failover_provider=False,
             reason=f"terminal_{cat.value.lower()}_no_failover",
+            outcome_certainty=certainty,
         )
 
     return FallbackDecision(
@@ -189,6 +245,7 @@ def evaluate_failure_policy(error_type: str | ProviderErrorCategory | None) -> F
         should_retry_other_key=False,
         should_failover_provider=True,
         reason="conservative_unknown_error_provider_failover",
+        outcome_certainty=certainty,
     )
 
 

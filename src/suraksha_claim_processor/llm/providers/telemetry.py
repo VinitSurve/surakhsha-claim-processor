@@ -75,6 +75,7 @@ def build_telemetry_dict(
     total_tokens: int | None,
     finish_reason: str | None,
     error_category: str | None,
+    outcome_certainty: str | None = None,
     stripped_schema_keywords: tuple[str, ...] = (),
 ) -> dict[str, Any]:
     """Build a provider-neutral telemetry dictionary without fabricating missing token metrics."""
@@ -96,6 +97,7 @@ def build_telemetry_dict(
         "finish_reason": finish_reason,
         "error_category": error_category,
         "error_type": error_category,
+        "outcome_certainty": outcome_certainty,
         "attempts": 1,
         "technical_retries": 0,
         "stripped_schema_keywords": list(stripped_schema_keywords),

@@ -31,6 +31,13 @@ class ProviderErrorCategory(str, Enum):
     UNKNOWN_PROVIDER_ERROR = "UNKNOWN_PROVIDER_ERROR"
 
 
+class OutcomeCertainty(str, Enum):
+    """Whether a failure definitely occurred pre-execution or has an ambiguous remote outcome."""
+
+    DEFINITIVE_FAILURE = "DEFINITIVE_FAILURE"
+    AMBIGUOUS_OUTCOME = "AMBIGUOUS_OUTCOME"
+
+
 class AdapterCallError(RuntimeError):
     """Internal normalized exception emitted during single-adapter execution."""
 
@@ -40,10 +47,12 @@ class AdapterCallError(RuntimeError):
         message: str,
         *,
         status_code: int | None = None,
+        outcome_certainty: OutcomeCertainty | None = None,
         extra_secrets: Iterable[str] = (),
     ) -> None:
         self.category = category
         self.status_code = status_code
+        self.outcome_certainty = outcome_certainty
         self.safe_message = sanitize_error_message(message, extra_secrets=extra_secrets)
         super().__init__(self.safe_message)
 
@@ -234,6 +243,152 @@ def classify_provider_exception(
     return ProviderErrorCategory.UNKNOWN_PROVIDER_ERROR, safe_msg
 
 
+_PRE_DISPATCH_FAILURE_MARKERS: tuple[str, ...] = (
+    "connect timeout",
+    "connecttimeout",
+    "connection refused",
+    "failed to establish a new connection",
+    "name or service not known",
+    "nodename nor servname",
+    "pre_dispatch",
+    "before sending",
+    "before dispatch",
+    "ollama_unavailable",
+    "ollama_unreachable",
+    "ollama_model_missing",
+    "ollama_memory_safeguard_rejected",
+    "no_eligible_credentials_available",
+)
+
+_AMBIGUOUS_DISCONNECT_MARKERS: tuple[str, ...] = (
+    "connection reset",
+    "broken pipe",
+    "incomplete",
+    "eof",
+    "mid-stream",
+    "ambiguous",
+    "apiconnectionerror",
+    "remoteprotocol",
+)
+
+
+def _collect_exception_chain(exc: BaseException, *, max_depth: int = 8) -> list[BaseException]:
+    chain: list[BaseException] = []
+    seen: set[int] = set()
+    cur: BaseException | None = exc
+    while cur is not None and id(cur) not in seen and len(chain) < max_depth:
+        seen.add(id(cur))
+        chain.append(cur)
+        cur = cur.__cause__ if cur.__cause__ is not None else cur.__context__
+    return chain
+
+
+def classify_outcome_certainty(
+    exc: BaseException | None = None,
+    *,
+    category: ProviderErrorCategory | None = None,
+    message: str = "",
+) -> OutcomeCertainty:
+    """Classify whether a failure is definitively pre-execution or potentially in-flight/ambiguous.
+
+    Conservative rule: timeouts without explicit pre-dispatch proof (e.g. ReadTimeout,
+    APITimeoutError, HTTP 504, socket.timeout, generic NETWORK_TIMEOUT) and mid-stream
+    connection drops are AMBIGUOUS_OUTCOME because cloud providers (Gemini generateContent
+    and Groq /v1/chat/completions) do not provide server-side Idempotency-Key deduplication.
+    """
+    if isinstance(exc, AdapterCallError):
+        if exc.outcome_certainty is not None:
+            return exc.outcome_certainty
+        if category is None:
+            category = exc.category
+        if exc.safe_message:
+            message = f"{message} {exc.safe_message}".strip() if message else exc.safe_message
+
+    if isinstance(exc, (CredentialDisabledError, CredentialNotFoundError, SecretResolutionError, CredentialError)):
+        return OutcomeCertainty.DEFINITIVE_FAILURE
+
+    chain = _collect_exception_chain(exc) if exc is not None else []
+    type_names = {cls.__name__ for node in chain for cls in type(node).__mro__}
+    status_codes: list[int] = []
+    status_texts: list[str] = []
+    combined_parts: list[str] = []
+    for node in chain:
+        code, stext, clower = _extract_status_and_details(node)
+        if code is not None:
+            status_codes.append(code)
+        if stext:
+            status_texts.append(stext)
+        if clower:
+            combined_parts.append(clower)
+    if message:
+        combined_parts.append(message.lower())
+    combined_lower = " ".join(combined_parts)
+
+    # 1. Explicit post-dispatch / ambiguous transport or gateway timeout signals
+    if type_names & {
+        "ReadTimeout",
+        "WriteTimeout",
+        "PoolTimeout",
+        "RemoteProtocolError",
+        "ReadError",
+        "IncompleteRead",
+    }:
+        return OutcomeCertainty.AMBIGUOUS_OUTCOME
+    if any(code in (408, 504) for code in status_codes):
+        return OutcomeCertainty.AMBIGUOUS_OUTCOME
+
+    # 2. Explicit pre-dispatch transport / local availability / credential-selection proof
+    if type_names & {"ConnectTimeout", "ConnectError"} or any(
+        isinstance(node, ConnectionRefusedError) for node in chain
+    ):
+        return OutcomeCertainty.DEFINITIVE_FAILURE
+    if any(marker in combined_lower for marker in _PRE_DISPATCH_FAILURE_MARKERS):
+        return OutcomeCertainty.DEFINITIVE_FAILURE
+
+    # 3. Remaining timeouts lack pre-dispatch proof and stay AMBIGUOUS_OUTCOME
+    if (
+        type_names & {"APITimeoutError", "TimeoutException", "Timeout"}
+        or any(isinstance(node, (TimeoutError, socket.timeout)) for node in chain)
+        or "timed out" in combined_lower
+        or "timeout" in combined_lower
+        or category == ProviderErrorCategory.NETWORK_TIMEOUT
+    ):
+        return OutcomeCertainty.AMBIGUOUS_OUTCOME
+
+    # 4. Explicit protocol/API response categories that received a rejection or validated locally
+    if category in (
+        ProviderErrorCategory.AUTH_ERROR,
+        ProviderErrorCategory.RATE_LIMIT,
+        ProviderErrorCategory.QUOTA_EXHAUSTED,
+        ProviderErrorCategory.INVALID_MODEL,
+        ProviderErrorCategory.INVALID_REQUEST,
+        ProviderErrorCategory.INVALID_JSON,
+        ProviderErrorCategory.SCHEMA_VALIDATION_ERROR,
+    ):
+        return OutcomeCertainty.DEFINITIVE_FAILURE
+    if any(code in (400, 401, 403, 404, 422, 429) for code in status_codes):
+        return OutcomeCertainty.DEFINITIVE_FAILURE
+
+    # 5. Explicit HTTP 500/502/503 server error vs generic connection drop
+    if any(code in (500, 502, 503) for code in status_codes) or any(
+        st in ("INTERNAL", "UNAVAILABLE") for st in status_texts
+    ):
+        return OutcomeCertainty.DEFINITIVE_FAILURE
+    if type_names & {"APIConnectionError", "NetworkError", "ConnectionError"} or any(
+        isinstance(node, OSError) for node in chain
+    ):
+        return OutcomeCertainty.AMBIGUOUS_OUTCOME
+    if category == ProviderErrorCategory.TRANSIENT_SERVER_ERROR:
+        if any(tok in combined_lower for tok in _AMBIGUOUS_DISCONNECT_MARKERS):
+            return OutcomeCertainty.AMBIGUOUS_OUTCOME
+        if any(tok in combined_lower for tok in ("500", "502", "503", "service unavailable", "internal server error")):
+            return OutcomeCertainty.DEFINITIVE_FAILURE
+        return OutcomeCertainty.AMBIGUOUS_OUTCOME
+
+    # Unknown failures default fail-closed to AMBIGUOUS_OUTCOME
+    return OutcomeCertainty.AMBIGUOUS_OUTCOME
+
+
 @dataclass(frozen=True)
 class ProviderInvocationOutcome:
     """Intermediate typed carrier used inside adapters before building protocol dict."""
@@ -242,3 +397,4 @@ class ProviderInvocationOutcome:
     data: dict[str, Any] | None
     error_category: ProviderErrorCategory | None
     error_message: str | None
+    outcome_certainty: OutcomeCertainty | None = None

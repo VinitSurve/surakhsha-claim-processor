@@ -64,6 +64,7 @@ class RouterConfig:
     routes: dict[str, ProviderRouteConfig] = field(default_factory=dict)
     max_provider_attempts: int = 3
     max_total_attempts: int = 6
+    allow_ambiguous_failover: bool = False
     privacy_policy: CloudPrivacyPolicy = field(default_factory=CloudPrivacyPolicy)
 
     def __post_init__(self) -> None:
@@ -73,6 +74,8 @@ class RouterConfig:
             raise ValueError("max_provider_attempts must be >= 1.")
         if isinstance(self.max_total_attempts, bool) or self.max_total_attempts < 1:
             raise ValueError("max_total_attempts must be >= 1.")
+        if not isinstance(self.allow_ambiguous_failover, bool):
+            raise ValueError("allow_ambiguous_failover must be a bool.")
         if not isinstance(self.privacy_policy, CloudPrivacyPolicy):
             raise ValueError("privacy_policy must be a CloudPrivacyPolicy instance.")
 
@@ -125,5 +128,6 @@ class RouterConfig:
             routes=parsed_routes,
             max_provider_attempts=int(payload.get("max_provider_attempts", 3)),
             max_total_attempts=int(payload.get("max_total_attempts", 6)),
+            allow_ambiguous_failover=bool(payload.get("allow_ambiguous_failover", False)),
             privacy_policy=CloudPrivacyPolicy.from_dict(payload.get("privacy_policy")),
         )
