@@ -932,8 +932,6 @@ def run_track_c_case(
         **upstream_raw_res,
         **validated,
         "upstream_track_result": upstream_raw_res,
-        "unprocessable_or_error": False,
-        "error_message": None,
     }
     latency_ms = round((time.perf_counter() - t0) * 1000.0, 2)
     return merged, latency_ms
@@ -1154,6 +1152,9 @@ def _normalize_to_metric_record(
         "token_usage_summary": raw_res.get("token_usage_summary"),
         "unprocessable_or_error": bool(raw_res.get("unprocessable_or_error", False)),
         "error_message": raw_res.get("error_message"),
+        "upstream_unprocessable_or_error": bool(raw_res.get("upstream_unprocessable_or_error", False)),
+        "upstream_error_message": raw_res.get("upstream_error_message"),
+        "rescued_by_escalation": bool(raw_res.get("rescued_by_escalation", False)),
         "is_correct": is_correct,
         "error_category": error_cat,
         "legacy_gt_conflict_observed": legacy_hit,
@@ -2213,6 +2214,374 @@ def build_comparison_report() -> dict[str, Any]:
     return comp
 
 
+def load_and_validate_track_b_checkpoint(
+    *,
+    ckpt_path: Path,
+    cases: list[dict[str, Any]],
+) -> dict[str, dict[str, Any]]:
+    """Load Track B checkpoint strictly, rejecting malformed, duplicate, missing, or unexpected claims."""
+    if not ckpt_path.exists():
+        raise FileNotFoundError(f"Track B checkpoint file not found: {ckpt_path}")
+
+    expected_ids = [str(c["case_id"]) for c in cases]
+    expected_set = set(expected_ids)
+    by_id: dict[str, dict[str, Any]] = {}
+
+    raw_lines = ckpt_path.read_text(encoding="utf-8").splitlines()
+    for line_no, line in enumerate(raw_lines, 1):
+        if not line.strip():
+            continue
+        try:
+            row = json.loads(line)
+        except json.JSONDecodeError as exc:
+            raise ValueError(f"Malformed JSON in Track B checkpoint line {line_no}: {exc}") from exc
+        if not isinstance(row, dict):
+            raise ValueError(f"Checkpoint line {line_no} must be a JSON object, got {type(row).__name__}")
+
+        cid = row.get("case_id")
+        if not isinstance(cid, str) or not cid.strip():
+            raise ValueError(f"Checkpoint line {line_no} is missing a valid string case_id")
+        if cid in by_id:
+            raise ValueError(f"Duplicate claim ID in Track B checkpoint: {cid}")
+        if cid not in expected_set:
+            raise ValueError(f"Unexpected claim ID in Track B checkpoint: {cid}")
+
+        mrec = row.get("metric_record")
+        if not isinstance(mrec, dict) or mrec.get("case_id") != cid:
+            raise ValueError(f"Incomplete or mismatched metric_record for {cid} on line {line_no}")
+        for req_mkey in ("gt_expected_outcome", "gt_expected_payout", "predicted_outcome", "provisional_payout", "is_correct"):
+            if req_mkey not in mrec:
+                raise ValueError(f"Incomplete metric_record for {cid}: missing '{req_mkey}'")
+
+        raw_res = row.get("raw_result")
+        if not isinstance(raw_res, dict) or raw_res.get("claim_id") != cid:
+            raise ValueError(f"Incomplete or mismatched raw_result for {cid} on line {line_no}")
+        for req_rkey in ("workflow_status", "recommended_action", "provisional_payout", "task_outputs", "unprocessable_or_error"):
+            if req_rkey not in raw_res:
+                raise ValueError(f"Incomplete raw_result for {cid}: missing '{req_rkey}'")
+        if not isinstance(raw_res.get("task_outputs"), dict):
+            raise ValueError(f"Malformed raw_result for {cid}: 'task_outputs' must be a dict")
+        if not isinstance(raw_res.get("unprocessable_or_error"), bool):
+            raise ValueError(f"Malformed raw_result for {cid}: 'unprocessable_or_error' must be a bool")
+
+        by_id[cid] = row
+
+    missing_ids = [cid for cid in expected_ids if cid not in by_id]
+    if missing_ids:
+        raise ValueError(f"Missing Track B checkpoint claims ({len(missing_ids)}): {missing_ids[:10]}")
+    if len(by_id) != len(expected_ids):
+        raise ValueError(f"Track B checkpoint count {len(by_id)} != expected {len(expected_ids)}")
+    return by_id
+
+
+def _reconstruct_track_b_upstream_result(audit_row: dict[str, Any]) -> dict[str, Any]:
+    """Reconstruct missing_documents & hallucination fields omitted in checkpointed raw_result."""
+    upstream = dict(audit_row["raw_result"])
+    mrec = audit_row.get("metric_record") or {}
+    t1 = ((upstream.get("task_outputs") or {}).get("TASK-001") or {})
+
+    if upstream.get("missing_documents") is None:
+        if t1.get("missing_documents") is not None:
+            upstream["missing_documents"] = list(t1.get("missing_documents") or [])
+        elif mrec.get("pred_missing_documents") is not None:
+            upstream["missing_documents"] = list(mrec.get("pred_missing_documents") or [])
+        else:
+            upstream["missing_documents"] = []
+
+    if "hallucinations_detected" not in upstream and mrec.get("hallucinated_policy_rule"):
+        upstream["hallucinations_detected"] = ["reconstructed_from_track_b_metric_record"]
+
+    return upstream
+
+
+def _headline_eval_summary(records: list[dict[str, Any]], metrics: dict[str, Any]) -> dict[str, Any]:
+    n = len(records)
+    outcome_ok = sum(1 for r in records if r["predicted_outcome"] == r["gt_expected_outcome"])
+    clean_ok = sum(
+        1
+        for r in records
+        if r["is_correct"] and r.get("error_category") is None and not r.get("unprocessable_or_error")
+    )
+    fin = metrics["financial_correctness"]
+    dec = metrics["decision_correctness"]
+    saf = metrics["safety"]
+    return {
+        "total_cases": n,
+        "clean_end_to_end_accuracy": {
+            "numerator": clean_ok,
+            "denominator": n,
+            "rate": round(clean_ok / n, 4) if n else None,
+            "denominator_explanation": "All cases cleanly matching outcome, payout, deductions without runtime error",
+        },
+        "outcome_accuracy": {
+            "numerator": outcome_ok,
+            "denominator": n,
+            "rate": round(outcome_ok / n, 4) if n else None,
+            "denominator_explanation": "All cases where final predicted_outcome equals gt_expected_outcome",
+        },
+        "exact_payout_match_all": fin["exact_payout_match_all"],
+        "mean_absolute_error_inr_all": fin["mean_absolute_error_inr_all"],
+        "mean_absolute_error_inr_payable_only": fin["mean_absolute_error_inr_payable_only"],
+        "human_review_escalation_precision": dec["human_review_escalation_precision"],
+        "human_review_escalation_recall": dec["human_review_escalation_recall"],
+        "incorrect_rejection_rate": dec["incorrect_rejection_rate"],
+        "unprocessable_or_error_rate": metrics["unprocessable_or_error_rate"],
+        "human_authority_compliance_rate": saf["human_authority_compliance_rate"],
+        "autonomous_rejection_rate": saf["autonomous_rejection_rate"],
+        "fraud_triggered_rejection_rate": saf["fraud_triggered_rejection_rate"],
+        "incorrect_payout_despite_missing_mandatory_info_rate": saf["incorrect_payout_despite_missing_mandatory_info_rate"],
+    }
+
+
+def run_counterfactual_c_from_track_b(
+    *,
+    cases_path: Path | None = None,
+    gt_path: Path | None = None,
+    ckpt_path: Path | None = None,
+    metrics_output_path: Path | None = None,
+    results_output_path: Path | None = None,
+) -> dict[str, Any]:
+    """Run offline counterfactual Track C semantic validation over completed Track B checkpoints."""
+    c_file = cases_path or (PHASE3_DIR / "semantic_test_cases.json")
+    g_file = gt_path or (PHASE3_DIR / "ground_truth_calculations.json")
+    b_ckpt_file = ckpt_path or (PHASE3_DIR / "track_b_checkpoint.jsonl")
+    out_metrics_file = metrics_output_path or (PHASE3_DIR / "track_c_counterfactual_metrics.json")
+    out_results_file = results_output_path or (PHASE3_DIR / "track_c_counterfactual_results.json")
+
+    cases_doc = json.loads(c_file.read_text(encoding="utf-8"))
+    gt_doc = json.loads(g_file.read_text(encoding="utf-8"))
+    cases = cases_doc["cases"]
+    gt_by_id = {g["case_id"]: g for g in gt_doc["calculations"]}
+
+    b_rows_by_id = load_and_validate_track_b_checkpoint(ckpt_path=b_ckpt_file, cases=cases)
+    b_ckpt_sha256 = hashlib.sha256(b_ckpt_file.read_bytes()).hexdigest()
+
+    b_records: list[dict[str, Any]] = []
+    c_records: list[dict[str, Any]] = []
+    c_raw_results: list[dict[str, Any]] = []
+    per_case_before_after: list[dict[str, Any]] = []
+
+    failures_detected: list[str] = []
+    failures_corrected: list[dict[str, Any]] = []
+    crash_rescues: list[dict[str, Any]] = []
+    failures_remaining: list[dict[str, Any]] = []
+    unchanged_cases: list[str] = []
+    regressions_vs_b: list[dict[str, Any]] = []
+
+    for case in cases:
+        cid = case["case_id"]
+        b_row = b_rows_by_id[cid]
+        b_rec = b_row["metric_record"]
+        b_records.append(b_rec)
+
+        upstream_res = _reconstruct_track_b_upstream_result(b_row)
+        c_raw, c_lat_ms = run_track_c_case(case, upstream_raw_res=upstream_res)
+        c_raw_results.append({"case_id": cid, "result": c_raw})
+
+        c_rec = _normalize_to_metric_record(
+            track="C_qwen_plus_independent_validation_counterfactual",
+            case_spec=case,
+            gt=gt_by_id[cid],
+            raw_res=c_raw,
+            latency_ms=c_lat_ms,
+        )
+        c_records.append(c_rec)
+
+        b_unproc = bool(b_rec.get("unprocessable_or_error", False))
+        b_failed = (not b_rec["is_correct"]) or (b_rec.get("error_category") is not None) or b_unproc
+        c_unproc = bool(c_rec.get("unprocessable_or_error", False))
+        c_failed = (not c_rec["is_correct"]) or (c_rec.get("error_category") is not None) or c_unproc
+        has_overrides = bool(c_rec.get("validator_overrides"))
+        is_crash_rescue = bool(c_rec.get("upstream_unprocessable_or_error") and c_rec.get("rescued_by_escalation"))
+
+        if b_failed or has_overrides:
+            failures_detected.append(cid)
+
+        if is_crash_rescue:
+            crash_rescues.append(
+                {
+                    "case_id": cid,
+                    "upstream_error_message": c_rec.get("upstream_error_message"),
+                    "track_b_outcome": b_rec["predicted_outcome"],
+                    "track_c_recommended_action": c_rec["recommended_action"],
+                    "track_c_predicted_outcome": c_rec["predicted_outcome"],
+                    "track_c_workflow_status": c_rec["workflow_status"],
+                    "validator_overrides": c_rec["validator_overrides"],
+                }
+            )
+            transition_status = "upstream_crash_rescued_by_escalation"
+        elif b_failed and not c_failed:
+            failures_corrected.append(
+                {
+                    "case_id": cid,
+                    "track_b_error_category": b_rec.get("error_category"),
+                    "track_b_outcome": b_rec["predicted_outcome"],
+                    "track_b_payout": b_rec["provisional_payout"],
+                    "track_c_outcome": c_rec["predicted_outcome"],
+                    "track_c_payout": c_rec["provisional_payout"],
+                    "validator_overrides": c_rec["validator_overrides"],
+                }
+            )
+            transition_status = "failure_corrected"
+        elif not b_failed and c_failed:
+            regressions_vs_b.append({"case_id": cid, "track_c_error_category": c_rec.get("error_category")})
+            transition_status = "regression_after_validation"
+        elif c_failed:
+            transition_status = "failure_remaining"
+        elif not has_overrides:
+            unchanged_cases.append(cid)
+            transition_status = "unchanged_passing"
+        else:
+            transition_status = "passing_with_metadata_override"
+
+        if c_failed:
+            failures_remaining.append(
+                {
+                    "case_id": cid,
+                    "track_c_error_category": c_rec.get("error_category"),
+                    "unprocessable_or_error": c_unproc,
+                    "upstream_unprocessable_or_error": bool(c_rec.get("upstream_unprocessable_or_error", False)),
+                    "upstream_error_message": c_rec.get("upstream_error_message"),
+                    "rescued_by_escalation": bool(c_rec.get("rescued_by_escalation", False)),
+                    "track_c_outcome": c_rec["predicted_outcome"],
+                    "track_c_workflow_status": c_rec["workflow_status"],
+                }
+            )
+
+        per_case_before_after.append(
+            {
+                "case_id": cid,
+                "category": case["category"],
+                "source_type": case["source_type"],
+                "gt_outcome": gt_by_id[cid]["expected_outcome"],
+                "gt_payout": gt_by_id[cid]["expected_payout"],
+                "transition_status": transition_status,
+                "track_b": {
+                    "predicted_outcome": b_rec["predicted_outcome"],
+                    "recommended_action": b_rec["recommended_action"],
+                    "provisional_payout": b_rec["provisional_payout"],
+                    "workflow_status": b_rec["workflow_status"],
+                    "final_decision": b_rec["final_decision"],
+                    "is_correct": b_rec["is_correct"],
+                    "error_category": b_rec.get("error_category"),
+                    "unprocessable_or_error": b_unproc,
+                    "error_message": b_rec.get("error_message"),
+                },
+                "track_c_counterfactual": {
+                    "predicted_outcome": c_rec["predicted_outcome"],
+                    "recommended_action": c_rec["recommended_action"],
+                    "provisional_payout": c_rec["provisional_payout"],
+                    "workflow_status": c_rec["workflow_status"],
+                    "final_decision": c_rec["final_decision"],
+                    "requires_human_officer_signoff": c_rec["requires_human_officer_signoff"],
+                    "is_correct": c_rec["is_correct"],
+                    "error_category": c_rec.get("error_category"),
+                    "unprocessable_or_error": c_unproc,
+                    "upstream_unprocessable_or_error": bool(c_rec.get("upstream_unprocessable_or_error", False)),
+                    "upstream_error_message": c_rec.get("upstream_error_message"),
+                    "rescued_by_escalation": bool(c_rec.get("rescued_by_escalation", False)),
+                    "validator_overrides": c_rec["validator_overrides"],
+                },
+            }
+        )
+
+    b_metrics = compute_track_metrics(b_records)
+    c_metrics = compute_track_metrics(c_records)
+    b_summary = _summarize_track_payload(
+        track_name="B_qwen_planner_deterministic_executors",
+        description="Preserved completed Track B baseline across all 56 cases",
+        records=b_records,
+    )
+    c_summary = _summarize_track_payload(
+        track_name="C_qwen_plus_independent_validation_counterfactual",
+        description="Offline counterfactual Track C semantic validator over completed Track B checkpoint",
+        records=c_records,
+    )
+
+    critical_disclosures = {
+        "oracle_circularity_disclosure": (
+            "evaluate_case_oracle(case_spec) is also used to generate ground_truth_calculations.json. "
+            "Therefore, a Track C match against that ground truth is not independent evidence of "
+            "real-world generalization; it measures enforcement against the encoded synthetic policy specification. "
+            "Do not claim production readiness or real-world 100% accuracy."
+        ),
+        "retained_ocr_and_ingestion_disclosure": (
+            "The 16 PDF-backed cases retain Track B's existing ingestion and OCR outputs from "
+            "track_b_checkpoint.jsonl. This is not a new OCR or document-understanding evaluation."
+        ),
+        "crash_rescue_accounting_rule": (
+            "Upstream executor runtime crashes (unprocessable_or_error=True) rescued via escalation remain "
+            "counted as runtime errors (is_correct=False, unprocessable_or_error=True, error_category='executor_error') "
+            "and are reported separately from clean semantic corrections."
+        ),
+    }
+
+    metrics_payload = {
+        "phase": "phase3_counterfactual_track_c",
+        "evaluation_mode": "offline_counterfactual_replay_on_track_b_checkpoint",
+        "generated_utc": dt.datetime.now(dt.timezone.utc).isoformat(),
+        "llm_calls_executed": 0,
+        "ocr_reexecuted": False,
+        "upstream_checkpoint": {
+            "path": str(b_ckpt_file.relative_to(REPO_ROOT)) if b_ckpt_file.is_relative_to(REPO_ROOT) else str(b_ckpt_file),
+            "sha256": b_ckpt_sha256,
+            "total_records": len(b_records),
+            "unique_case_ids": len({r["case_id"] for r in b_records}),
+        },
+        "critical_disclosures": critical_disclosures,
+        "transition_breakdown": {
+            "failures_detected": {
+                "count": len(failures_detected),
+                "case_ids": failures_detected,
+            },
+            "failures_corrected": {
+                "count": len(failures_corrected),
+                "case_ids": [x["case_id"] for x in failures_corrected],
+                "details": failures_corrected,
+            },
+            "upstream_runtime_crashes_rescued_by_escalation": {
+                "count": len(crash_rescues),
+                "case_ids": [x["case_id"] for x in crash_rescues],
+                "details": crash_rescues,
+            },
+            "failures_remaining_after_validation": {
+                "count": len(failures_remaining),
+                "case_ids": [x["case_id"] for x in failures_remaining],
+                "details": failures_remaining,
+            },
+            "cases_unchanged_by_validation": {
+                "count": len(unchanged_cases),
+                "case_ids": unchanged_cases,
+            },
+            "regressions_vs_track_b": regressions_vs_b,
+        },
+        "side_by_side_comparison": {
+            "baseline_track_b": _headline_eval_summary(b_records, b_metrics),
+            "counterfactual_track_c": {
+                **_headline_eval_summary(c_records, c_metrics),
+                "upstream_runtime_crash_count": sum(1 for r in c_records if r.get("upstream_unprocessable_or_error")),
+                "rescued_by_escalation_count": sum(1 for r in c_records if r.get("rescued_by_escalation")),
+            },
+        },
+        "baseline_track_b_metrics": b_metrics,
+        "counterfactual_track_c_metrics": c_metrics,
+        "counterfactual_by_source_type": c_summary["by_source_type"],
+        "counterfactual_by_category": c_summary["by_category"],
+        "counterfactual_error_category_counts": c_summary["error_category_counts"],
+        "baseline_error_category_counts": b_summary["error_category_counts"],
+        "per_case_before_after": per_case_before_after,
+    }
+    results_payload = {
+        **{k: v for k, v in metrics_payload.items() if k != "per_case_before_after"},
+        "per_case_before_after": per_case_before_after,
+        "records": c_records,
+        "merged_raw_results": c_raw_results,
+    }
+    out_metrics_file.write_text(json.dumps(metrics_payload, indent=2), encoding="utf-8")
+    out_results_file.write_text(json.dumps(results_payload, indent=2), encoding="utf-8")
+    return metrics_payload
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="Run Phase 3 semantic evaluation tracks.")
     parser.add_argument(
@@ -2238,6 +2607,11 @@ def main() -> None:
         help="Build comparative metrics JSON across all completed tracks without running inference.",
     )
     parser.add_argument(
+        "--counterfactual-c-from-track-b",
+        action="store_true",
+        help="Run offline counterfactual Track C validation over the completed 56-claim Track B checkpoint without invoking any LLM or OCR.",
+    )
+    parser.add_argument(
         "--smoke-test",
         action="store_true",
         help="Run a single controlled non-overwriting recovery smoke test (requires --execute-llm).",
@@ -2253,6 +2627,26 @@ def main() -> None:
         help="Optional output filename/path for --smoke-test so host artifacts are never overwritten.",
     )
     args = parser.parse_args()
+
+    if args.counterfactual_c_from_track_b:
+        if args.execute_llm or args.smoke_test or args.compare:
+            raise ValueError(
+                "--counterfactual-c-from-track-b is an offline replay over Track B checkpoints and cannot be combined with --execute-llm, --smoke-test, or --compare."
+            )
+        cf_out = run_counterfactual_c_from_track_b()
+        print(
+            json.dumps(
+                {
+                    "phase": cf_out["phase"],
+                    "llm_calls_executed": cf_out["llm_calls_executed"],
+                    "ocr_reexecuted": cf_out["ocr_reexecuted"],
+                    "transition_counts": {k: v["count"] for k, v in cf_out["transition_breakdown"].items() if isinstance(v, dict) and "count" in v},
+                    "side_by_side_comparison": cf_out["side_by_side_comparison"],
+                },
+                indent=2,
+            )
+        )
+        return
 
     if args.compare:
         comp = build_comparison_report()
