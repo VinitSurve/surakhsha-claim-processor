@@ -22,6 +22,7 @@ import sys
 import threading
 import time
 from collections import Counter, defaultdict
+from contextlib import contextmanager
 from pathlib import Path
 from typing import Any
 
@@ -409,10 +410,11 @@ def run_track_a_case(case_spec: dict[str, Any]) -> tuple[dict[str, Any], float]:
 
 
 def _extract_b_full_fallback_audit(raw_res: dict[str, Any], source_type: str) -> dict[str, Any]:
-    """Document every deterministic component/fallback used inside Track B-full."""
+    """Document every deterministic component, fallback, and scheduling setting used inside Track B-full."""
     t1 = (raw_res.get("task_outputs") or {}).get("TASK-001") or {}
     return {
         "source_type": source_type,
+        "parallel_agent_scheduling": "sequential_1_worker (Ollama -np 1 serialization; prompts/timeouts/retries unchanged)",
         "pdf_ingestion_and_ocr": "deterministic_tesseract_plus_regex" if source_type == "existing_pdf_reaudited" else "structured_case_spec_json",
         "claim_data_origin": "DocumentExtractionExecutor (deterministic; QwenDocumentExtractionAgent attaches interpretation/hallucination check only)"
         if "qwen_document_interpretation" in t1
@@ -420,6 +422,23 @@ def _extract_b_full_fallback_audit(raw_res: dict[str, Any], source_type: str) ->
         "payout_calculation": "PayoutCalculatorExecutor (deterministic Decimal arithmetic via financials.calculate_payout)",
         "validation_gate": "deterministic pre-payout conflict/missing-policy gate + bounded Qwen replan",
     }
+
+
+@contextmanager
+def _sequential_b_full_executor_scope():
+    """Clamp AgentOrchestrator.ThreadPoolExecutor to 1 worker for B-full without modifying src/."""
+    import suraksha_claim_processor.orchestrator as orch_mod
+
+    orig_executor = orch_mod.ThreadPoolExecutor
+
+    def _one_worker_executor(max_workers: int | None = None, *args: Any, **kwargs: Any) -> Any:
+        return orig_executor(max_workers=1, *args, **kwargs)
+
+    orch_mod.ThreadPoolExecutor = _one_worker_executor
+    try:
+        yield
+    finally:
+        orch_mod.ThreadPoolExecutor = orig_executor
 
 
 def _run_qwen_structured_pipeline(
@@ -581,7 +600,8 @@ def _run_qwen_structured_pipeline(
                 return orchestrator.det_fraud.execute(claim_data, consistency_issues=issues, duplicate_documents=dup_docs)
             return orchestrator.qwen_fraud.execute(cid, claim_data, consistency_issues=issues, duplicate_documents=dup_docs)
 
-        with ThreadPoolExecutor(max_workers=3) as pool:
+        agent_workers = 1 if mode == "qwen_full_agent_pipeline" else 3
+        with ThreadPoolExecutor(max_workers=agent_workers) as pool:
             f_pol, f_med, f_frd = pool.submit(_pol), pool.submit(_med), pool.submit(_frd)
             pol_out, med_out, fraud_out = f_pol.result(), f_med.result(), f_frd.result()
 
@@ -830,7 +850,11 @@ def _run_orchestrated_track_case(
         cid = case_spec["case_id"]
         docs_dir = REPO_ROOT / str(case_spec["documents_dir"])
         try:
-            res = orchestrator.process_claim(cid, docs_dir)
+            if mode == "qwen_full_agent_pipeline":
+                with _sequential_b_full_executor_scope():
+                    res = orchestrator.process_claim(cid, docs_dir)
+            else:
+                res = orchestrator.process_claim(cid, docs_dir)
             res["unprocessable_or_error"] = False
             res["error_message"] = None
         except Exception as exc:
