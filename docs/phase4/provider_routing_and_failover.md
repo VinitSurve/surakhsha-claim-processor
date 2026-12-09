@@ -66,7 +66,7 @@ sequenceDiagram
 | `AUTH_ERROR` | Quarantine affected `credential_id` | Retry next eligible key (`<= max_key_attempts`) or fall back to next provider |
 | `RATE_LIMIT` | Apply cooldown to affected `credential_id` | Retry next eligible key or fall back to next provider |
 | `QUOTA_EXHAUSTED` | Cool down shared `quota_domain` (all keys in same project/org blocked together) | Try key in another `quota_domain` or fall back to next provider |
-| `TRANSIENT_SERVER_ERROR` | Record transient failure on key | Definite HTTP `500`/`502`/`503` fails over to next provider; ambiguous connection drops (`RemoteProtocolError`, generic `APIConnectionError`) **STOP** unless `allow_ambiguous_failover=True` |
+| `TRANSIENT_SERVER_ERROR` | Record transient failure on key (no quarantine) | HTTP `500`/`502`/`503` and connection drops (`RemoteProtocolError`, generic `APIConnectionError`) default to `AMBIGUOUS_OUTCOME` and **STOP** unless reliable pre-dispatch proof (`rejected_before_processing`) or `allow_ambiguous_failover=True` |
 | `NETWORK_TIMEOUT` | Record network timeout on key (no quarantine) | Only pre-dispatch connect failures (`ConnectTimeout`, `ConnectionRefusedError`, `DEFINITIVE_FAILURE`) fail over; post-dispatch/read/gateway timeouts (`ReadTimeout`, `APITimeoutError`, `504`, `AMBIGUOUS_OUTCOME`) **STOP** to avoid duplicate remote execution/billing unless `allow_ambiguous_failover=True` |
 | `INVALID_MODEL` | Disable `(provider, model)` route for session | Do not quarantine/rotate keys; fall back to next provider |
 | `INVALID_REQUEST` | No key blame | **STOP** immediately (no failover) |

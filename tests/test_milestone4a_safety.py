@@ -710,11 +710,48 @@ class TestInvestigationCAmbiguousTimeoutSafety(unittest.TestCase):
         class _Http504(Exception):
             status_code = 504
 
+        class _Http500(Exception):
+            status_code = 500
+
+        class _Http502(Exception):
+            status_code = 502
+
         class _Http503(Exception):
             status_code = 503
 
+        class _Http503PreDispatch(Exception):
+            status_code = 503
+            rejected_before_processing = True
+
+        class _Http503HeaderPreDispatch(Exception):
+            status_code = 503
+            response = SimpleNamespace(status_code=503, headers={"x-rejected-before-processing": "true"})
+
+        class InternalServerError(Exception):
+            status_code = 500
+
+        class ServerError(Exception):
+            status_code = 503
+            status = "UNAVAILABLE"
+
         self.assertEqual(classify_outcome_certainty(_Http504("Gateway Timeout")), OutcomeCertainty.AMBIGUOUS_OUTCOME)
-        self.assertEqual(classify_outcome_certainty(_Http503("Service Unavailable")), OutcomeCertainty.DEFINITIVE_FAILURE)
+        self.assertEqual(classify_outcome_certainty(_Http500("Internal Server Error")), OutcomeCertainty.AMBIGUOUS_OUTCOME)
+        self.assertEqual(classify_outcome_certainty(_Http502("Bad Gateway")), OutcomeCertainty.AMBIGUOUS_OUTCOME)
+        self.assertEqual(classify_outcome_certainty(_Http503("Service Unavailable")), OutcomeCertainty.AMBIGUOUS_OUTCOME)
+        self.assertEqual(classify_outcome_certainty(InternalServerError("500")), OutcomeCertainty.AMBIGUOUS_OUTCOME)
+        self.assertEqual(classify_outcome_certainty(ServerError("503 UNAVAILABLE")), OutcomeCertainty.AMBIGUOUS_OUTCOME)
+        self.assertEqual(
+            classify_outcome_certainty(_Http503PreDispatch("Service Unavailable")),
+            OutcomeCertainty.DEFINITIVE_FAILURE,
+        )
+        self.assertEqual(
+            classify_outcome_certainty(_Http503HeaderPreDispatch("Service Unavailable")),
+            OutcomeCertainty.DEFINITIVE_FAILURE,
+        )
+        self.assertEqual(
+            classify_outcome_certainty(_Http503("503 Service Unavailable: rejected before processing")),
+            OutcomeCertainty.DEFINITIVE_FAILURE,
+        )
         self.assertEqual(
             classify_outcome_certainty(None, category=ProviderErrorCategory.AUTH_ERROR, message="401"),
             OutcomeCertainty.DEFINITIVE_FAILURE,
@@ -942,6 +979,94 @@ class TestInvestigationCAmbiguousTimeoutSafety(unittest.TestCase):
         d_amb = evaluate_failure_policy(ProviderErrorCategory.NETWORK_TIMEOUT)
         self.assertEqual(d_amb.action, FallbackAction.STOP)
         self.assertEqual(d_amb.outcome_certainty, OutcomeCertainty.AMBIGUOUS_OUTCOME)
+
+    def test_http_500_502_503_default_ambiguous_block_failover_rotation_and_quarantine(self) -> None:
+        for status_code in (500, 502, 503):
+            store = InMemorySecretStore()
+            km = APIKeyManager(secret_store=store)
+            health = KeyHealthTracker()
+            k1 = km.register_credential(
+                provider="gemini",
+                alias="gem-5xx-1",
+                secret_reference="memory://5xx1",
+                quota_domain="proj-1",
+                priority=1,
+                secret_value="AIzaFakeServerKeyOne",
+            )
+            km.register_credential(
+                provider="gemini",
+                alias="gem-5xx-2",
+                secret_reference="memory://5xx2",
+                quota_domain="proj-2",
+                priority=2,
+                secret_value="AIzaFakeServerKeyTwo",
+            )
+
+            called_keys: list[str] = []
+
+            class _ServerErr(Exception):
+                def __init__(self, code: int) -> None:
+                    self.status_code = code
+                    super().__init__(f"HTTP {code} server error")
+
+            def make_gem(*, credential_id: str, **_: Any) -> GeminiJsonAdapter:
+                class _SDK:
+                    def __init__(self) -> None:
+                        self.models = self
+
+                    def generate_content(self, **_: Any) -> Any:
+                        called_keys.append(credential_id)
+                        raise _ServerErr(status_code)
+
+                return GeminiJsonAdapter(
+                    GeminiConfig(),
+                    credential_id=credential_id,
+                    key_manager=km,
+                    health_tracker=health,
+                    client=_SDK(),
+                )
+
+            groq_spy = _SpyAdapter("groq", [_ok_resp(_valid_plan(f"SYNTH-{status_code}"))])
+            oll_spy = _SpyAdapter("ollama", [_ok_resp(_valid_plan(f"SYNTH-{status_code}"))])
+            reg = ProviderRegistry()
+            reg.register("gemini", adapter_factory=make_gem)
+            reg.register("groq", groq_spy)
+            reg.register("ollama", oll_spy)
+
+            client = RoutedLLMClient(
+                registry=reg,
+                config=RouterConfig(
+                    primary_provider="gemini",
+                    fallback_providers=("groq", "ollama"),
+                    routes={"gemini": ProviderRouteConfig(provider="gemini", max_key_attempts=3)},
+                    privacy_policy=CloudPrivacyPolicy(
+                        cloud_routing_enabled=True,
+                        local_only=False,
+                        allow_synthetic_non_sensitive_cloud=True,
+                    ),
+                ),
+                key_manager=km,
+                health_tracker=health,
+                default_privacy_context=PrivacyRequestContext.synthetic_test_request(),
+            )
+            res = client.chat_json(
+                claim_id=f"SYNTH-{status_code}",
+                agent_name="planner",
+                system_prompt="s",
+                user_prompt="u",
+                schema=PLANNER_PLAN_SCHEMA,
+            )
+            self.assertFalse(res["ok"])
+            self.assertEqual(res["error_type"], ProviderErrorCategory.TRANSIENT_SERVER_ERROR.value)
+            self.assertEqual(res["telemetry"]["outcome_certainty"], "AMBIGUOUS_OUTCOME")
+            self.assertEqual(res["telemetry"]["attempts"], 1)
+            self.assertEqual(called_keys, [k1.credential_id])
+            self.assertEqual(len(groq_spy.calls), 0)
+            self.assertEqual(len(oll_spy.calls), 0)
+            self.assertNotEqual(health.get_snapshot(k1.credential_id).status, KeyHealthStatus.QUARANTINED)
+            events = client.get_routing_events()
+            self.assertEqual(events[-1]["outcome_certainty"], "AMBIGUOUS_OUTCOME")
+            self.assertEqual(events[-1]["fallback_reason"], "ambiguous_transient_server_error_failover_blocked")
 
 
 if __name__ == "__main__":

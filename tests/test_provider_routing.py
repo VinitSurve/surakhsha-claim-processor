@@ -272,9 +272,12 @@ class TestProviderRegistryAndRouting(unittest.TestCase):
     # ------------------------------------------------------------------
 
     def test_primary_and_ordered_fallback_preserve_prompt_and_schema(self) -> None:
-        # 8-12, 25-26: Failover on definitive 503 & pre-dispatch connect timeout preserves inputs
+        # 8-12, 25-26: Failover on proven pre-dispatch 503 & pre-dispatch connect timeout preserves inputs
         schema_orig = copy.deepcopy(PLANNER_PLAN_SCHEMA)
-        gem_down = _ScriptedAdapter("gemini", [_err_resp(ProviderErrorCategory.TRANSIENT_SERVER_ERROR.value, "503")])
+        gem_down = _ScriptedAdapter(
+            "gemini",
+            [_err_resp(ProviderErrorCategory.TRANSIENT_SERVER_ERROR.value, "503 Service Unavailable: rejected before processing")],
+        )
         grq_timeout = _ScriptedAdapter(
             "groq",
             [
@@ -508,8 +511,11 @@ class TestProviderRegistryAndRouting(unittest.TestCase):
         self.assertTrue(r_m2["ok"])
         self.assertEqual(len(gem_bad_model_calls), 1)
 
-        # Enforce max_provider_attempts=1 & all-unavailable handling
-        gem_fail = _ScriptedAdapter("gemini", [_err_resp(ProviderErrorCategory.TRANSIENT_SERVER_ERROR.value, "503")])
+        # Enforce max_provider_attempts=1 & all-unavailable handling even on failover-eligible failures
+        gem_fail = _ScriptedAdapter(
+            "gemini",
+            [_err_resp(ProviderErrorCategory.TRANSIENT_SERVER_ERROR.value, "503 Service Unavailable: rejected before processing")],
+        )
         grq_never = _ScriptedAdapter("groq", [_ok_resp(_valid_plan("SYNTH-B"))])
         reg3 = ProviderRegistry()
         reg3.register("gemini", gem_fail)

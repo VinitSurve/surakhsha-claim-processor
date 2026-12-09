@@ -253,6 +253,11 @@ _PRE_DISPATCH_FAILURE_MARKERS: tuple[str, ...] = (
     "pre_dispatch",
     "before sending",
     "before dispatch",
+    "rejected before processing",
+    "before processing",
+    "load_shed_before_processing",
+    "queue_full_rejected",
+    "service_unavailable_pre_dispatch",
     "ollama_unavailable",
     "ollama_unreachable",
     "ollama_model_missing",
@@ -260,16 +265,30 @@ _PRE_DISPATCH_FAILURE_MARKERS: tuple[str, ...] = (
     "no_eligible_credentials_available",
 )
 
-_AMBIGUOUS_DISCONNECT_MARKERS: tuple[str, ...] = (
-    "connection reset",
-    "broken pipe",
-    "incomplete",
-    "eof",
-    "mid-stream",
-    "ambiguous",
-    "apiconnectionerror",
-    "remoteprotocol",
-)
+
+def _has_provider_pre_dispatch_proof(chain: list[BaseException], combined_lower: str) -> bool:
+    """Return True only when transport or provider metadata proves pre-processing rejection."""
+    for node in chain:
+        if getattr(node, "rejected_before_processing", False) is True or getattr(node, "pre_dispatch", False) is True:
+            return True
+        resp = getattr(node, "response", None)
+        headers = getattr(resp, "headers", None)
+        if headers is not None and hasattr(headers, "get"):
+            for hdr in ("x-rejected-before-processing", "x-pre-dispatch-rejection", "x-pre-dispatch"):
+                val = headers.get(hdr)
+                if val is None and hasattr(headers, "items"):
+                    for hk, hv in headers.items():
+                        if str(hk).lower() == hdr:
+                            val = hv
+                            break
+                if str(val or "").strip().lower() in ("true", "1", "yes"):
+                    return True
+    type_names = {cls.__name__ for node in chain for cls in type(node).__mro__}
+    if type_names & {"ConnectTimeout", "ConnectError"} or any(
+        isinstance(node, ConnectionRefusedError) for node in chain
+    ):
+        return True
+    return any(marker in combined_lower for marker in _PRE_DISPATCH_FAILURE_MARKERS)
 
 
 def _collect_exception_chain(exc: BaseException, *, max_depth: int = 8) -> list[BaseException]:
@@ -291,10 +310,10 @@ def classify_outcome_certainty(
 ) -> OutcomeCertainty:
     """Classify whether a failure is definitively pre-execution or potentially in-flight/ambiguous.
 
-    Conservative rule: timeouts without explicit pre-dispatch proof (e.g. ReadTimeout,
-    APITimeoutError, HTTP 504, socket.timeout, generic NETWORK_TIMEOUT) and mid-stream
-    connection drops are AMBIGUOUS_OUTCOME because cloud providers (Gemini generateContent
-    and Groq /v1/chat/completions) do not provide server-side Idempotency-Key deduplication.
+    Conservative rule: timeouts without explicit pre-dispatch proof (ReadTimeout,
+    APITimeoutError, HTTP 408/504, socket.timeout, generic NETWORK_TIMEOUT), mid-stream
+    connection drops, and HTTP 500/502/503 server errors default to AMBIGUOUS_OUTCOME unless
+    reliable provider-specific evidence proves the request was rejected before processing.
     """
     if isinstance(exc, AdapterCallError):
         if exc.outcome_certainty is not None:
@@ -337,12 +356,8 @@ def classify_outcome_certainty(
     if any(code in (408, 504) for code in status_codes):
         return OutcomeCertainty.AMBIGUOUS_OUTCOME
 
-    # 2. Explicit pre-dispatch transport / local availability / credential-selection proof
-    if type_names & {"ConnectTimeout", "ConnectError"} or any(
-        isinstance(node, ConnectionRefusedError) for node in chain
-    ):
-        return OutcomeCertainty.DEFINITIVE_FAILURE
-    if any(marker in combined_lower for marker in _PRE_DISPATCH_FAILURE_MARKERS):
+    # 2. Explicit pre-dispatch transport / provider-specific proof / local availability proof
+    if _has_provider_pre_dispatch_proof(chain, combined_lower):
         return OutcomeCertainty.DEFINITIVE_FAILURE
 
     # 3. Remaining timeouts lack pre-dispatch proof and stay AMBIGUOUS_OUTCOME
@@ -355,7 +370,18 @@ def classify_outcome_certainty(
     ):
         return OutcomeCertainty.AMBIGUOUS_OUTCOME
 
-    # 4. Explicit protocol/API response categories that received a rejection or validated locally
+    # 4. HTTP 500/502/503, InternalServerError, ServerError, INTERNAL/UNAVAILABLE, and
+    #    TRANSIENT_SERVER_ERROR default to AMBIGUOUS_OUTCOME unless Step 2 proved pre-dispatch rejection.
+    if (
+        any(code in (500, 502, 503) for code in status_codes)
+        or any(st in ("INTERNAL", "UNAVAILABLE") for st in status_texts)
+        or category == ProviderErrorCategory.TRANSIENT_SERVER_ERROR
+        or "InternalServerError" in type_names
+        or "ServerError" in type_names
+    ):
+        return OutcomeCertainty.AMBIGUOUS_OUTCOME
+
+    # 5. Explicit protocol/API response categories rejected cleanly or validated locally
     if category in (
         ProviderErrorCategory.AUTH_ERROR,
         ProviderErrorCategory.RATE_LIMIT,
@@ -369,23 +395,12 @@ def classify_outcome_certainty(
     if any(code in (400, 401, 403, 404, 422, 429) for code in status_codes):
         return OutcomeCertainty.DEFINITIVE_FAILURE
 
-    # 5. Explicit HTTP 500/502/503 server error vs generic connection drop
-    if any(code in (500, 502, 503) for code in status_codes) or any(
-        st in ("INTERNAL", "UNAVAILABLE") for st in status_texts
-    ):
-        return OutcomeCertainty.DEFINITIVE_FAILURE
+    # 6. Generic connection drops and unknown errors default fail-closed to AMBIGUOUS_OUTCOME
     if type_names & {"APIConnectionError", "NetworkError", "ConnectionError"} or any(
         isinstance(node, OSError) for node in chain
     ):
         return OutcomeCertainty.AMBIGUOUS_OUTCOME
-    if category == ProviderErrorCategory.TRANSIENT_SERVER_ERROR:
-        if any(tok in combined_lower for tok in _AMBIGUOUS_DISCONNECT_MARKERS):
-            return OutcomeCertainty.AMBIGUOUS_OUTCOME
-        if any(tok in combined_lower for tok in ("500", "502", "503", "service unavailable", "internal server error")):
-            return OutcomeCertainty.DEFINITIVE_FAILURE
-        return OutcomeCertainty.AMBIGUOUS_OUTCOME
 
-    # Unknown failures default fail-closed to AMBIGUOUS_OUTCOME
     return OutcomeCertainty.AMBIGUOUS_OUTCOME
 
 
