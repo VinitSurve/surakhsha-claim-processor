@@ -1,0 +1,34 @@
+# Python-generated files
+__pycache__/
+*.py[oc]
+build/
+dist/
+wheels/
+*.egg-info
+
+# Virtual environments
+.venv
+
+# Generated large datasets and external public dataset downloads
+# Reproduce locally via scripts/build_dataset.py and scripts/acquire_cord_sample.py
+data/generated/
+data/annotations/
+data/raw/permitted_public_datasets/
+data/case_studies/C-7781/documents/
+data/case_studies/C-7781/C-7781_ground_truth.json
+
+# OS, credentials, and temporary migration bundles
+.DS_Store
+.env
+.env.*
+*.pem
+*.key
+migration_packages/
+
+# Raw model logs, checkpoints, hardware traces, and large per-case outputs
+reports/**/*.jsonl
+reports/**/ocr_field_accuracy.csv
+reports/**/per_case_results.json
+reports/**/recovery_smoke_test.json
+reports/**/colab_*smoke_test*.json
+reports/**/track_*_results.json
