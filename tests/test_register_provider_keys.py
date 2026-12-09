@@ -1,4 +1,4 @@
-"""Offline tests for interactive macOS Keychain registration CLI (no real Keychain/API mutation)."""
+"""Offline tests for simplified macOS Keychain registration CLI (no real Keychain/API mutation)."""
 
 from __future__ import annotations
 
@@ -38,7 +38,6 @@ class _FakeSecurityBinary:
                 return subprocess.CompletedProcess(args, 50, stdout="", stderr="simulated keychain lock error")
             raw_in = str(kwargs.get("input") or "").strip()
             parts = raw_in.split()
-            # add-generic-password -U -a <account> -s <service> -X <hex>
             acc = parts[parts.index("-a") + 1]
             svc = parts[parts.index("-s") + 1]
             hex_val = parts[parts.index("-X") + 1]
@@ -64,15 +63,16 @@ class _FakeSecurityBinary:
 
 
 class TestRegisterProviderKeysCLI(unittest.TestCase):
-    """Verify Keychain stdin handling, zero secret exposure, duplicate protection, and enable/disable."""
+    """Verify simplified 2-question flow, auto-increment aliases, Keychain safety, and admin CLI."""
 
-    def test_register_multiple_gemini_and_groq_keys_never_leaks_secrets(self) -> None:
+    def test_simplified_interactive_auto_aliases_and_zero_secret_leaks(self) -> None:
         fake_sec = _FakeSecurityBinary()
         store = CompositeSecretStore({"keychain": MacOSKeychainSecretStore(runner=fake_sec)})
-        gemini_1 = "AIzaSyFakeGeminiPrimaryKeyForOfflineTest01"
-        gemini_2 = "AIzaSyFakeGeminiSecondaryKeyForOfflineTest02"
-        groq_1 = "gsk_FakeGroqPrimarySecretForOfflineTest00001"
-        all_secrets = [gemini_1, gemini_2, groq_1]
+        gem_1 = "AIzaSyFakeGeminiKeyOneForOfflineTest001"
+        groq_1 = "gsk_FakeGroqKeyOneForOfflineTest00000001"
+        gem_2 = "AIzaSyFakeGeminiKeyTwoForOfflineTest002"
+        gem_3 = "AIzaSyFakeGeminiKeyThreeForOfflineTest3"
+        all_secrets = [gem_1, groq_1, gem_2, gem_3]
 
         with tempfile.TemporaryDirectory() as tmp:
             meta_path = Path(tmp) / "creds.json"
@@ -83,53 +83,75 @@ class TestRegisterProviderKeysCLI(unittest.TestCase):
                 secret_store=store,
             )
 
-            inputs = iter(
-                [
-                    "gemini",
-                    "gemini-primary",
-                    "gcp-project:suraksha-dev",
-                    "10",
-                    "y",
-                    "y",  # add another
-                    "gemini",
-                    "gemini-secondary",
-                    "gcp-project:suraksha-dev",
-                    "20",
-                    "y",
-                    "y",  # add another
-                    "groq",
-                    "groq-primary",
-                    "",  # default groq:default quota domain
-                    "",  # default priority 10
-                    "y",
-                    "n",  # stop
-                ]
-            )
-            secrets = iter(all_secrets)
+            seen_prompts: list[str] = []
+            inputs = iter(["Gemini", "y", "Groq", "y", "gemini", "n"])
+            secrets = iter([gem_1, groq_1, gem_2])
             out = io.StringIO()
+
+            def _capture_input(prompt: str) -> str:
+                seen_prompts.append(prompt)
+                return next(inputs)
+
+            def _capture_secret(prompt: str) -> str:
+                seen_prompts.append(prompt)
+                return next(secrets)
 
             created = reg_cli.register_interactive(
                 mgr,
                 secret_store=bound_store,
-                input_fn=lambda _p: next(inputs),
-                secret_prompt_fn=lambda _p: next(secrets),
+                input_fn=_capture_input,
+                secret_prompt_fn=_capture_secret,
                 out=out,
             )
 
             self.assertEqual(len(created), 3)
-            self.assertEqual([c["alias"] for c in created], ["gemini-primary", "gemini-secondary", "groq-primary"])
-            self.assertEqual(created[0]["quota_domain"], "gcp-project:suraksha-dev")
-            self.assertEqual(created[2]["quota_domain"], "groq:default")
+            self.assertEqual([c["alias"] for c in created], ["gemini-key-001", "groq-key-001", "gemini-key-002"])
+            self.assertEqual(created[0]["quota_domain"], "gemini:default")
+            self.assertEqual(created[1]["quota_domain"], "groq:default")
 
-            # Raw secrets stored in fake macOS Keychain cleanly without appearing in argv
-            self.assertEqual(fake_sec.items[("suraksha.llm.gemini", "gemini-primary")], gemini_1)
-            self.assertEqual(fake_sec.items[("suraksha.llm.gemini", "gemini-secondary")], gemini_2)
-            self.assertEqual(fake_sec.items[("suraksha.llm.groq", "groq-primary")], groq_1)
+            # Ensure exact minimal prompt set — no alias/primary/secondary/quota prompts
+            self.assertEqual(
+                seen_prompts,
+                [
+                    "Select provider (Gemini / Groq): ",
+                    "Paste your API key: ",
+                    "Add another API key? (y/n): ",
+                    "Select provider (Gemini / Groq): ",
+                    "Paste your API key: ",
+                    "Add another API key? (y/n): ",
+                    "Select provider (Gemini / Groq): ",
+                    "Paste your API key: ",
+                    "Add another API key? (y/n): ",
+                ],
+            )
+
+            # Verify restarting manager increments to gemini-key-003 for a 3rd key seamlessly
+            reloaded, reloaded_store = reg_cli.create_credential_manager(
+                metadata_path=meta_path,
+                audit_log_path=audit_path,
+                secret_store=store,
+            )
+            inputs2 = iter(["gemini", "n"])
+            secrets2 = iter([gem_3])
+            created2 = reg_cli.register_interactive(
+                reloaded,
+                secret_store=reloaded_store,
+                input_fn=lambda _p: next(inputs2),
+                secret_prompt_fn=lambda _p: next(secrets2),
+                out=out,
+            )
+            self.assertEqual([c["alias"] for c in created2], ["gemini-key-003"])
+
+            # Verify secrets in fake Keychain without argv leakage
+            self.assertEqual(fake_sec.items[("suraksha.llm.gemini", "gemini-key-001")], gem_1)
+            self.assertEqual(fake_sec.items[("suraksha.llm.groq", "groq-key-001")], groq_1)
+            self.assertEqual(fake_sec.items[("suraksha.llm.gemini", "gemini-key-002")], gem_2)
+            self.assertEqual(fake_sec.items[("suraksha.llm.gemini", "gemini-key-003")], gem_3)
             for argv in fake_sec.argv_history:
                 for s in all_secrets:
                     self.assertNotIn(s, " ".join(argv))
 
-            # Verify output, metadata JSON (0o600), and audit log (0o600) contain zero raw secrets
+            # Verify files (0o600) and outputs never contain raw secrets
             out_text = out.getvalue()
             meta_raw = meta_path.read_text(encoding="utf-8")
             audit_raw = audit_path.read_text(encoding="utf-8")
@@ -140,34 +162,28 @@ class TestRegisterProviderKeysCLI(unittest.TestCase):
             self.assertEqual(stat.S_IMODE(os.stat(meta_path).st_mode), 0o600)
             self.assertEqual(stat.S_IMODE(os.stat(audit_path).st_mode), 0o600)
 
-            # Verify list & verify commands emit no secrets
+            # List, verify, enable, disable work seamlessly with auto-generated aliases
             list_out = io.StringIO()
-            self.assertEqual(reg_cli.list_credentials_safe(mgr, out=list_out), 0)
-            self.assertEqual(json.loads(list_out.getvalue())["count"], 3)
+            self.assertEqual(reg_cli.list_credentials_safe(reloaded, out=list_out), 0)
+            self.assertEqual(json.loads(list_out.getvalue())["count"], 4)
 
             ver_out = io.StringIO()
-            self.assertEqual(reg_cli.verify_credentials_safe(mgr, out=ver_out), 0)
+            self.assertEqual(reg_cli.verify_credentials_safe(reloaded, out=ver_out), 0)
             ver_data = json.loads(ver_out.getvalue())
             self.assertTrue(ver_data["all_ok"])
             self.assertTrue(all(item["secret_status"] == "[REDACTED]" for item in ver_data["verified"]))
             for s in all_secrets:
                 self.assertNotIn(s, ver_out.getvalue())
 
-            # Enable/disable persistence reloads accurately across fresh manager instance
-            mgr.disable_credential(provider="gemini", alias="gemini-secondary")
-            reloaded, _ = reg_cli.create_credential_manager(
-                metadata_path=meta_path,
-                audit_log_path=audit_path,
-                secret_store=store,
-            )
-            self.assertFalse(reloaded.get_credential_metadata(provider="gemini", alias="gemini-secondary").enabled)
-            reloaded.enable_credential(provider="gemini", alias="gemini-secondary")
-            self.assertTrue(reloaded.get_credential_metadata(provider="gemini", alias="gemini-secondary").enabled)
+            reloaded.disable_credential(provider="gemini", alias="gemini-key-002")
+            self.assertFalse(reloaded.get_credential_metadata(provider="gemini", alias="gemini-key-002").enabled)
+            reloaded.enable_credential(provider="gemini", alias="gemini-key-002")
+            self.assertTrue(reloaded.get_credential_metadata(provider="gemini", alias="gemini-key-002").enabled)
 
-    def test_single_key_and_no_silent_overwrite_and_error_redaction(self) -> None:
+    def test_auto_increment_skips_preexisting_keychain_and_redacts_errors(self) -> None:
         fake_sec = _FakeSecurityBinary()
-        # Pre-seed an existing Keychain entry without metadata entry to confirm refusal to overwrite silently
-        fake_sec.items[("suraksha.llm.gemini", "preexisting")] = "AIzaSyDoNotOverwriteExistingSecret001"
+        fake_sec.items[("suraksha.llm.gemini", "gemini-key-001")] = "AIzaSyPreexistingKeyOne000000001"
+        fake_sec.items[("suraksha.llm.gemini", "gemini-key-002")] = "AIzaSyPreexistingKeyTwo000000002"
         store = CompositeSecretStore({"keychain": MacOSKeychainSecretStore(runner=fake_sec)})
 
         with tempfile.TemporaryDirectory() as tmp:
@@ -179,47 +195,25 @@ class TestRegisterProviderKeysCLI(unittest.TestCase):
                 secret_store=store,
             )
 
-            # Register single gemini key (no second key required)
-            inputs_single = iter(["gemini", "gemini-primary", "", "", "y", "n"])
-            sec_single = iter(["AIzaSySingleValidKeyForTest0000000009"])
-            out_single = io.StringIO()
+            # Empty secret skips cleanly; next valid registration skips occupied 001 & 002 -> gemini-key-003
+            inputs = iter(["gemini", "y", "gemini", "n"])
+            secrets = iter(["", "AIzaSyFreshKeyThree0000000000003"])
+            out = io.StringIO()
             created = reg_cli.register_interactive(
                 mgr,
                 secret_store=bound_store,
-                input_fn=lambda _p: next(inputs_single),
-                secret_prompt_fn=lambda _p: next(sec_single),
-                out=out_single,
+                input_fn=lambda _p: next(inputs),
+                secret_prompt_fn=lambda _p: next(secrets),
+                out=out,
             )
-            self.assertEqual(len(created), 1)
+            self.assertEqual([c["alias"] for c in created], ["gemini-key-003"])
+            self.assertEqual(fake_sec.items[("suraksha.llm.gemini", "gemini-key-001")], "AIzaSyPreexistingKeyOne000000001")
+            self.assertEqual(fake_sec.items[("suraksha.llm.gemini", "gemini-key-002")], "AIzaSyPreexistingKeyTwo000000002")
 
-            # Duplicate alias & preexisting Keychain entry both refused cleanly without overwrite
-            inputs_dup = iter(
-                [
-                    "gemini",
-                    "gemini-primary",  # already in metadata -> reprompted cleanly!
-                    "preexisting",     # exists in Keychain without metadata -> refused!
-                    "n",
-                ]
-            )
-            out_dup = io.StringIO()
-            res_dup = reg_cli.register_interactive(
-                mgr,
-                secret_store=bound_store,
-                input_fn=lambda _p: next(inputs_dup),
-                secret_prompt_fn=lambda _p: self.fail("Should never prompt for secret when colliding"),
-                out=out_dup,
-            )
-            self.assertEqual(res_dup, [])
-            self.assertIn("refusing to overwrite silently", out_dup.getvalue())
-            self.assertEqual(
-                fake_sec.items[("suraksha.llm.gemini", "preexisting")],
-                "AIzaSyDoNotOverwriteExistingSecret001",
-            )
-
-            # Secret storage failure never leaks secret in error output
+            # Keychain store error never prints secret
             fake_sec.fail_next_add = True
-            fail_secret = "gsk_SecretValueThatMustNeverLeakInError999"
-            inputs_err = iter(["groq", "groq-primary", "", "", "y", "n"])
+            fail_secret = "gsk_SecretThatMustStayHiddenOnError999"
+            inputs_err = iter(["groq", "n"])
             out_err = io.StringIO()
             res_err = reg_cli.register_interactive(
                 mgr,
@@ -232,15 +226,13 @@ class TestRegisterProviderKeysCLI(unittest.TestCase):
             self.assertIn("Registration failed", out_err.getvalue())
             self.assertNotIn(fail_secret, out_err.getvalue())
 
-    def test_cli_rejects_secret_flag_and_requires_no_secrets_on_argv(self) -> None:
+    def test_cli_rejects_secret_flag_and_main_subcommands_work_with_auto_aliases(self) -> None:
         parser = reg_cli.build_parser()
         with self.assertRaises(SystemExit):
             parser.parse_args(["--secret", "AIzaShouldBeRejected"])
 
-    def test_main_subcommands_list_enable_disable_verify_and_missing_error(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             meta_path = Path(tmp) / "creds.json"
-            # Seed metadata without touching real Keychain
             meta_path.write_text(
                 json.dumps(
                     {
@@ -249,11 +241,11 @@ class TestRegisterProviderKeysCLI(unittest.TestCase):
                             {
                                 "credential_id": "cred-g1",
                                 "provider": "gemini",
-                                "alias": "gemini-primary",
-                                "secret_reference": "keychain://suraksha.llm.gemini/gemini-primary",
+                                "alias": "gemini-key-001",
+                                "secret_reference": "keychain://suraksha.llm.gemini/gemini-key-001",
                                 "enabled": True,
                                 "quota_domain": "gemini:default",
-                                "priority": 10,
+                                "priority": 100,
                             }
                         ],
                     }
@@ -263,19 +255,19 @@ class TestRegisterProviderKeysCLI(unittest.TestCase):
             self.assertEqual(reg_cli.main(["--action", "list", "--metadata-path", str(meta_path)]), 0)
             self.assertEqual(
                 reg_cli.main(
-                    ["--action", "disable", "--provider", "gemini", "--alias", "gemini-primary", "--metadata-path", str(meta_path)]
+                    ["--action", "disable", "--provider", "gemini", "--alias", "gemini-key-001", "--metadata-path", str(meta_path)]
                 ),
                 0,
             )
             self.assertEqual(
                 reg_cli.main(
-                    ["--action", "enable", "--provider", "gemini", "--alias", "gemini-primary", "--metadata-path", str(meta_path)]
+                    ["--action", "enable", "--provider", "gemini", "--alias", "gemini-key-001", "--metadata-path", str(meta_path)]
                 ),
                 0,
             )
             self.assertEqual(
                 reg_cli.main(
-                    ["--action", "enable", "--provider", "gemini", "--alias", "missing-alias", "--metadata-path", str(meta_path)]
+                    ["--action", "enable", "--provider", "gemini", "--alias", "gemini-key-999", "--metadata-path", str(meta_path)]
                 ),
                 1,
             )

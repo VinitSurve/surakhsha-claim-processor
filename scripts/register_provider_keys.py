@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
-"""Interactive macOS Keychain registration utility for Suraksha Gemini & Groq keys.
+"""Simple interactive macOS Keychain registration utility for Suraksha Gemini & Groq keys.
 
 Reuses ``MacOSKeychainSecretStore`` and ``APIKeyManager`` directly without Keypool:
-- Secrets are read exclusively via ``getpass.getpass`` (never CLI args or files).
-- Secrets are stored in macOS Keychain via ``/usr/bin/security -q -i`` stdin pipes.
-- Non-secret credential metadata is persisted with ``0o600`` permissions under
-  ``~/.config/suraksha-claim-processor/llm_credentials.json`` (outside the Git tree).
-- Duplicate aliases and existing Keychain entries are never overwritten silently.
+- Asks only for provider (Gemini / Groq) and hidden API key (``getpass``).
+- Auto-generates unique sequential aliases (e.g. ``gemini-key-001``, ``groq-key-001``)
+  without overwriting existing metadata or Keychain items.
+- Writes secrets only to macOS Keychain via ``/usr/bin/security -q -i`` stdin pipes.
+- Writes only non-secret metadata with ``0o600`` permissions under
+  ``~/.config/suraksha-claim-processor/llm_credentials.json``.
 """
 
 from __future__ import annotations
@@ -15,6 +16,7 @@ import argparse
 import getpass
 import json
 import os
+import re
 import sys
 from pathlib import Path
 from typing import Callable, TextIO
@@ -36,7 +38,6 @@ from suraksha_claim_processor.llm.credentials.models import (
     SUPPORTED_API_PROVIDERS,
     normalize_provider,
     validate_alias,
-    validate_quota_domain,
 )
 from suraksha_claim_processor.llm.credentials.secret_store import CompositeSecretStore, SecretStore
 
@@ -44,17 +45,12 @@ DEFAULT_CONFIG_DIR = Path.home() / ".config" / "suraksha-claim-processor"
 DEFAULT_METADATA_PATH = DEFAULT_CONFIG_DIR / "llm_credentials.json"
 DEFAULT_AUDIT_LOG_PATH = DEFAULT_CONFIG_DIR / "llm_credentials_audit.jsonl"
 
-_SUGGESTED_ALIASES: dict[str, str] = {
-    "gemini": "gemini-primary",
-    "groq": "groq-primary",
-}
-
 
 def resolve_metadata_paths(
     metadata_path: str | Path | None = None,
     audit_log_path: str | Path | None = None,
 ) -> tuple[Path, Path]:
-    """Resolve private non-secret metadata & audit file paths cleanly outside Git."""
+    """Resolve private non-secret metadata and audit file paths outside Git."""
     env_meta = os.environ.get("SURAKSHA_CREDENTIALS_METADATA_PATH")
     m_path = Path(metadata_path or env_meta or DEFAULT_METADATA_PATH).expanduser().resolve()
     a_path = (
@@ -71,7 +67,7 @@ def resolve_metadata_paths(
 
 
 def build_keychain_secret_reference(provider: str, alias: str) -> str:
-    """Build deterministic single-slash Keychain reference ``keychain://suraksha.llm.<provider>/<alias>``."""
+    """Build single-slash Keychain reference ``keychain://suraksha.llm.<provider>/<alias>``."""
     norm_p = normalize_provider(provider)
     clean_a = validate_alias(alias).replace("/", "_")
     return f"keychain://suraksha.llm.{norm_p}/{clean_a}"
@@ -94,7 +90,7 @@ def create_credential_manager(
 
 
 def _keychain_entry_exists(store: SecretStore, secret_reference: str) -> bool:
-    """Probe Keychain existence without ever surfacing the stored secret string."""
+    """Check whether a Keychain item already exists without exposing its secret value."""
     try:
         val = store.get_secret(secret_reference)
         return isinstance(val, str) and bool(val)
@@ -102,80 +98,55 @@ def _keychain_entry_exists(store: SecretStore, secret_reference: str) -> bool:
         return False
 
 
-def _prompt_provider(input_fn: Callable[[str], str], out: TextIO) -> str:
-    allowed = "/".join(sorted(SUPPORTED_API_PROVIDERS))
-    while True:
-        raw = input_fn(f"Provider ({allowed}): ").strip().lower()
-        try:
-            return normalize_provider(raw)
-        except CredentialError as exc:
-            print(f"Invalid provider: {exc}", file=out)
-
-
-def _prompt_alias(
+def generate_next_alias(
     *,
     provider: str,
     manager: APIKeyManager,
-    input_fn: Callable[[str], str],
-    out: TextIO,
-) -> str:
-    existing = {m.alias for m in manager.list_credentials(provider, include_disabled=True)}
-    default_hint = _SUGGESTED_ALIASES.get(provider, f"{provider}-primary")
-    if default_hint in existing:
-        default_hint = f"{provider}-secondary" if f"{provider}-secondary" not in existing else ""
-    hint_suffix = f" [{default_hint}]" if default_hint else ""
+    secret_store: SecretStore | None = None,
+) -> tuple[str, str]:
+    """Generate the next unique ``<provider>-key-NNN`` alias & Keychain reference cleanly."""
+    norm_p = normalize_provider(provider)
+    existing = manager.list_credentials(norm_p, include_disabled=True)
+    existing_aliases = {m.alias for m in existing}
+    existing_refs = {m.secret_reference for m in existing}
+
+    prefix_re = re.compile(rf"^{re.escape(norm_p)}-key-(\d+)$")
+    max_num = 0
+    for alias in existing_aliases:
+        match = prefix_re.fullmatch(alias)
+        if match:
+            max_num = max(max_num, int(match.group(1)))
+
+    idx = max_num + 1
     while True:
-        raw = input_fn(f"Credential alias (e.g., gemini-primary, gemini-secondary, groq-primary){hint_suffix}: ").strip()
-        candidate = raw or default_hint
-        try:
-            clean = validate_alias(candidate)
-        except CredentialError as exc:
-            print(f"Invalid alias: {exc}", file=out)
-            continue
-        if clean in existing:
-            print(
-                f"Alias {clean!r} is already registered for {provider!r}; "
-                "refusing to overwrite silently. Choose a distinct alias.",
-                file=out,
-            )
-            continue
-        return clean
+        candidate = f"{norm_p}-key-{idx:03d}"
+        secret_ref = build_keychain_secret_reference(norm_p, candidate)
+        if (
+            candidate not in existing_aliases
+            and secret_ref not in existing_refs
+            and not (secret_store is not None and _keychain_entry_exists(secret_store, secret_ref))
+        ):
+            return candidate, secret_ref
+        idx += 1
 
 
-def _prompt_quota_domain(provider: str, input_fn: Callable[[str], str], out: TextIO) -> str:
-    default_domain = f"{provider}:default"
-    print(
-        f"Note: Multiple keys under the same GCP project or Groq org share one quota domain "
-        f"(default: {default_domain!r}; rotation does not multiply quota).",
-        file=out,
-    )
+def _prompt_provider(input_fn: Callable[[str], str], out: TextIO) -> str:
     while True:
-        raw = input_fn(f"Quota domain [{default_domain}]: ").strip()
-        candidate = raw or default_domain
+        raw = input_fn("Select provider (Gemini / Groq): ").strip().lower()
         try:
-            return validate_quota_domain(candidate, provider=provider)
-        except CredentialError as exc:
-            print(f"Invalid quota domain: {exc}", file=out)
+            return normalize_provider(raw)
+        except CredentialError:
+            print("Please enter Gemini or Groq.", file=out)
 
 
-def _prompt_priority(alias: str, input_fn: Callable[[str], str], out: TextIO) -> int:
-    default_prio = 10 if "primary" in alias else (20 if "secondary" in alias else 100)
+def _prompt_add_another(input_fn: Callable[[str], str], out: TextIO) -> bool:
     while True:
-        raw = input_fn(f"Selection priority (lower = preferred) [{default_prio}]: ").strip()
-        if not raw:
-            return default_prio
-        try:
-            return int(raw)
-        except ValueError:
-            print("Priority must be an integer.", file=out)
-
-
-def _prompt_yes_no(prompt: str, *, default: bool, input_fn: Callable[[str], str]) -> bool:
-    suffix = " [Y/n]: " if default else " [y/N]: "
-    raw = input_fn(prompt + suffix).strip().lower()
-    if not raw:
-        return default
-    return raw in ("y", "yes")
+        raw = input_fn("Add another API key? (y/n): ").strip().lower()
+        if raw in ("y", "yes"):
+            return True
+        if raw in ("n", "no", ""):
+            return False
+        print("Please enter y or n.", file=out)
 
 
 def register_interactive(
@@ -186,38 +157,23 @@ def register_interactive(
     secret_prompt_fn: Callable[[str], str] = getpass.getpass,
     out: TextIO = sys.stdout,
 ) -> list[dict[str, object]]:
-    """Interactively register one or more Gemini/Groq keys without exposing secrets."""
+    """Interactively register any number of Gemini/Groq API keys with zero manual alias config."""
     registered: list[dict[str, object]] = []
-    print(
-        "Suraksha Secure Credential Registration (macOS Keychain via stdin; zero disk/CLI secrets)",
-        file=out,
-    )
 
     while True:
         provider = _prompt_provider(input_fn, out)
-        alias = _prompt_alias(provider=provider, manager=manager, input_fn=input_fn, out=out)
-        secret_ref = build_keychain_secret_reference(provider, alias)
-
-        if secret_store is not None and _keychain_entry_exists(secret_store, secret_ref):
-            print(
-                f"Existing Keychain entry already exists at {secret_ref!r}; "
-                "refusing to overwrite silently. Delete it explicitly or use a new alias.",
-                file=out,
-            )
-            if not _prompt_yes_no("Try registering a different key?", default=False, input_fn=input_fn):
-                break
-            continue
-
-        quota_domain = _prompt_quota_domain(provider, input_fn, out)
-        priority = _prompt_priority(alias, input_fn, out)
-        enabled = _prompt_yes_no("Enable credential immediately?", default=True, input_fn=input_fn)
+        alias, secret_ref = generate_next_alias(
+            provider=provider,
+            manager=manager,
+            secret_store=secret_store,
+        )
 
         secret_value = ""
         try:
-            secret_value = secret_prompt_fn(f"Enter API key for {provider}/{alias} (hidden): ").strip()
+            secret_value = secret_prompt_fn("Paste your API key: ").strip()
             if not secret_value:
-                print("Aborted: API key cannot be empty.", file=out)
-                if not _prompt_yes_no("Register another key?", default=False, input_fn=input_fn):
+                print("Skipped: API key cannot be empty.", file=out)
+                if not _prompt_add_another(input_fn, out):
                     break
                 continue
 
@@ -225,22 +181,21 @@ def register_interactive(
                 provider=provider,
                 alias=alias,
                 secret_reference=secret_ref,
-                quota_domain=quota_domain,
-                enabled=enabled,
-                priority=priority,
+                quota_domain=f"{provider}:default",
+                enabled=True,
+                priority=100,
                 secret_value=secret_value,
             )
-            # Immediate verification without ever printing the secret value
-            verified_box = manager.resolve_secret(
+            verified = manager.resolve_secret(
                 meta.credential_id,
                 caller="register_provider_keys_verify",
                 allow_disabled=True,
             )
-            verified_ok = bool(verified_box.get_secret_value())
+            if not verified.get_secret_value():
+                raise CredentialError("Stored secret resolved empty during verification.")
+
             print(
-                f"Registered & verified: provider={meta.provider}, alias={meta.alias}, "
-                f"credential_id={meta.credential_id}, quota_domain={meta.quota_domain}, "
-                f"enabled={meta.enabled}, secret={REDACTED_TOKEN}, resolved={verified_ok}",
+                f"Saved {meta.alias} ({meta.provider}) to macOS Keychain ({REDACTED_TOKEN}).",
                 file=out,
             )
             registered.append(meta.to_dict())
@@ -250,14 +205,14 @@ def register_interactive(
         finally:
             secret_value = ""
 
-        if not _prompt_yes_no("Register another key?", default=False, input_fn=input_fn):
+        if not _prompt_add_another(input_fn, out):
             break
 
     return registered
 
 
 def list_credentials_safe(manager: APIKeyManager, *, provider: str | None = None, out: TextIO = sys.stdout) -> int:
-    """Print non-secret credential metadata as JSON cleanly."""
+    """Print non-secret credential metadata as JSON without exposing secrets."""
     items = [m.to_dict() for m in manager.list_credentials(provider=provider, include_disabled=True)]
     print(json.dumps({"credentials": items, "count": len(items)}, indent=2), file=out)
     return 0
@@ -270,7 +225,7 @@ def verify_credentials_safe(
     alias: str | None = None,
     out: TextIO = sys.stdout,
 ) -> int:
-    """Verify Keychain secret presence for registered credentials without revealing values."""
+    """Verify Keychain secret resolution for registered credentials cleanly."""
     if alias and not provider:
         print("Error: --provider is required when specifying --alias.", file=out)
         return 2
@@ -320,13 +275,13 @@ def verify_credentials_safe(
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
-        description="Secure macOS Keychain API credential management for Suraksha (no CLI secret arguments).",
+        description="Simple macOS Keychain API credential manager for Suraksha (no CLI secret arguments).",
     )
     parser.add_argument(
         "--action",
         choices=("register", "list", "verify", "enable", "disable"),
         default="register",
-        help="Operation to perform (default: register interactively via getpass).",
+        help="Operation to perform (default: interactive registration).",
     )
     parser.add_argument(
         "--provider",
@@ -337,7 +292,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--alias",
         default=None,
-        help="Credential alias (used by verify, enable, disable).",
+        help="Credential alias, e.g. gemini-key-001 (used by verify, enable, disable).",
     )
     parser.add_argument(
         "--metadata-path",
