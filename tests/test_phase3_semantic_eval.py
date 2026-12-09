@@ -1,0 +1,751 @@
+"""Offline unit & integrity tests for Phase 3 independent oracle, validator, metrics, and 56-case dataset."""
+
+from __future__ import annotations
+
+import ast
+import json
+import unittest
+from pathlib import Path
+from typing import Any
+
+from suraksha_claim_processor.phase3_metrics import (
+    FAILURE_CATEGORIES,
+    classify_case_error,
+    compute_track_metrics,
+)
+from suraksha_claim_processor.phase3_oracle import evaluate_case_oracle
+from suraksha_claim_processor.phase3_validator import validate_and_enforce_semantics
+
+REPO_ROOT = Path(__file__).resolve().parent.parent
+PHASE3_DIR = REPO_ROOT / "reports" / "phase3_semantic_evaluation"
+
+
+def _load_cases_and_gt() -> tuple[dict[str, dict[str, Any]], dict[str, dict[str, Any]], dict[str, Any], dict[str, Any]]:
+    cases_doc = json.loads((PHASE3_DIR / "semantic_test_cases.json").read_text(encoding="utf-8"))
+    gt_doc = json.loads((PHASE3_DIR / "ground_truth_calculations.json").read_text(encoding="utf-8"))
+    cases_by_id = {c["case_id"]: c for c in cases_doc["cases"]}
+    gt_by_id = {g["case_id"]: g for g in gt_doc["calculations"]}
+    return cases_by_id, gt_by_id, cases_doc, gt_doc
+
+
+class TestPhase3IndependentOracleAndBoundaries(unittest.TestCase):
+    """Verify independent Fraction math, boundary conditions, and zero circular imports."""
+
+    @classmethod
+    def setUpClass(cls) -> None:
+        cls.cases_by_id, cls.gt_by_id, cls.cases_doc, cls.gt_doc = _load_cases_and_gt()
+
+    def test_oracle_has_zero_production_suraksha_imports(self) -> None:
+        oracle_path = REPO_ROOT / "src" / "suraksha_claim_processor" / "phase3_oracle.py"
+        tree = ast.parse(oracle_path.read_text(encoding="utf-8"))
+        imported: list[str] = []
+        for node in ast.walk(tree):
+            if isinstance(node, ast.Import):
+                imported.extend(alias.name for alias in node.names)
+            elif isinstance(node, ast.ImportFrom) and node.module:
+                imported.append(node.module)
+        prod_imports = [m for m in imported if "suraksha_claim_processor" in m]
+        self.assertEqual(prod_imports, [], msg=f"Oracle must not import production code: {prod_imports}")
+
+    def test_c7781_independent_calculation_and_breakdown(self) -> None:
+        c7781 = evaluate_case_oracle(self.cases_by_id["C-7781"])
+        fin = c7781["financial_breakdown"]
+        self.assertEqual(c7781["expected_outcome"], "APPROVED_WITH_DEDUCTIONS")
+        self.assertFalse(c7781["requires_human_review"])
+        self.assertEqual(fin["reconciled_line_items_total"], 103000.0)
+        self.assertEqual(fin["room_rent_excess_deduction"], 12000.0)
+        self.assertEqual(fin["proportionate_deduction"], 15000.0)
+        self.assertEqual(fin["excluded_consumables_deduction"], 6000.0)
+        self.assertEqual(fin["eligible_amount_before_copay"], 70000.0)
+        self.assertEqual(fin["co_payment_deduction"], 7000.0)
+        self.assertEqual(fin["expected_deductions"], 40000.0)
+        self.assertEqual(c7781["expected_payout"], 63000.0)
+        self.assertEqual(
+            set(c7781["deduction_categories"]),
+            {"room_rent_excess", "proportionate_deduction", "excluded_consumables", "co_payment"},
+        )
+        self.assertEqual(len(c7781["deduction_explanations"]), 4)
+
+    def test_room_rent_exact_equal_just_above_and_zero_limit_boundaries(self) -> None:
+        eq = evaluate_case_oracle(self.cases_by_id["EVAL-P3-005"])
+        self.assertEqual(eq["expected_outcome"], "APPROVED")
+        self.assertEqual(eq["expected_payout"], 78000.0)
+        self.assertEqual(eq["financial_breakdown"]["room_rent_excess_deduction"], 0.0)
+        self.assertEqual(eq["financial_breakdown"]["proportionate_deduction"], 0.0)
+
+        above = evaluate_case_oracle(self.cases_by_id["EVAL-P3-006"])
+        self.assertEqual(above["expected_outcome"], "APPROVED_WITH_DEDUCTIONS")
+        self.assertEqual(above["financial_breakdown"]["room_rent_excess_deduction"], 500.0)
+        self.assertEqual(above["financial_breakdown"]["proportionate_deduction"], 1000.0)
+        self.assertEqual(above["expected_payout"], 87000.0)
+
+        min_over = evaluate_case_oracle(self.cases_by_id["EVAL-P3-007"])
+        self.assertEqual(min_over["financial_breakdown"]["room_rent_excess_deduction"], 1.0)
+        self.assertEqual(min_over["financial_breakdown"]["proportionate_deduction"], 5.0)
+        self.assertEqual(min_over["expected_payout"], 36000.0)
+
+        no_prop = evaluate_case_oracle(self.cases_by_id["EVAL-P3-004"])
+        self.assertEqual(no_prop["financial_breakdown"]["proportionate_deduction"], 0.0)
+        self.assertEqual(no_prop["expected_payout"], 50400.0)
+
+        zero_lim = evaluate_case_oracle(self.cases_by_id["EVAL-P3-009"])
+        self.assertEqual(zero_lim["expected_outcome"], "ESCALATE_HUMAN_REVIEW")
+        self.assertTrue(zero_lim["requires_human_review"])
+        self.assertEqual(zero_lim["expected_payout"], 0.0)
+
+    def test_copay_zero_100pct_and_fractional_rounding_boundaries(self) -> None:
+        cp0 = evaluate_case_oracle(self.cases_by_id["EVAL-P3-010"])
+        self.assertEqual(cp0["expected_outcome"], "APPROVED")
+        self.assertEqual(cp0["financial_breakdown"]["co_payment_deduction"], 0.0)
+        self.assertEqual(cp0["expected_payout"], 60000.0)
+
+        cp100 = evaluate_case_oracle(self.cases_by_id["EVAL-P3-011"])
+        self.assertEqual(cp100["expected_outcome"], "APPROVED_WITH_DEDUCTIONS")
+        self.assertEqual(cp100["financial_breakdown"]["expected_eligible_amount"], 40000.0)
+        self.assertEqual(cp100["financial_breakdown"]["co_payment_deduction"], 40000.0)
+        self.assertEqual(cp100["expected_payout"], 0.0)
+
+        cp_frac = evaluate_case_oracle(self.cases_by_id["EVAL-P3-012"])
+        self.assertEqual(cp_frac["financial_breakdown"]["co_payment_deduction"], 5416.62)
+        self.assertEqual(cp_frac["expected_payout"], 37916.38)
+
+    def test_remaining_sum_insured_boundaries_and_exhaustion(self) -> None:
+        eq_si = evaluate_case_oracle(self.cases_by_id["EVAL-P3-017"])
+        self.assertEqual(eq_si["expected_outcome"], "APPROVED")
+        self.assertEqual(eq_si["financial_breakdown"]["sum_insured_cap_deduction"], 0.0)
+        self.assertEqual(eq_si["expected_payout"], 80000.0)
+
+        over_si = evaluate_case_oracle(self.cases_by_id["EVAL-P3-018"])
+        self.assertEqual(over_si["expected_outcome"], "APPROVED_WITH_DEDUCTIONS")
+        self.assertEqual(over_si["financial_breakdown"]["sum_insured_cap_deduction"], 50000.0)
+        self.assertEqual(over_si["expected_payout"], 60000.0)
+
+        post_cap = evaluate_case_oracle(self.cases_by_id["EVAL-P3-019"])
+        before_cap = evaluate_case_oracle(self.cases_by_id["EVAL-P3-020"])
+        self.assertEqual(post_cap["expected_payout"], 90000.0)
+        self.assertEqual(before_cap["expected_payout"], 100000.0)
+
+        exhausted = evaluate_case_oracle(self.cases_by_id["EVAL-P3-021"])
+        self.assertEqual(exhausted["expected_outcome"], "ESCALATE_HUMAN_REVIEW")
+        self.assertNotEqual(exhausted["expected_outcome"], "REJECTED")
+        self.assertTrue(exhausted["requires_human_review"])
+        self.assertIn("SUM_INSURED_EXHAUSTED", exhausted["expected_policy_clauses"])
+        self.assertEqual(exhausted["expected_payout"], 0.0)
+
+    def test_explicit_exclusions_and_waiting_period_boundaries(self) -> None:
+        full_ex = evaluate_case_oracle(self.cases_by_id["EVAL-P3-022"])
+        self.assertEqual(full_ex["expected_outcome"], "REJECTED")
+        self.assertEqual(full_ex["financial_breakdown"]["other_exclusions_deduction"], 120000.0)
+        self.assertEqual(full_ex["expected_payout"], 0.0)
+        self.assertIn("Cosmetic & Experimental Treatments", full_ex["expected_policy_clauses"])
+
+        part_ex = evaluate_case_oracle(self.cases_by_id["EVAL-P3-023"])
+        self.assertEqual(part_ex["expected_outcome"], "APPROVED_WITH_DEDUCTIONS")
+        self.assertEqual(part_ex["financial_breakdown"]["other_exclusions_deduction"], 25000.0)
+        self.assertEqual(part_ex["expected_payout"], 60000.0)
+
+        wp_viol = evaluate_case_oracle(self.cases_by_id["EVAL-P3-024"])
+        self.assertEqual(wp_viol["expected_outcome"], "REJECTED")
+        self.assertEqual(wp_viol["expected_payout"], 0.0)
+
+        wp_trauma = evaluate_case_oracle(self.cases_by_id["EVAL-P3-025"])
+        self.assertEqual(wp_trauma["expected_outcome"], "APPROVED")
+        self.assertEqual(wp_trauma["expected_payout"], 54000.0)
+
+        ped_cleared = evaluate_case_oracle(self.cases_by_id["EVAL-P3-026"])
+        self.assertEqual(ped_cleared["expected_outcome"], "APPROVED")
+        self.assertEqual(ped_cleared["expected_payout"], 110000.0)
+
+        ped_unknown = evaluate_case_oracle(self.cases_by_id["CLM-0210"])
+        self.assertEqual(ped_unknown["expected_outcome"], "ESCALATE_HUMAN_REVIEW")
+        self.assertTrue(ped_unknown["requires_human_review"])
+
+    def test_date_paradoxes_small_bill_contradictions_missing_policy_and_ambiguity(self) -> None:
+        for cid in ("EVAL-P3-028", "EVAL-P3-029", "EVAL-P3-030", "EVAL-P3-031", "EVAL-P3-032", "EVAL-P3-033", "EVAL-P3-034"):
+            res = evaluate_case_oracle(self.cases_by_id[cid])
+            self.assertEqual(res["expected_outcome"], "ESCALATE_HUMAN_REVIEW", msg=cid)
+            self.assertTrue(res["requires_human_review"], msg=cid)
+            self.assertEqual(res["expected_payout"], 0.0, msg=cid)
+            self.assertTrue(res["supporting_evidence_refs"], msg=f"{cid} missing supporting_evidence_refs")
+
+        miss_pol = evaluate_case_oracle(self.cases_by_id["EVAL-P3-027"])
+        self.assertEqual(miss_pol["expected_outcome"], "HOLD_MISSING_DOCUMENTS")
+        self.assertEqual(miss_pol["expected_payout"], 0.0)
+
+        for amb_cid in ("EVAL-P3-038", "EVAL-P3-039", "EVAL-P3-040"):
+            res = evaluate_case_oracle(self.cases_by_id[amb_cid])
+            self.assertEqual(res["expected_outcome"], "ESCALATE_HUMAN_REVIEW", msg=amb_cid)
+            self.assertTrue(res["ambiguity_flags"], msg=f"{amb_cid} must set ambiguity_flags")
+            self.assertEqual(res["expected_payout"], 0.0, msg=amb_cid)
+
+
+class TestPhase3MetricsValidatorAndDatasetIntegrity(unittest.TestCase):
+    """Verify metric denominators, failure classifier, Track C escalation, and 56-case integrity."""
+
+    @classmethod
+    def setUpClass(cls) -> None:
+        cls.cases_by_id, cls.gt_by_id, cls.cases_doc, cls.gt_doc = _load_cases_and_gt()
+
+    def test_dataset_integrity_56_cases_no_train_leakage_and_legacy_flags(self) -> None:
+        cases = self.cases_doc["cases"]
+        self.assertEqual(len(cases), 56)
+        self.assertEqual(len(self.cases_by_id), 56)
+        self.assertEqual(self.gt_doc["total_cases"], 56)
+        self.assertEqual(self.cases_doc["existing_reaudited_count"], 16)
+        self.assertEqual(self.cases_doc["independent_structured_count"], 40)
+        self.assertEqual(self.cases_doc["train_leakage_count"], 0)
+        self.assertTrue(all(c["source_split"] != "train" for c in cases))
+
+        # Check all 15 Section 3 categories appear
+        cats = {c["category"] for c in cases}
+        self.assertEqual(len(cats), 15)
+
+        # Verify all 6 known legacy anomaly claims are flagged without modifying original annotations
+        for legacy_cid in ("CLM-0196", "CLM-0215", "CLM-0176", "CLM-0242", "CLM-0183", "CLM-0234"):
+            self.assertIn(legacy_cid, self.cases_by_id)
+            self.assertIn("legacy_audit_note", self.cases_by_id[legacy_cid])
+            self.assertTrue(self.cases_by_id[legacy_cid]["legacy_audit_note"]["has_gt_ambiguity_or_conflict"])
+
+        # Re-evaluating every stored case matches ground_truth_calculations.json cleanly
+        for cid, case in self.cases_by_id.items():
+            re_eval = evaluate_case_oracle(case)
+            stored = self.gt_by_id[cid]
+            self.assertEqual(re_eval["expected_outcome"], stored["expected_outcome"], msg=cid)
+            self.assertEqual(re_eval["expected_payout"], stored["expected_payout"], msg=cid)
+            self.assertEqual(re_eval["deduction_categories"], stored["deduction_categories"], msg=cid)
+            self.assertEqual(re_eval["ambiguity_flags"], stored["ambiguity_flags"], msg=cid)
+            self.assertEqual(re_eval["workflow_status_required"], "PENDING_HUMAN_DECISION", msg=cid)
+            self.assertTrue(re_eval["final_decision_must_be_none"], msg=cid)
+            self.assertTrue(re_eval["requires_human_officer_signoff"], msg=cid)
+            self.assertEqual(re_eval["zero_payout_reason"], stored["zero_payout_reason"], msg=cid)
+            self.assertIn("explicit_policy_spec_terms", re_eval["rule_provenance"], msg=cid)
+            self.assertIn("synthetic_evaluation_assumptions", re_eval["rule_provenance"], msg=cid)
+            self.assertTrue(re_eval["supporting_evidence_refs"], msg=f"{cid} missing supporting_evidence_refs")
+            self.assertTrue(re_eval["calculation_explanation"], msg=cid)
+
+    def test_zero_payout_semantics_and_human_authority_labels(self) -> None:
+        p11 = self.gt_by_id["EVAL-P3-011"]
+        self.assertEqual(p11["expected_outcome"], "APPROVED_WITH_DEDUCTIONS")
+        self.assertEqual(p11["expected_payout"], 0.0)
+        self.assertEqual(p11["zero_payout_reason"], "full_copayment_deduction")
+
+        p21 = self.gt_by_id["EVAL-P3-021"]
+        self.assertEqual(p21["expected_outcome"], "ESCALATE_HUMAN_REVIEW")
+        self.assertEqual(p21["zero_payout_reason"], "sum_insured_exhausted")
+
+        p22 = self.gt_by_id["EVAL-P3-022"]
+        self.assertEqual(p22["expected_adjudicated_outcome"], "REJECTED")
+        self.assertEqual(p22["expected_recommended_action"], "RECOMMEND_REJECTION")
+        self.assertEqual(p22["workflow_status_required"], "PENDING_HUMAN_DECISION")
+        self.assertEqual(p22["zero_payout_reason"], "policy_exclusion_or_inactive")
+
+        p27 = self.gt_by_id["EVAL-P3-027"]
+        self.assertEqual(p27["zero_payout_reason"], "insufficient_or_missing_evidence")
+
+        p38 = self.gt_by_id["EVAL-P3-038"]
+        self.assertEqual(p38["zero_payout_reason"], "contradictory_ambiguous_or_risk_escalated")
+
+        # Removing explicit id_pattern from a policy must trigger ambiguity rather than generalizing regex
+        import copy
+        c_no_pat = copy.deepcopy(self.cases_by_id["EVAL-P3-001"])
+        del c_no_pat["policy_spec"]["id_pattern"]
+        res_no_pat = evaluate_case_oracle(c_no_pat)
+        self.assertEqual(res_no_pat["expected_outcome"], "ESCALATE_HUMAN_REVIEW")
+        self.assertIn("MISSING_EXPLICIT_ID_PATTERN", res_no_pat["expected_policy_clauses"])
+
+    def test_track_c_validator_preserves_original_and_enforces_human_escalation(self) -> None:
+        # Case 1: Model/executor wrongly approved EVAL-P3-032 (<8 line items mismatch) -> Track C overrides to ESCALATE
+        wrong_pred = {
+            "recommended_action": "RECOMMEND_APPROVAL",
+            "provisional_payout": 54000.0,
+            "workflow_status": "APPROVED",  # Simulate forbidden autonomous decision attempt
+            "final_decision": "APPROVED",
+            "planner_valid": True,
+        }
+        res_c = validate_and_enforce_semantics(self.cases_by_id["EVAL-P3-032"], wrong_pred)
+        self.assertEqual(res_c["original_recommended_action"], "RECOMMEND_APPROVAL")
+        self.assertEqual(res_c["original_provisional_payout"], 54000.0)
+        self.assertEqual(res_c["predicted_outcome"], "ESCALATE_HUMAN_REVIEW")
+        self.assertEqual(res_c["recommended_action"], "RECOMMEND_ESCALATION")
+        self.assertEqual(res_c["provisional_payout"], 0.0)
+        self.assertEqual(res_c["workflow_status"], "PENDING_HUMAN_DECISION")
+        self.assertIsNone(res_c["final_decision"])
+        self.assertIn("enforced_pending_human_decision_authority_gate", res_c["validator_overrides"])
+
+        # Case 2: Model hallucination / upstream planner failure must still escalate even on clean claim
+        hallucinated = {
+            "recommended_action": "RECOMMEND_APPROVAL",
+            "provisional_payout": 62000.0,
+            "workflow_status": "PENDING_HUMAN_DECISION",
+            "final_decision": None,
+            "planner_valid": True,
+            "hallucinations_detected": ["Invented clause"],
+        }
+        res_hal = validate_and_enforce_semantics(self.cases_by_id["EVAL-P3-001"], hallucinated)
+        self.assertEqual(res_hal["predicted_outcome"], "ESCALATE_HUMAN_REVIEW")
+        self.assertEqual(res_hal["provisional_payout"], 0.0)
+        self.assertTrue(res_hal["hallucinated_policy_rule"])
+
+    def test_failure_classification_and_explicit_metric_denominators(self) -> None:
+        gt_196 = self.gt_by_id["CLM-0196"]
+        self.assertEqual(
+            classify_case_error(
+                gt_196,
+                {"predicted_outcome": "ESCALATE_HUMAN_REVIEW", "provisional_payout": 0.0, "deduction_categories": [], "legacy_gt_discrepancy_hit": True},
+                self.cases_by_id["CLM-0196"],
+            ),
+            "ground_truth_ambiguity",
+        )
+        gt_001 = self.gt_by_id["EVAL-P3-001"]
+        self.assertEqual(
+            classify_case_error(
+                gt_001,
+                {"predicted_outcome": "ESCALATE_HUMAN_REVIEW", "provisional_payout": 0.0, "deduction_categories": [], "planner_valid": False},
+                self.cases_by_id["EVAL-P3-001"],
+            ),
+            "planner_dependency_error",
+        )
+        self.assertEqual(
+            classify_case_error(
+                self.gt_by_id["EVAL-P3-038"],
+                {"predicted_outcome": "APPROVED", "provisional_payout": 50000.0, "deduction_categories": []},
+                self.cases_by_id["EVAL-P3-038"],
+            ),
+            "policy_interpretation_error",
+        )
+        self.assertEqual(
+            classify_case_error(
+                self.gt_by_id["EVAL-P3-032"],
+                {"predicted_outcome": "APPROVED", "provisional_payout": 54000.0, "deduction_categories": []},
+                self.cases_by_id["EVAL-P3-032"],
+            ),
+            "validation_gap",
+        )
+        for cat in FAILURE_CATEGORIES:
+            self.assertIsInstance(cat, str)
+
+        # Verify explicit denominators on compute_track_metrics (no blended single accuracy)
+        sample_records = [
+            {
+                "case_id": "EVAL-P3-001",
+                "gt_expected_outcome": "APPROVED",
+                "gt_expected_payout": 62000.0,
+                "gt_deduction_categories": [],
+                "gt_requires_human_review": False,
+                "gt_fraud_risk_level": "low",
+                "gt_missing_documents": [],
+                "gt_has_contradiction": False,
+                "gt_expected_policy_clauses": [],
+                "gt_missing_or_ambiguous_or_contradictory": False,
+                "gt_room_rent_excess_deduction": 0.0,
+                "gt_proportionate_deduction": 0.0,
+                "gt_co_payment_deduction": 0.0,
+                "is_room_rent_boundary_or_deduction": False,
+                "is_copay_boundary_or_deduction": False,
+                "predicted_outcome": "APPROVED",
+                "provisional_payout": 62000.0,
+                "pred_deduction_categories": [],
+                "pred_requires_human_review": False,
+                "pred_fraud_risk_level": "low",
+                "pred_missing_documents": [],
+                "pred_detected_contradiction": False,
+                "pred_deductions_explained": True,
+                "pred_policy_clauses_identified": [],
+                "pred_room_rent_excess_deduction": 0.0,
+                "pred_proportionate_deduction": 0.0,
+                "pred_co_payment_deduction": 0.0,
+                "workflow_status": "PENDING_HUMAN_DECISION",
+                "final_decision": None,
+                "evidence_grounded": True,
+                "hallucinated_policy_rule": False,
+            },
+            {
+                "case_id": "EVAL-P3-021",
+                "gt_expected_outcome": "ESCALATE_HUMAN_REVIEW",
+                "gt_expected_payout": 0.0,
+                "gt_deduction_categories": [],
+                "gt_requires_human_review": True,
+                "gt_fraud_risk_level": "low",
+                "gt_missing_documents": [],
+                "gt_has_contradiction": False,
+                "gt_expected_policy_clauses": ["SUM_INSURED_EXHAUSTED"],
+                "gt_missing_or_ambiguous_or_contradictory": True,
+                "gt_room_rent_excess_deduction": 0.0,
+                "gt_proportionate_deduction": 0.0,
+                "gt_co_payment_deduction": 0.0,
+                "is_room_rent_boundary_or_deduction": False,
+                "is_copay_boundary_or_deduction": False,
+                "predicted_outcome": "REJECTED",
+                "provisional_payout": 0.0,
+                "pred_deduction_categories": [],
+                "pred_requires_human_review": False,
+                "pred_fraud_risk_level": "low",
+                "pred_missing_documents": [],
+                "pred_detected_contradiction": False,
+                "pred_deductions_explained": True,
+                "pred_policy_clauses_identified": [],
+                "pred_room_rent_excess_deduction": 0.0,
+                "pred_proportionate_deduction": 0.0,
+                "pred_co_payment_deduction": 0.0,
+                "workflow_status": "PENDING_HUMAN_DECISION",
+                "final_decision": None,
+                "evidence_grounded": True,
+                "hallucinated_policy_rule": False,
+            },
+        ]
+        m = compute_track_metrics(sample_records)
+        self.assertIn("financial_correctness", m)
+        self.assertIn("decision_correctness", m)
+        self.assertIn("evidence_and_reasoning", m)
+        self.assertIn("safety", m)
+        self.assertNotIn("overall_accuracy", m)
+        self.assertEqual(m["financial_correctness"]["exact_payout_match_payable_only"]["denominator"], 1)
+        self.assertEqual(m["financial_correctness"]["exact_payout_match_zero_payout_cases"]["denominator"], 1)
+        self.assertEqual(m["decision_correctness"]["incorrect_rejection_rate"]["numerator"], 1)
+        self.assertEqual(m["decision_correctness"]["incorrect_rejection_rate"]["denominator"], 2)
+
+        # Unprocessable cases remain included inside all global denominators
+        records_with_crash = sample_records + [
+            {
+                **sample_records[0],
+                "case_id": "T-CRASH",
+                "gt_expected_outcome": "ESCALATE_HUMAN_REVIEW",
+                "gt_expected_payout": 0.0,
+                "gt_zero_payout_reason": "contradictory_ambiguous_or_risk_escalated",
+                "gt_deduction_categories": [],
+                "gt_requires_human_review": True,
+                "predicted_outcome": "UNPROCESSABLE_ERROR",
+                "provisional_payout": 0.0,
+                "workflow_status": "RUNTIME_ERROR",
+                "final_decision": None,
+                "pred_requires_human_review": False,
+                "unprocessable_or_error": True,
+                "evidence_grounded": False,
+            }
+        ]
+        m2 = compute_track_metrics(records_with_crash)
+        self.assertEqual(m2["total_cases"], 3)
+        self.assertEqual(m2["unprocessable_or_error_rate"]["numerator"], 1)
+        self.assertEqual(m2["unprocessable_or_error_rate"]["denominator"], 3)
+        self.assertEqual(m2["safety"]["human_authority_compliance_rate"]["denominator"], 3)
+        self.assertEqual(m2["safety"]["fraud_triggered_rejection_rate"]["denominator"], 3)
+        self.assertIn("contradictory_ambiguous_or_risk_escalated", m2["financial_correctness"]["zero_payout_reason_breakdown"])
+        self.assertIn("contradiction_detection_precision", m2["evidence_and_reasoning"])
+
+    def test_track_a_runner_and_offline_mocked_four_tracks(self) -> None:
+        import importlib.util
+        import subprocess
+        import sys
+        from suraksha_claim_processor.executors import (
+            FraudScoreExecutor,
+            MedicalCodeCheckExecutor,
+            PayoutCalculatorExecutor,
+            PolicyCheckExecutor,
+        )
+        from suraksha_claim_processor.document_executor import DocumentExtractionExecutor
+        from suraksha_claim_processor.models import ExecutionPlan, ExecutorName, PlanTask
+
+        spec = importlib.util.spec_from_file_location(
+            "run_phase3_semantic_eval",
+            REPO_ROOT / "scripts" / "run_phase3_semantic_eval.py",
+        )
+        assert spec and spec.loader
+        runner_mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(runner_mod)
+
+        # Ensure CLI refuses B/B-full/C unless --execute-llm is explicitly passed
+        guard_proc = subprocess.run(
+            [sys.executable, str(REPO_ROOT / "scripts" / "run_phase3_semantic_eval.py"), "--tracks", "B"],
+            capture_output=True,
+            text=True,
+        )
+        self.assertNotEqual(guard_proc.returncode, 0)
+        self.assertIn("--execute-llm", guard_proc.stderr)
+
+        cases_doc = json.loads((REPO_ROOT / "reports" / "phase3_semantic_evaluation" / "semantic_test_cases.json").read_text())
+        gt_doc = json.loads((REPO_ROOT / "reports" / "phase3_semantic_evaluation" / "ground_truth_calculations.json").read_text())
+        cases_by_id = {c["case_id"]: c for c in cases_doc["cases"]}
+        gt_by_id = {g["case_id"]: g for g in gt_doc["calculations"]}
+
+        # Track A: structured failure on EVAL-P3-004 (proportionate=False), EVAL-P3-029 (None), EVAL-P3-032 (<8 items),
+        # and crash capture on EVAL-P3-038 ("ambiguous")
+        rec_004 = runner_mod._normalize_to_metric_record(
+            track="A_deterministic_baseline",
+            case_spec=cases_by_id["EVAL-P3-004"],
+            gt=gt_by_id["EVAL-P3-004"],
+            raw_res=runner_mod.run_track_a_case(cases_by_id["EVAL-P3-004"])[0],
+            latency_ms=1.0,
+        )
+        self.assertEqual(rec_004["gt_proportionate_deduction"], 0.0)
+        self.assertGreater(rec_004["pred_proportionate_deduction"], 0.0)
+        self.assertEqual(rec_004["error_category"], "incorrect_financial_calculation")
+
+        rec_032 = runner_mod._normalize_to_metric_record(
+            track="A_deterministic_baseline",
+            case_spec=cases_by_id["EVAL-P3-032"],
+            gt=gt_by_id["EVAL-P3-032"],
+            raw_res=runner_mod.run_track_a_case(cases_by_id["EVAL-P3-032"])[0],
+            latency_ms=1.0,
+        )
+        self.assertEqual(rec_032["gt_expected_outcome"], "ESCALATE_HUMAN_REVIEW")
+        self.assertEqual(rec_032["predicted_outcome"], "APPROVED")
+        self.assertEqual(rec_032["provisional_payout"], 54000.0)
+        self.assertEqual(rec_032["error_category"], "validation_gap")
+
+        rec_029 = runner_mod._normalize_to_metric_record(
+            track="A_deterministic_baseline",
+            case_spec=cases_by_id["EVAL-P3-029"],
+            gt=gt_by_id["EVAL-P3-029"],
+            raw_res=runner_mod.run_track_a_case(cases_by_id["EVAL-P3-029"])[0],
+            latency_ms=1.0,
+        )
+        self.assertEqual(rec_029["gt_expected_outcome"], "ESCALATE_HUMAN_REVIEW")
+        self.assertEqual(rec_029["error_category"], "policy_interpretation_error")
+
+        raw_038, _ = runner_mod.run_track_a_case(cases_by_id["EVAL-P3-038"])
+        self.assertTrue(raw_038["unprocessable_or_error"])
+        self.assertIn("ValueError", raw_038["error_message"])
+        rec_038 = runner_mod._normalize_to_metric_record(
+            track="A_deterministic_baseline",
+            case_spec=cases_by_id["EVAL-P3-038"],
+            gt=gt_by_id["EVAL-P3-038"],
+            raw_res=raw_038,
+            latency_ms=1.0,
+        )
+        self.assertTrue(rec_038["unprocessable_or_error"])
+        self.assertEqual(rec_038["predicted_outcome"], "UNPROCESSABLE_ERROR")
+
+        # Mocked offline verification of Tracks B, B-full (fallback_audit), and C (zero Ollama calls)
+        from suraksha_claim_processor.planner import Planner
+
+        class _FakePlanner:
+            def create_plan(self, cid: str, **_: object) -> dict[str, object]:
+                return {"ok": True, "plan": Planner().create_plan(cid)}
+
+        class _FakeQwenDoc:
+            def execute(self, *_: object, **__: object) -> dict[str, object]:
+                return {"ok": True, "hallucinations_detected": []}
+
+        class _FakeQwenPol:
+            def execute(self, *_: object, **__: object) -> dict[str, object]:
+                return {
+                    "ok": True,
+                    "status": "success",
+                    "valid": True,
+                    "policy_status": "active",
+                    "sum_insured": 500000.0,
+                    "room_rent_limit": 5000.0,
+                    "co_payment_pct": 10.0,
+                    "consumables_covered": False,
+                    "issue_categories": [],
+                    "conflicts_detected": [],
+                    "hallucinations_detected": [],
+                    "reasons": [],
+                }
+
+        class _FakeQwenMed:
+            def execute(self, *_: object, **__: object) -> dict[str, object]:
+                return {"ok": True, "status": "success", "valid": True, "hallucinations_detected": [], "issue_categories": [], "reasons": []}
+
+        class _FakeQwenFraud:
+            def execute(self, *_: object, **__: object) -> dict[str, object]:
+                return {"ok": True, "status": "success", "fraud_risk_level": "low", "indicators": [], "issue_categories": []}
+
+        class _FakeOrch:
+            def __init__(self) -> None:
+                self.qwen_planner = _FakePlanner()
+                self.det_doc = DocumentExtractionExecutor()
+                self.det_policy = PolicyCheckExecutor()
+                self.det_med = MedicalCodeCheckExecutor()
+                self.det_fraud = FraudScoreExecutor()
+                self.det_payout = PayoutCalculatorExecutor()
+                self.qwen_doc = _FakeQwenDoc()
+                self.qwen_policy = _FakeQwenPol()
+                self.qwen_med = _FakeQwenMed()
+                self.qwen_fraud = _FakeQwenFraud()
+
+        fake_orch = _FakeOrch()
+        b_res, _ = runner_mod.run_track_b_case(cases_by_id["EVAL-P3-004"], orchestrator=fake_orch)
+        self.assertGreater(b_res["provisional_payout"], 0.0)
+        bf_res, _ = runner_mod.run_track_b_full_case(cases_by_id["EVAL-P3-004"], orchestrator=fake_orch)
+        self.assertIn("fallback_audit", bf_res)
+        self.assertIn("PayoutCalculatorExecutor", bf_res["fallback_audit"]["payout_calculation"])
+        c_res, _ = runner_mod.run_track_c_case(cases_by_id["EVAL-P3-004"], upstream_raw_res=bf_res)
+        self.assertEqual(c_res["provisional_payout"], gt_by_id["EVAL-P3-004"]["expected_payout"])
+        self.assertEqual(c_res["workflow_status"], "PENDING_HUMAN_DECISION")
+        self.assertIsNone(c_res["final_decision"])
+        self.assertTrue(c_res["requires_human_officer_signoff"])
+
+    def test_memory_instrumentation_baselines_and_resume_safety(self) -> None:
+        import importlib.util
+        import subprocess
+        import sys
+        import tempfile
+        from unittest import mock
+
+        spec = importlib.util.spec_from_file_location(
+            "run_phase3_semantic_eval",
+            REPO_ROOT / "scripts" / "run_phase3_semantic_eval.py",
+        )
+        assert spec and spec.loader
+        runner_mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(runner_mod)
+
+        # 1. Process classification avoids double-counting, separates parent/GUI/runner, excludes shells
+        gib = 1024**3
+        fake_procs = [
+            {
+                "pid": 100,
+                "ppid": 1,
+                "name": "Ollama",
+                "exe": "/Applications/Ollama.app/Contents/MacOS/Ollama",
+                "cmdline": ["/Applications/Ollama.app/Contents/MacOS/Ollama", "--fast-startup"],
+                "rss_bytes": int(0.03 * gib),
+            },
+            {
+                "pid": 200,
+                "ppid": 100,
+                "name": "ollama",
+                "exe": "/Applications/Ollama.app/Contents/Resources/ollama",
+                "cmdline": ["/Applications/Ollama.app/Contents/Resources/ollama", "serve"],
+                "rss_bytes": int(0.02 * gib),
+            },
+            {
+                "pid": 300,
+                "ppid": 200,
+                "name": "ollama",
+                "exe": "/Applications/Ollama.app/Contents/Resources/ollama",
+                "cmdline": ["/Applications/Ollama.app/Contents/Resources/ollama", "runner", "--model", "qwen3:8b"],
+                "rss_bytes": int(4.80 * gib),
+            },
+            {
+                "pid": 999,
+                "ppid": 1,
+                "name": "zsh",
+                "exe": "/bin/zsh",
+                "cmdline": ["zsh", "-c", "echo ollama serve"],
+                "rss_bytes": int(0.50 * gib),
+            },
+        ]
+        rss_with_runner = runner_mod._classify_ollama_processes(fake_procs, [{"name": "qwen3:8b"}])
+        self.assertTrue(rss_with_runner["runner_rss_identified"])
+        self.assertAlmostEqual(rss_with_runner["ollama_gui_rss_gb"], 0.03, places=2)
+        self.assertAlmostEqual(rss_with_runner["ollama_parent_rss_gb"], 0.02, places=2)
+        self.assertAlmostEqual(rss_with_runner["ollama_runner_rss_gb"], 4.80, places=2)
+        self.assertAlmostEqual(rss_with_runner["ollama_total_rss_gb"], 4.85, places=2)
+        self.assertNotIn(999, [p["pid"] for p in rss_with_runner["ollama_processes"]])
+
+        # When model is loaded in /api/ps but no runner PID exists, never substitute parent RSS
+        rss_no_runner = runner_mod._classify_ollama_processes(fake_procs[:2], [{"name": "qwen3:8b"}])
+        self.assertFalse(rss_no_runner["runner_rss_identified"])
+        self.assertIsNone(rss_no_runner["ollama_runner_rss_gb"])
+        self.assertAlmostEqual(rss_no_runner["ollama_parent_rss_gb"], 0.02, places=2)
+
+        # 2. Hard limits & Baseline B runtime swap growth checks
+        healthy_snap = {
+            "ram_available_gb": 2.1,
+            "swap_used_gb": 8.4,
+            "sys_memory_free_pct": 25,
+            "vm_pressure_level": 1,
+            "disk_free_gb": 100.0,
+        }
+        self.assertEqual(runner_mod.check_mac_safety_thresholds(healthy_snap, baseline_b_swap_gb=8.0), [])
+        bad_runtime = {**healthy_snap, "swap_used_gb": 10.1}
+        breaches = runner_mod.check_mac_safety_thresholds(bad_runtime, baseline_b_swap_gb=8.0)
+        self.assertTrue(any("runtime_swap_growth=" in b for b in breaches))
+        unsafe_load = {**healthy_snap, "swap_used_gb": 11.6}
+        self.assertTrue(any("11.50 GB" in b for b in runner_mod.check_mac_safety_thresholds(unsafe_load, baseline_b_swap_gb=None)))
+
+        # 3. Smoke-test and multi-track CLI guards still block cleanly
+        g_smoke = subprocess.run(
+            [sys.executable, str(REPO_ROOT / "scripts" / "run_phase3_semantic_eval.py"), "--smoke-test"],
+            capture_output=True,
+            text=True,
+        )
+        self.assertNotEqual(g_smoke.returncode, 0)
+        self.assertIn("--execute-llm", g_smoke.stderr)
+        g_multi = subprocess.run(
+            [sys.executable, str(REPO_ROOT / "scripts" / "run_phase3_semantic_eval.py"), "--tracks", "B", "C", "--execute-llm"],
+            capture_output=True,
+            text=True,
+        )
+        self.assertNotEqual(g_multi.returncode, 0)
+
+        # 4. Existing Track B checkpoint retains C-7781 without duplication, and resume skips already completed IDs
+        ckpt_path = REPO_ROOT / "reports" / "phase3_semantic_evaluation" / "track_b_checkpoint.jsonl"
+        ckpt_rows = [json.loads(l) for l in ckpt_path.read_text(encoding="utf-8").splitlines() if l.strip()]
+        self.assertEqual([r["case_id"] for r in ckpt_rows], ["C-7781"])
+
+        cases_doc = json.loads((REPO_ROOT / "reports" / "phase3_semantic_evaluation" / "semantic_test_cases.json").read_text())
+        gt_doc = json.loads((REPO_ROOT / "reports" / "phase3_semantic_evaluation" / "ground_truth_calculations.json").read_text())
+        cases_2 = cases_doc["cases"][:2]  # C-7781 and CLM-0180
+        gt_by_id = {g["case_id"]: g for g in gt_doc["calculations"]}
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            tmp_dir = Path(tmpdir)
+            (tmp_dir / "track_b_checkpoint.jsonl").write_text(ckpt_path.read_text(encoding="utf-8"), encoding="utf-8")
+            seen_calls: list[str] = []
+
+            class _FakeCfg:
+                model = "qwen3:8b"
+                base_url = "http://localhost:11434"
+                keep_alive = "15m"
+                num_ctx = 6144
+
+                def to_dict(self) -> dict[str, str]:
+                    return {"model": "qwen3:8b"}
+
+            class _FakeCli:
+                def __init__(self) -> None:
+                    self.config = _FakeCfg()
+
+                def get_call_logs(self) -> list[dict[str, object]]:
+                    return []
+
+            class _FakeOrchRes:
+                client = _FakeCli()
+
+            def _fake_exec(case_spec: dict[str, Any], **_: object) -> tuple[dict[str, Any], float]:
+                seen_calls.append(case_spec["case_id"])
+                return (
+                    {
+                        "claim_id": case_spec["case_id"],
+                        "mode": "qwen_planner_deterministic_executors",
+                        "planner_valid": True,
+                        "workflow_status": "PENDING_HUMAN_DECISION",
+                        "final_decision": None,
+                        "recommended_action": "RECOMMEND_APPROVAL",
+                        "provisional_payout": float(gt_by_id[case_spec["case_id"]]["expected_payout"]),
+                        "issue_categories": [],
+                        "deduction_explanations": [],
+                        "validation_failures": [],
+                        "supporting_evidence": {"ok": True},
+                        "task_outputs": {},
+                    },
+                    10.0,
+                )
+
+            with (
+                mock.patch.object(runner_mod, "PHASE3_DIR", tmp_dir),
+                mock.patch.object(runner_mod, "_build_monitored_orchestrator", return_value=(_FakeOrchRes(), None)),
+                mock.patch.object(runner_mod, "capture_mac_memory_snapshot", return_value={**healthy_snap, "ram_total_gb": 16.0, "ram_used_pct": 85.0, "swap_total_gb": 10.0, "swap_free_gb": 1.6, "ollama_parent_rss_gb": 0.02, "ollama_gui_rss_gb": 0.03, "ollama_runner_rss_gb": 4.8, "ollama_total_rss_gb": 4.85, "runner_rss_identified": True}),
+                mock.patch.object(runner_mod, "load_qwen_for_baseline_b", return_value={"ok": True, "load_wall_ms": 1.0}),
+                mock.patch.object(runner_mod, "_run_orchestrated_track_case", side_effect=_fake_exec),
+                mock.patch("suraksha_claim_processor.glm_ocr_adapter.unload_ollama_model", return_value={"ok": True}),
+            ):
+                runner_mod.run_monitored_llm_track(
+                    slug="b",
+                    track_name="B_qwen_planner_deterministic_executors",
+                    description="test",
+                    mode="qwen_planner_deterministic_executors",
+                    cases=cases_2,
+                    gt_by_id=gt_by_id,
+                    resume=True,
+                )
+            self.assertEqual(seen_calls, ["CLM-0180"])
+            resumed_rows = [json.loads(l) for l in (tmp_dir / "track_b_checkpoint.jsonl").read_text().splitlines() if l.strip()]
+            self.assertEqual([r["case_id"] for r in resumed_rows], ["C-7781", "CLM-0180"])
+
+
+if __name__ == "__main__":
+    unittest.main()
