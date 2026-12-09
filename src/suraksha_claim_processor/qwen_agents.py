@@ -21,7 +21,7 @@ from suraksha_claim_processor.executors import (
 )
 from suraksha_claim_processor.financials import VALID_ICD10_CODES, VALID_PROCEDURE_CODES
 from suraksha_claim_processor.human_review import IssueCategory
-from suraksha_claim_processor.llm_client import OllamaClient
+from suraksha_claim_processor.llm.protocol import StructuredJsonClient
 from suraksha_claim_processor.models import ExecutionPlan, ExecutorName, PlanTask
 
 MAX_CHARS_PER_DOCUMENT = 3200
@@ -59,7 +59,7 @@ def _fence_documents(raw_docs: list[dict[str, Any]]) -> tuple[str, bool]:
 class QwenPlannerAgent:
     """Qwen3:8B Planner generating and validating DAG ExecutionPlans + bounded replanning."""
 
-    def __init__(self, client: OllamaClient) -> None:
+    def __init__(self, client: StructuredJsonClient) -> None:
         self.client = client
 
     def create_plan(
@@ -209,7 +209,7 @@ class QwenPlannerAgent:
 class QwenDocumentExtractionAgent:
     """Interprets extracted PDF/OCR text using Qwen3:8B while preserving OCR provenance."""
 
-    def __init__(self, client: OllamaClient) -> None:
+    def __init__(self, client: StructuredJsonClient) -> None:
         self.client = client
 
     def execute(
@@ -301,7 +301,7 @@ class QwenDocumentExtractionAgent:
 class QwenPolicyCheckAgent:
     """Interprets policy clauses with Qwen3:8B and grounds against deterministic PolicyCheckExecutor."""
 
-    def __init__(self, client: OllamaClient) -> None:
+    def __init__(self, client: StructuredJsonClient) -> None:
         self.client = client
         self.det_policy = PolicyCheckExecutor()
 
@@ -407,7 +407,7 @@ class QwenPolicyCheckAgent:
 class QwenMedicalCodeCheckAgent:
     """Interprets clinical diagnosis/procedure codes with Qwen3:8B against reference catalog."""
 
-    def __init__(self, client: OllamaClient) -> None:
+    def __init__(self, client: StructuredJsonClient) -> None:
         self.client = client
         self.det_med = MedicalCodeCheckExecutor()
 
@@ -487,7 +487,7 @@ class QwenMedicalCodeCheckAgent:
 class QwenFraudAssessmentAgent:
     """Interprets fraud indicators with Qwen3:8B alongside deterministic FraudScoreExecutor."""
 
-    def __init__(self, client: OllamaClient) -> None:
+    def __init__(self, client: StructuredJsonClient) -> None:
         self.client = client
         self.det_fraud = FraudScoreExecutor()
 

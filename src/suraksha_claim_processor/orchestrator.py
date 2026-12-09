@@ -38,6 +38,7 @@ from suraksha_claim_processor.human_review import (
     RecommendedAction,
 )
 from suraksha_claim_processor.ingestion import ingest_claim_package
+from suraksha_claim_processor.llm.protocol import StructuredJsonClient
 from suraksha_claim_processor.llm_client import OllamaClient, OllamaConfig
 from suraksha_claim_processor.models import ExecutorName
 from suraksha_claim_processor.planner import Planner
@@ -65,7 +66,8 @@ class AgentOrchestrator:
         *,
         mode: str = "qwen_full_agent_pipeline",
         ollama_config: OllamaConfig | None = None,
-        ollama_client: OllamaClient | None = None,
+        ollama_client: StructuredJsonClient | None = None,
+        llm_client: StructuredJsonClient | None = None,
         max_replans: int = 2,
         authorized_officers: Iterable[str] | None = None,
         audit_log_path: str | Path | None = None,
@@ -82,7 +84,9 @@ class AgentOrchestrator:
         self.max_replans = max(0, int(max_replans))
         self.ocr_backend = ocr_backend
         self.unload_models_between_stages = unload_models_between_stages
-        self.client = ollama_client or OllamaClient(
+        if llm_client is not None and ollama_client is not None:
+            raise ValueError("Pass either 'llm_client' or 'ollama_client', not both.")
+        self.client: StructuredJsonClient = llm_client or ollama_client or OllamaClient(
             config=ollama_config or OllamaConfig(),
             log_path=model_log_path,
         )
@@ -162,9 +166,15 @@ class AgentOrchestrator:
 
         # Sequential memory protection on 16 GB hosts: unload Qwen before loading GLM-OCR
         unload_ms = 0.0
-        if self.ocr_backend != "tesseract" and self.unload_models_between_stages and self.client.get_call_logs():
+        client_cfg = getattr(self.client, "config", None)
+        if (
+            self.ocr_backend != "tesseract"
+            and self.unload_models_between_stages
+            and isinstance(client_cfg, OllamaConfig)
+            and self.client.get_call_logs()
+        ):
             t_ul0 = time.perf_counter()
-            unload_ollama_model(self.client.config.model, base_url=self.client.config.base_url)
+            unload_ollama_model(client_cfg.model, base_url=client_cfg.base_url)
             unload_ms += (time.perf_counter() - t_ul0) * 1000.0
 
         # Step 1-2: Local PDF/OCR ingestion (Tesseract or GLM-OCR, single pass reused below)
