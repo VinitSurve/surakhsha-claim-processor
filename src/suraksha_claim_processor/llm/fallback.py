@@ -3,21 +3,23 @@
 from __future__ import annotations
 
 import json
+import os
 import platform
+import re
 import shutil
 import subprocess
 import urllib.request
 from dataclasses import dataclass
 from enum import Enum
-from typing import Any
+from typing import Any, Callable
 
 from suraksha_claim_processor.llm.providers.errors import ProviderErrorCategory
 
-# Conservative MacBook Air M5 safeguards aligned with Phase 3 runtime telemetry checks
+# Conservative MacBook Air M5 baseline safeguards (restored 6.50 GB Ollama RSS ceiling)
 MAC_PRELOAD_MIN_RAM_GB = 5.00
 MAC_RUNTIME_MIN_RAM_GB = 1.25
 MAC_MAX_SWAP_USED_GB = 10.00
-MAC_MAX_OLLAMA_TOTAL_RSS_GB = 7.00
+MAC_MAX_OLLAMA_TOTAL_RSS_GB = 6.50
 MAC_MIN_SYS_MEMORY_FREE_PCT = 15
 MAC_CRITICAL_VM_PRESSURE_LEVEL = 4
 MAC_MIN_DISK_FREE_GB = 10.00
@@ -200,20 +202,107 @@ class MacMemoryCheckResult:
     telemetry: dict[str, Any] | None = None
 
 
-def evaluate_local_ollama_memory(adapter: Any) -> MacMemoryCheckResult:
+def _classify_ollama_rss(proc_rows: list[dict[str, Any]], *, model_loaded: bool) -> dict[str, Any]:
+    """Sum deduplicated Ollama GUI, server daemon, and runner child RSS without double-counting PIDs."""
+    by_pid = {int(r["pid"]): r for r in proc_rows if r.get("pid") is not None}
+    gui_pids: set[int] = set()
+    server_pids: set[int] = set()
+
+    for pid, r in by_pid.items():
+        name = str(r.get("name") or "")
+        exe = str(r.get("exe") or "")
+        cmd_list = [str(x) for x in (r.get("cmdline") or [])]
+        exe_base = os.path.basename(exe).lower() if exe else name.lower()
+        in_ollama_app = "/ollama.app/" in exe.lower() or exe_base in ("ollama", "llama-server", "ollama_llama_server")
+        if not in_ollama_app:
+            continue
+        if exe_base == "ollama" and ("--fast-startup" in cmd_list or "/Contents/MacOS/Ollama" in exe):
+            gui_pids.add(pid)
+        elif exe_base == "ollama" and len(cmd_list) >= 2 and cmd_list[1] == "serve":
+            server_pids.add(pid)
+
+    runner_pids: set[int] = set()
+    frontier = set(server_pids)
+    seen_tree = set(server_pids) | set(gui_pids)
+    while frontier:
+        next_frontier: set[int] = set()
+        for pid, r in by_pid.items():
+            if pid in seen_tree:
+                continue
+            if int(r.get("ppid") or -1) in frontier:
+                runner_pids.add(pid)
+                seen_tree.add(pid)
+                next_frontier.add(pid)
+        frontier = next_frontier
+
+    for pid, r in by_pid.items():
+        if pid in seen_tree:
+            continue
+        exe = str(r.get("exe") or "")
+        name = str(r.get("name") or "")
+        cmd_list = [str(x) for x in (r.get("cmdline") or [])]
+        exe_base = os.path.basename(exe).lower() if exe else name.lower()
+        is_runner_bin = exe_base in ("llama-server", "ollama_llama_server")
+        is_runner_subcmd = exe_base == "ollama" and len(cmd_list) >= 2 and cmd_list[1] in ("runner", "run")
+        if is_runner_bin or is_runner_subcmd:
+            runner_pids.add(pid)
+            seen_tree.add(pid)
+
+    def _sum_rss_gb(pids: set[int]) -> float:
+        return round(sum(int(by_pid[p].get("rss_bytes") or 0) for p in pids) / (1024**3), 4)
+
+    parent_rss_gb = _sum_rss_gb(server_pids)
+    gui_rss_gb = _sum_rss_gb(gui_pids)
+    runner_found = len(runner_pids) > 0
+    if model_loaded and not runner_found:
+        return {
+            "ollama_gui_rss_gb": gui_rss_gb,
+            "ollama_parent_rss_gb": parent_rss_gb,
+            "ollama_runner_rss_gb": None,
+            "runner_rss_identified": False,
+            "ollama_total_rss_gb": None,
+        }
+    runner_rss_gb = _sum_rss_gb(runner_pids)
+    return {
+        "ollama_gui_rss_gb": gui_rss_gb,
+        "ollama_parent_rss_gb": parent_rss_gb,
+        "ollama_runner_rss_gb": runner_rss_gb,
+        "runner_rss_identified": True,
+        "ollama_total_rss_gb": round(parent_rss_gb + gui_rss_gb + runner_rss_gb, 4),
+    }
+
+
+def _default_ps_fetcher(base_url: str) -> dict[str, Any]:
+    with urllib.request.urlopen(f"{base_url.rstrip('/')}/api/ps", timeout=2.0) as resp:
+        payload = json.loads(resp.read().decode("utf-8"))
+    if not isinstance(payload, dict):
+        raise ValueError(f"Unexpected /api/ps payload type: {type(payload).__name__}")
+    return payload
+
+
+def evaluate_local_ollama_memory(
+    adapter: Any,
+    *,
+    platform_system: str | None = None,
+    ps_fetcher: Callable[[str], dict[str, Any]] | None = None,
+    psutil_module: Any = None,
+    cmd_runner: Callable[..., str] | None = None,
+    disk_usage_fn: Callable[[str], Any] | None = None,
+) -> MacMemoryCheckResult:
     """Check macOS memory safeguards before permitting Ollama model load or inference."""
-    if platform.system() != "Darwin":
-        return MacMemoryCheckResult(ok=True, is_preload=False, breaches=(), telemetry={"platform": platform.system()})
+    sys_name = platform_system if platform_system is not None else platform.system()
+    if sys_name != "Darwin":
+        return MacMemoryCheckResult(ok=True, is_preload=False, breaches=(), telemetry={"platform": sys_name})
 
     config = getattr(adapter, "config", None)
-    base_url = getattr(config, "base_url", "http://localhost:11434")
-    target_model = getattr(config, "model", "qwen3:8b")
+    base_url = str(getattr(config, "base_url", "http://localhost:11434"))
+    target_model = str(getattr(config, "model", "qwen3:8b"))
 
     breaches: list[str] = []
     model_loaded = False
+    fetch_ps = ps_fetcher or _default_ps_fetcher
     try:
-        with urllib.request.urlopen(f"{str(base_url).rstrip('/')}/api/ps", timeout=2.0) as resp:
-            ps_data = json.loads(resp.read().decode("utf-8"))
+        ps_data = fetch_ps(base_url)
         loaded_names = [str(m.get("name") or "") for m in (ps_data.get("models") or [])]
         model_loaded = any(name == target_model or name.startswith(target_model) for name in loaded_names)
     except Exception as exc:
@@ -229,32 +318,49 @@ def evaluate_local_ollama_memory(adapter: Any) -> MacMemoryCheckResult:
     swap_used_gb: float | None = None
     sys_free_pct: int | None = None
     vm_pressure: int | None = None
-    ollama_rss_gb = 0.0
+    ollama_rss_gb: float | None = None
+    ollama_gui_rss_gb: float | None = None
+    ollama_parent_rss_gb: float | None = None
+    ollama_runner_rss_gb: float | None = None
+    runner_rss_identified = False
     disk_free_gb: float | None = None
 
     try:
-        import psutil
+        ps_mod = psutil_module
+        if ps_mod is None:
+            import psutil as ps_mod
 
-        ram_available_gb = round(psutil.virtual_memory().available / (1024**3), 3)
-        for proc in psutil.process_iter(attrs=["name", "cmdline", "memory_info"]):
-            name = str(proc.info.get("name") or "").lower()
-            cmd = " ".join(proc.info.get("cmdline") or []).lower()
-            if "ollama" in name or "ollama" in cmd:
-                mem = proc.info.get("memory_info")
-                if mem is not None:
-                    ollama_rss_gb += float(mem.rss) / (1024**3)
-        ollama_rss_gb = round(ollama_rss_gb, 3)
+        ram_available_gb = round(float(ps_mod.virtual_memory().available) / (1024**3), 3)
+        proc_rows: list[dict[str, Any]] = []
+        for proc in ps_mod.process_iter(attrs=["pid", "ppid", "name", "exe", "cmdline", "memory_info"]):
+            info = proc.info if hasattr(proc, "info") else proc
+            mi = info.get("memory_info")
+            proc_rows.append(
+                {
+                    "pid": info.get("pid"),
+                    "ppid": info.get("ppid"),
+                    "name": info.get("name"),
+                    "exe": info.get("exe"),
+                    "cmdline": info.get("cmdline") or [],
+                    "rss_bytes": int(mi.rss) if mi is not None else int(info.get("rss_bytes") or 0),
+                }
+            )
+        rss_info = _classify_ollama_rss(proc_rows, model_loaded=model_loaded)
+        ollama_gui_rss_gb = rss_info["ollama_gui_rss_gb"]
+        ollama_parent_rss_gb = rss_info["ollama_parent_rss_gb"]
+        ollama_runner_rss_gb = rss_info["ollama_runner_rss_gb"]
+        runner_rss_identified = bool(rss_info["runner_rss_identified"])
+        ollama_rss_gb = rss_info["ollama_total_rss_gb"]
+        if model_loaded and not runner_rss_identified:
+            breaches.append("telemetry_failure: ollama runner RSS unidentified while model loaded")
     except Exception as exc:
         breaches.append(f"telemetry_failure: psutil unavailable ({type(exc).__name__})")
 
-    try:
-        swap_out = subprocess.check_output(["/usr/sbin/sysctl", "vm.swapusage"], text=True, timeout=2.0)
-        for part in swap_out.split():
-            if part.startswith("used"):
-                continue
-        import re
+    run_cmd = cmd_runner or (lambda args, **kw: subprocess.check_output(args, text=True, **kw))
 
-        m_used = re.search(r"used\s*=\s*([0-9.]+)([MG])", swap_out)
+    try:
+        swap_out = run_cmd(["/usr/sbin/sysctl", "vm.swapusage"], timeout=2.0)
+        m_used = re.search(r"used\s*=\s*([0-9.]+)([MG])", str(swap_out))
         if m_used:
             val = float(m_used.group(1))
             swap_used_gb = round(val if m_used.group(2) == "G" else val / 1024.0, 3)
@@ -264,32 +370,46 @@ def evaluate_local_ollama_memory(adapter: Any) -> MacMemoryCheckResult:
         breaches.append(f"telemetry_failure: sysctl vm.swapusage failed ({type(exc).__name__})")
 
     try:
-        mp_out = subprocess.check_output(["/usr/bin/memory_pressure"], text=True, timeout=2.0)
-        import re
-
-        m_free = re.search(r"System-wide memory free percentage:\s*(\d+)%", mp_out)
+        mp_out = run_cmd(["/usr/bin/memory_pressure"], timeout=2.0)
+        m_free = re.search(r"System-wide memory free percentage:\s*(\d+)%", str(mp_out))
         if m_free:
             sys_free_pct = int(m_free.group(1))
+        else:
+            breaches.append("telemetry_failure: memory_pressure free percentage line missing")
     except Exception as exc:
         breaches.append(f"telemetry_failure: memory_pressure failed ({type(exc).__name__})")
 
     try:
-        vp_out = subprocess.check_output(["/usr/sbin/sysctl", "-n", "kern.memorystatus_vm_pressure_level"], text=True, timeout=2.0)
-        vm_pressure = int(vp_out.strip())
+        vp_out = run_cmd(["/usr/sbin/sysctl", "-n", "kern.memorystatus_vm_pressure_level"], timeout=2.0)
+        vm_pressure = int(str(vp_out).strip())
     except Exception as exc:
         breaches.append(f"telemetry_failure: kern.memorystatus_vm_pressure_level failed ({type(exc).__name__})")
 
     try:
-        disk_free_gb = round(shutil.disk_usage("/").free / (1024**3), 2)
+        du_fn = disk_usage_fn or shutil.disk_usage
+        disk_free_gb = round(float(du_fn("/").free) / (1024**3), 2)
     except Exception as exc:
         breaches.append(f"telemetry_failure: disk_usage failed ({type(exc).__name__})")
+
+    if ram_available_gb is None:
+        breaches.append("telemetry_failure: ram_available_gb unavailable")
+    if swap_used_gb is None:
+        breaches.append("telemetry_failure: swap_used_gb unavailable")
+    if ollama_rss_gb is None and not (model_loaded and not runner_rss_identified):
+        breaches.append("telemetry_failure: ollama_total_rss_gb unavailable")
+    if sys_free_pct is None and not any("memory_pressure" in b for b in breaches):
+        breaches.append("telemetry_failure: sys_memory_free_pct unavailable")
+    if vm_pressure is None:
+        breaches.append("telemetry_failure: vm_pressure_level unavailable")
+    if disk_free_gb is None:
+        breaches.append("telemetry_failure: disk_free_gb unavailable")
 
     min_ram = MAC_PRELOAD_MIN_RAM_GB if is_preload else MAC_RUNTIME_MIN_RAM_GB
     if ram_available_gb is not None and ram_available_gb < min_ram:
         breaches.append(f"ram_available_gb={ram_available_gb:.3f} < {min_ram:.2f} GB")
     if swap_used_gb is not None and swap_used_gb > MAC_MAX_SWAP_USED_GB:
         breaches.append(f"swap_used_gb={swap_used_gb:.3f} > {MAC_MAX_SWAP_USED_GB:.2f} GB")
-    if ollama_rss_gb > MAC_MAX_OLLAMA_TOTAL_RSS_GB:
+    if ollama_rss_gb is not None and ollama_rss_gb > MAC_MAX_OLLAMA_TOTAL_RSS_GB:
         breaches.append(f"ollama_total_rss_gb={ollama_rss_gb:.3f} > {MAC_MAX_OLLAMA_TOTAL_RSS_GB:.2f} GB")
     if sys_free_pct is not None and sys_free_pct < MAC_MIN_SYS_MEMORY_FREE_PCT:
         breaches.append(f"sys_memory_free_pct={sys_free_pct}% < {MAC_MIN_SYS_MEMORY_FREE_PCT}%")
@@ -305,6 +425,10 @@ def evaluate_local_ollama_memory(adapter: Any) -> MacMemoryCheckResult:
         telemetry={
             "ram_available_gb": ram_available_gb,
             "swap_used_gb": swap_used_gb,
+            "ollama_gui_rss_gb": ollama_gui_rss_gb,
+            "ollama_parent_rss_gb": ollama_parent_rss_gb,
+            "ollama_runner_rss_gb": ollama_runner_rss_gb,
+            "runner_rss_identified": runner_rss_identified,
             "ollama_total_rss_gb": ollama_rss_gb,
             "sys_memory_free_pct": sys_free_pct,
             "vm_pressure_level": vm_pressure,
