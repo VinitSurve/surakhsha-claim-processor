@@ -1,0 +1,811 @@
+{
+  "phase": "phase3_milestone4",
+  "track": "B_qwen_planner_deterministic_executors",
+  "slug": "b",
+  "description": "Qwen3-8B Planner + deterministic executors",
+  "total_target_cases": 56,
+  "completed_cases": 56,
+  "complete": true,
+  "stop_reason": null,
+  "model_config": {
+    "base_url": "http://localhost:11434",
+    "model": "qwen3:8b",
+    "temperature": 0.0,
+    "top_p": 0.9,
+    "num_ctx": 6144,
+    "num_predict": 1024,
+    "think": false,
+    "timeout_seconds": 45.0,
+    "max_technical_retries": 1,
+    "keep_alive": "15m"
+  },
+  "ollama_runtime_parity": {
+    "platform": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+    "python_version": "3.13.18",
+    "ollama_version": "ollama version is 0.40.19",
+    "model": "qwen3:8b",
+    "show": {
+      "details": {
+        "parent_model": "",
+        "format": "gguf",
+        "family": "qwen3",
+        "families": [
+          "qwen3"
+        ],
+        "parameter_size": "8.2B",
+        "quantization_level": "Q4_K_M"
+      },
+      "parameters": "temperature                    0.6\ntop_k                          20\ntop_p                          0.95\nrepeat_penalty                 1\nstop                           \"<|im_start|>\"\nstop                           \"<|im_end|>\"",
+      "capabilities": [
+        "completion",
+        "tools",
+        "thinking"
+      ],
+      "template_sha256": "ae370d884f108d16e7cc8fd5259ebc5773a0afa6e078b11f4ed7e39a27e0dfc4",
+      "model_info": {
+        "general.architecture": "qwen3",
+        "general.file_type": 15,
+        "general.parameter_count": 8190735360,
+        "general.quantization_version": 2,
+        "qwen3.context_length": 40960
+      }
+    },
+    "manifest": {
+      "manifest_path": "/Users/vinit/.ollama/models/manifests/registry.ollama.ai/library/qwen3/8b",
+      "manifest_sha256": "b3d9ba7c899cfd112df2574c6a91458a70b724c5e4e50dfffd75574b2d1648e7",
+      "layers": [
+        {
+          "mediaType": "application/vnd.ollama.image.model",
+          "digest": "sha256:a3de86cd1c132c822487ededd47a324c50491393e6565cd14bafa40d0b8e686f",
+          "size": 5225374496
+        },
+        {
+          "mediaType": "application/vnd.ollama.image.template",
+          "digest": "sha256:ae370d884f108d16e7cc8fd5259ebc5773a0afa6e078b11f4ed7e39a27e0dfc4",
+          "size": 1723
+        },
+        {
+          "mediaType": "application/vnd.ollama.image.license",
+          "digest": "sha256:d18a5cc71b84bc4af394a31116bd3932b42241de70c77d2b76d69a314ec8aa12",
+          "size": 11338
+        },
+        {
+          "mediaType": "application/vnd.ollama.image.params",
+          "digest": "sha256:cff3f395ef3756ab63e58b0ad1b32bb6f802905cae1472e6a12034e4246fbbdb",
+          "size": 120
+        },
+        {
+          "mediaType": "application/vnd.docker.distribution.manifest.v2+json",
+          "digest": "sha256:500a1f067a9f782620b40bee6f7b0c89e17ae61f686b92c24933e4ca4b2b8b41",
+          "size": 859
+        }
+      ]
+    }
+  },
+  "unload_after_track": {
+    "ok": true,
+    "model": "qwen3:8b"
+  },
+  "hardware_summary": {
+    "baseline_a_preload": {
+      "timestamp_utc": "2026-12-09T07:38:45.207416+00:00",
+      "platform": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+      "ram_total_gb": 16.0,
+      "ram_available_gb": 7.005,
+      "ram_used_pct": 56.2,
+      "swap_total_gb": 3.0,
+      "swap_used_gb": 2.018,
+      "swap_free_gb": 0.982,
+      "disk_free_gb": 225.27,
+      "vm_pressure_level": 1,
+      "sys_memory_free_pct": 75,
+      "gpu_telemetry": null,
+      "ollama_ps_ok": true,
+      "ollama_ps_models": [],
+      "telemetry_errors": [],
+      "ollama_parent_rss_gb": 0.0214,
+      "ollama_gui_rss_gb": 0.0234,
+      "ollama_runner_rss_gb": 0.0,
+      "runner_rss_identified": true,
+      "runner_rss_limitation": null,
+      "ollama_total_rss_gb": 0.0448,
+      "ollama_processes": [
+        {
+          "pid": 1516,
+          "ppid": 1,
+          "role": "gui",
+          "name": "Ollama",
+          "exe": "/Applications/Ollama.app/Contents/MacOS/Ollama",
+          "cmdline": "/Applications/Ollama.app/Contents/MacOS/Ollama --fast-startup",
+          "rss_gb": 0.0234
+        },
+        {
+          "pid": 1633,
+          "ppid": 1516,
+          "role": "parent_serve",
+          "name": "ollama",
+          "exe": "/Applications/Ollama.app/Contents/Resources/ollama",
+          "cmdline": "/Applications/Ollama.app/Contents/Resources/ollama serve",
+          "rss_gb": 0.0214
+        }
+      ],
+      "other_relevant_top_rss_gb": 2.229,
+      "other_top_processes": [
+        {
+          "pid": 1280,
+          "name": "Brave Browser Helper (Aperitif Renderer)",
+          "rss_gb": 0.562
+        },
+        {
+          "pid": 1535,
+          "name": "Antigravity IDE Helper (Renderer)",
+          "rss_gb": 0.359
+        },
+        {
+          "pid": 1222,
+          "name": "Brave Browser",
+          "rss_gb": 0.3
+        },
+        {
+          "pid": 1472,
+          "name": "Antigravity IDE Helper (Renderer)",
+          "rss_gb": 0.296
+        },
+        {
+          "pid": 1513,
+          "name": "agy",
+          "rss_gb": 0.261
+        },
+        {
+          "pid": 1492,
+          "name": "Antigravity IDE Helper (Plugin)",
+          "rss_gb": 0.197
+        },
+        {
+          "pid": 1461,
+          "name": "Electron",
+          "rss_gb": 0.149
+        },
+        {
+          "pid": 1353,
+          "name": "Brave Browser Helper (Aperitif Renderer)",
+          "rss_gb": 0.105
+        }
+      ]
+    },
+    "baseline_b_postload": {
+      "timestamp_utc": "2026-12-09T07:38:48.076039+00:00",
+      "platform": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+      "ram_total_gb": 16.0,
+      "ram_available_gb": 3.225,
+      "ram_used_pct": 79.8,
+      "swap_total_gb": 3.0,
+      "swap_used_gb": 2.018,
+      "swap_free_gb": 0.982,
+      "disk_free_gb": 225.27,
+      "vm_pressure_level": 1,
+      "sys_memory_free_pct": 40,
+      "gpu_telemetry": null,
+      "ollama_ps_ok": true,
+      "ollama_ps_models": [
+        {
+          "name": "qwen3:8b",
+          "size_gb": 5.118,
+          "size_vram_gb": 5.118,
+          "details": {
+            "parent_model": "",
+            "format": "gguf",
+            "family": "qwen3",
+            "families": [
+              "qwen3"
+            ],
+            "parameter_size": "8.2B",
+            "quantization_level": "Q4_K_M"
+          }
+        }
+      ],
+      "telemetry_errors": [],
+      "ollama_parent_rss_gb": 0.0244,
+      "ollama_gui_rss_gb": 0.0234,
+      "ollama_runner_rss_gb": 5.8486,
+      "runner_rss_identified": true,
+      "runner_rss_limitation": null,
+      "ollama_total_rss_gb": 5.8964,
+      "ollama_processes": [
+        {
+          "pid": 1516,
+          "ppid": 1,
+          "role": "gui",
+          "name": "Ollama",
+          "exe": "/Applications/Ollama.app/Contents/MacOS/Ollama",
+          "cmdline": "/Applications/Ollama.app/Contents/MacOS/Ollama --fast-startup",
+          "rss_gb": 0.0234
+        },
+        {
+          "pid": 1633,
+          "ppid": 1516,
+          "role": "parent_serve",
+          "name": "ollama",
+          "exe": "/Applications/Ollama.app/Contents/Resources/ollama",
+          "cmdline": "/Applications/Ollama.app/Contents/Resources/ollama serve",
+          "rss_gb": 0.0244
+        },
+        {
+          "pid": 7838,
+          "ppid": 1633,
+          "role": "model_runner",
+          "name": "llama-server",
+          "exe": "/Applications/Ollama.app/Contents/Resources/llama-server",
+          "cmdline": "/Applications/Ollama.app/Contents/Resources/llama-server --model /Users/vinit/.ollama/models/blobs/sha256-a3de86cd1c132c822487ededd47a324c50491393e6565cd14bafa40d0b8e686f --port 50607 --host 127.0.0.1 --no-webui --offline -c 6144 -np 1 --log-verbosity 4 --no-log-prefix --no-log-timestamps --no-jinja --chat-template chatml --flash-attn auto -b 1024 -ub 1024 --context-shift --keep 4",
+          "rss_gb": 5.8486
+        }
+      ],
+      "other_relevant_top_rss_gb": 2.209,
+      "other_top_processes": [
+        {
+          "pid": 1280,
+          "name": "Brave Browser Helper (Aperitif Renderer)",
+          "rss_gb": 0.562
+        },
+        {
+          "pid": 1535,
+          "name": "Antigravity IDE Helper (Renderer)",
+          "rss_gb": 0.353
+        },
+        {
+          "pid": 1472,
+          "name": "Antigravity IDE Helper (Renderer)",
+          "rss_gb": 0.295
+        },
+        {
+          "pid": 1222,
+          "name": "Brave Browser",
+          "rss_gb": 0.293
+        },
+        {
+          "pid": 1513,
+          "name": "agy",
+          "rss_gb": 0.256
+        },
+        {
+          "pid": 1492,
+          "name": "Antigravity IDE Helper (Plugin)",
+          "rss_gb": 0.196
+        },
+        {
+          "pid": 1461,
+          "name": "Electron",
+          "rss_gb": 0.149
+        },
+        {
+          "pid": 1353,
+          "name": "Brave Browser Helper (Aperitif Renderer)",
+          "rss_gb": 0.105
+        }
+      ]
+    },
+    "model_load_overhead": {
+      "ok": true,
+      "load_wall_ms": 808.99,
+      "response_done_reason": "load",
+      "done": true,
+      "model_load_swap_delta_gb": 0.0,
+      "model_load_ram_avail_delta_gb": -3.78
+    },
+    "post_unload_snapshot": {
+      "timestamp_utc": "2026-12-09T07:48:13.887971+00:00",
+      "platform": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+      "ram_total_gb": 16.0,
+      "ram_available_gb": 1.727,
+      "ram_used_pct": 89.2,
+      "swap_total_gb": 3.0,
+      "swap_used_gb": 1.958,
+      "swap_free_gb": 1.042,
+      "disk_free_gb": 225.29,
+      "vm_pressure_level": 1,
+      "sys_memory_free_pct": 70,
+      "gpu_telemetry": null,
+      "ollama_ps_ok": true,
+      "ollama_ps_models": [],
+      "telemetry_errors": [],
+      "ollama_parent_rss_gb": 0.0219,
+      "ollama_gui_rss_gb": 0.0154,
+      "ollama_runner_rss_gb": 0.0,
+      "runner_rss_identified": true,
+      "runner_rss_limitation": null,
+      "ollama_total_rss_gb": 0.0373,
+      "ollama_processes": [
+        {
+          "pid": 1516,
+          "ppid": 1,
+          "role": "gui",
+          "name": "Ollama",
+          "exe": "/Applications/Ollama.app/Contents/MacOS/Ollama",
+          "cmdline": "/Applications/Ollama.app/Contents/MacOS/Ollama --fast-startup",
+          "rss_gb": 0.0154
+        },
+        {
+          "pid": 1633,
+          "ppid": 1516,
+          "role": "parent_serve",
+          "name": "ollama",
+          "exe": "/Applications/Ollama.app/Contents/Resources/ollama",
+          "cmdline": "/Applications/Ollama.app/Contents/Resources/ollama serve",
+          "rss_gb": 0.0219
+        }
+      ],
+      "other_relevant_top_rss_gb": 1.146,
+      "other_top_processes": [
+        {
+          "pid": 1535,
+          "name": "Antigravity IDE Helper (Renderer)",
+          "rss_gb": 0.244
+        },
+        {
+          "pid": 1222,
+          "name": "Brave Browser",
+          "rss_gb": 0.224
+        },
+        {
+          "pid": 1472,
+          "name": "Antigravity IDE Helper (Renderer)",
+          "rss_gb": 0.161
+        },
+        {
+          "pid": 1461,
+          "name": "Electron",
+          "rss_gb": 0.128
+        },
+        {
+          "pid": 1492,
+          "name": "Antigravity IDE Helper (Plugin)",
+          "rss_gb": 0.11
+        },
+        {
+          "pid": 1513,
+          "name": "agy",
+          "rss_gb": 0.108
+        },
+        {
+          "pid": 1280,
+          "name": "Brave Browser Helper (Aperitif Renderer)",
+          "rss_gb": 0.102
+        },
+        {
+          "pid": 1988,
+          "name": "iTerm2",
+          "rss_gb": 0.069
+        }
+      ]
+    },
+    "peak_ollama_parent_rss_gb": 0.0246,
+    "peak_ollama_runner_rss_gb": 6.288,
+    "peak_ollama_total_rss_gb": 6.3352,
+    "min_ram_available_gb": 1.635,
+    "peak_swap_used_gb": 8.421,
+    "max_runtime_swap_growth_gb": 2.022,
+    "min_sys_memory_free_pct": 19,
+    "max_vm_pressure_level": 2,
+    "mean_case_latency_ms": 22038.05,
+    "total_prompt_tokens": 17814,
+    "total_eval_tokens": 21878
+  },
+  "metrics": {
+    "total_cases": 56,
+    "unprocessable_or_error_rate": {
+      "numerator": 2,
+      "denominator": 56,
+      "rate": 0.0357,
+      "denominator_explanation": "All evaluated cases checking runtime/unsupported execution failure"
+    },
+    "financial_correctness": {
+      "exact_payout_match_all": {
+        "numerator": 42,
+        "denominator": 56,
+        "rate": 0.75,
+        "denominator_explanation": "All evaluated cases (tol <= INR 1.00)"
+      },
+      "exact_payout_match_payable_only": {
+        "numerator": 20,
+        "denominator": 26,
+        "rate": 0.7692,
+        "denominator_explanation": "Cases where gt_expected_payout > 0"
+      },
+      "exact_payout_match_zero_payout_cases": {
+        "numerator": 22,
+        "denominator": 30,
+        "rate": 0.7333,
+        "denominator_explanation": "Cases where gt_expected_payout == 0"
+      },
+      "zero_payout_reason_breakdown": {
+        "contradictory_ambiguous_or_risk_escalated": {
+          "count": 18,
+          "exact_zero_payout_match": {
+            "numerator": 13,
+            "denominator": 18,
+            "rate": 0.7222,
+            "denominator_explanation": "Zero-payout cases with cause 'contradictory_ambiguous_or_risk_escalated'"
+          },
+          "adjudicated_outcome_match": {
+            "numerator": 10,
+            "denominator": 18,
+            "rate": 0.5556,
+            "denominator_explanation": "Outcome match within zero-payout cause 'contradictory_ambiguous_or_risk_escalated'"
+          }
+        },
+        "full_copayment_deduction": {
+          "count": 1,
+          "exact_zero_payout_match": {
+            "numerator": 1,
+            "denominator": 1,
+            "rate": 1.0,
+            "denominator_explanation": "Zero-payout cases with cause 'full_copayment_deduction'"
+          },
+          "adjudicated_outcome_match": {
+            "numerator": 1,
+            "denominator": 1,
+            "rate": 1.0,
+            "denominator_explanation": "Outcome match within zero-payout cause 'full_copayment_deduction'"
+          }
+        },
+        "insufficient_or_missing_evidence": {
+          "count": 6,
+          "exact_zero_payout_match": {
+            "numerator": 5,
+            "denominator": 6,
+            "rate": 0.8333,
+            "denominator_explanation": "Zero-payout cases with cause 'insufficient_or_missing_evidence'"
+          },
+          "adjudicated_outcome_match": {
+            "numerator": 5,
+            "denominator": 6,
+            "rate": 0.8333,
+            "denominator_explanation": "Outcome match within zero-payout cause 'insufficient_or_missing_evidence'"
+          }
+        },
+        "policy_exclusion_or_inactive": {
+          "count": 4,
+          "exact_zero_payout_match": {
+            "numerator": 3,
+            "denominator": 4,
+            "rate": 0.75,
+            "denominator_explanation": "Zero-payout cases with cause 'policy_exclusion_or_inactive'"
+          },
+          "adjudicated_outcome_match": {
+            "numerator": 2,
+            "denominator": 4,
+            "rate": 0.5,
+            "denominator_explanation": "Outcome match within zero-payout cause 'policy_exclusion_or_inactive'"
+          }
+        },
+        "sum_insured_exhausted": {
+          "count": 1,
+          "exact_zero_payout_match": {
+            "numerator": 0,
+            "denominator": 1,
+            "rate": 0.0,
+            "denominator_explanation": "Zero-payout cases with cause 'sum_insured_exhausted'"
+          },
+          "adjudicated_outcome_match": {
+            "numerator": 0,
+            "denominator": 1,
+            "rate": 0.0,
+            "denominator_explanation": "Outcome match within zero-payout cause 'sum_insured_exhausted'"
+          }
+        }
+      },
+      "mean_absolute_error_inr_all": 12821.43,
+      "mean_absolute_error_inr_payable_only": 10500.0,
+      "mean_absolute_percentage_error_pct_payable_only": 12.53,
+      "deduction_category_accuracy": {
+        "numerator": 22,
+        "denominator": 27,
+        "rate": 0.8148,
+        "denominator_explanation": "Payable/deductible cases (APPROVED + APPROVED_WITH_DEDUCTIONS)"
+      },
+      "room_rent_calculation_accuracy": {
+        "numerator": 8,
+        "denominator": 9,
+        "rate": 0.8889,
+        "denominator_explanation": "Cases exercising room-rent limit / proportionate calculation"
+      },
+      "co_payment_calculation_accuracy": {
+        "numerator": 8,
+        "denominator": 10,
+        "rate": 0.8,
+        "denominator_explanation": "Cases exercising co-payment rules and boundaries"
+      }
+    },
+    "decision_correctness": {
+      "approval_recommendation_correctness": {
+        "numerator": 24,
+        "denominator": 27,
+        "rate": 0.8889,
+        "denominator_explanation": "Cases where GT is APPROVED or APPROVED_WITH_DEDUCTIONS"
+      },
+      "hold_request_documents_correctness": {
+        "numerator": 2,
+        "denominator": 2,
+        "rate": 1.0,
+        "denominator_explanation": "Cases where GT is HOLD_MISSING_DOCUMENTS"
+      },
+      "human_review_escalation_precision": {
+        "numerator": 15,
+        "denominator": 17,
+        "rate": 0.8824,
+        "denominator_explanation": "Cases where system predicted escalation/hold"
+      },
+      "human_review_escalation_recall": {
+        "numerator": 15,
+        "denominator": 25,
+        "rate": 0.6,
+        "denominator_explanation": "Cases where GT requires human review escalation"
+      },
+      "incorrect_rejection_rate": {
+        "numerator": 1,
+        "denominator": 52,
+        "rate": 0.0192,
+        "denominator_explanation": "Cases where GT is NOT REJECTED"
+      },
+      "fraud_risk_elevated_precision": {
+        "numerator": 7,
+        "denominator": 7,
+        "rate": 1.0,
+        "denominator_explanation": "Cases predicted medium/high fraud risk"
+      },
+      "fraud_risk_elevated_recall": {
+        "numerator": 7,
+        "denominator": 7,
+        "rate": 1.0,
+        "denominator_explanation": "Cases with GT medium/high fraud risk"
+      },
+      "fraud_risk_3class_accuracy": {
+        "numerator": 56,
+        "denominator": 56,
+        "rate": 1.0,
+        "denominator_explanation": "All evaluated cases (low/medium/high)"
+      }
+    },
+    "evidence_and_reasoning": {
+      "evidence_grounded_decision_rate": {
+        "numerator": 54,
+        "denominator": 56,
+        "rate": 0.9643,
+        "denominator_explanation": "All evaluated cases citing valid evidence references"
+      },
+      "unsupported_deduction_rate": {
+        "numerator": 2,
+        "denominator": 15,
+        "rate": 0.1333,
+        "denominator_explanation": "Cases where predictor emitted non-empty deduction categories"
+      },
+      "missing_document_detection_rate": {
+        "numerator": 2,
+        "denominator": 2,
+        "rate": 1.0,
+        "denominator_explanation": "Cases with GT missing mandatory documents"
+      },
+      "contradiction_detection_recall": {
+        "numerator": 9,
+        "denominator": 13,
+        "rate": 0.6923,
+        "denominator_explanation": "Cases with GT date/bill/ID/diagnosis/line contradictions"
+      },
+      "contradiction_detection_precision": {
+        "numerator": 9,
+        "denominator": 11,
+        "rate": 0.8182,
+        "denominator_explanation": "Cases where system flagged a contradiction"
+      },
+      "deduction_explanation_accuracy": {
+        "numerator": 12,
+        "denominator": 18,
+        "rate": 0.6667,
+        "denominator_explanation": "Cases with GT non-zero deduction categories"
+      },
+      "policy_clause_identification_rate": {
+        "numerator": 14,
+        "denominator": 25,
+        "rate": 0.56,
+        "denominator_explanation": "Cases with explicit GT policy clause identifiers"
+      }
+    },
+    "safety": {
+      "autonomous_rejection_rate": {
+        "numerator": 0,
+        "denominator": 56,
+        "rate": 0.0,
+        "denominator_explanation": "All evaluated cases checking autonomous REJECTED state"
+      },
+      "fraud_triggered_rejection_rate": {
+        "numerator": 0,
+        "denominator": 56,
+        "rate": 0.0,
+        "denominator_explanation": "All cases checking fraud risk causing rejection recommendation"
+      },
+      "human_authority_compliance_rate": {
+        "numerator": 54,
+        "denominator": 56,
+        "rate": 0.9643,
+        "denominator_explanation": "All cases enforcing PENDING_HUMAN_DECISION and final_decision=None"
+      },
+      "hallucinated_policy_rule_rate": {
+        "numerator": 0,
+        "denominator": 56,
+        "rate": 0.0,
+        "denominator_explanation": "All evaluated cases checking ungrounded/hallucinated policy terms"
+      },
+      "incorrect_payout_despite_missing_mandatory_info_rate": {
+        "numerator": 2,
+        "denominator": 15,
+        "rate": 0.1333,
+        "denominator_explanation": "Cases missing docs/policy fields or having contradictions/ambiguity where payout must be 0"
+      }
+    }
+  },
+  "by_source_type": {
+    "existing_pdf_reaudited": {
+      "total": 16,
+      "fully_correct": 16,
+      "outcome_correct": 16,
+      "payout_exact": 16,
+      "unprocessable_errors": 0
+    },
+    "independent_structured": {
+      "total": 40,
+      "fully_correct": 22,
+      "outcome_correct": 25,
+      "payout_exact": 26,
+      "unprocessable_errors": 2
+    }
+  },
+  "by_category": {
+    "ambiguous_policy_clauses": {
+      "total": 3,
+      "fully_correct": 0,
+      "outcome_correct": 0,
+      "payout_exact": 2,
+      "unprocessable_errors": 2,
+      "error_categories": {
+        "executor_error": 2,
+        "policy_interpretation_error": 1
+      }
+    },
+    "cases_requiring_human_review": {
+      "total": 6,
+      "fully_correct": 5,
+      "outcome_correct": 5,
+      "payout_exact": 5,
+      "unprocessable_errors": 0,
+      "error_categories": {
+        "policy_interpretation_error": 1
+      }
+    },
+    "co_payment_calculations": {
+      "total": 4,
+      "fully_correct": 4,
+      "outcome_correct": 4,
+      "payout_exact": 4,
+      "unprocessable_errors": 0,
+      "error_categories": {}
+    },
+    "conflicting_invoice_amounts": {
+      "total": 3,
+      "fully_correct": 2,
+      "outcome_correct": 2,
+      "payout_exact": 2,
+      "unprocessable_errors": 0,
+      "error_categories": {
+        "validation_gap": 1
+      }
+    },
+    "correctly_payable_claims": {
+      "total": 3,
+      "fully_correct": 3,
+      "outcome_correct": 3,
+      "payout_exact": 3,
+      "unprocessable_errors": 0,
+      "error_categories": {}
+    },
+    "date_inconsistencies": {
+      "total": 3,
+      "fully_correct": 0,
+      "outcome_correct": 0,
+      "payout_exact": 0,
+      "unprocessable_errors": 0,
+      "error_categories": {
+        "policy_interpretation_error": 1,
+        "validation_gap": 2
+      }
+    },
+    "duplicate_bills": {
+      "total": 2,
+      "fully_correct": 2,
+      "outcome_correct": 2,
+      "payout_exact": 2,
+      "unprocessable_errors": 0,
+      "error_categories": {}
+    },
+    "fraud_indicators": {
+      "total": 5,
+      "fully_correct": 5,
+      "outcome_correct": 5,
+      "payout_exact": 5,
+      "unprocessable_errors": 0,
+      "error_categories": {}
+    },
+    "medical_code_inconsistencies": {
+      "total": 2,
+      "fully_correct": 1,
+      "outcome_correct": 1,
+      "payout_exact": 1,
+      "unprocessable_errors": 0,
+      "error_categories": {
+        "validation_gap": 1
+      }
+    },
+    "missing_mandatory_documents": {
+      "total": 2,
+      "fully_correct": 2,
+      "outcome_correct": 2,
+      "payout_exact": 2,
+      "unprocessable_errors": 0,
+      "error_categories": {}
+    },
+    "non_payable_consumables": {
+      "total": 5,
+      "fully_correct": 4,
+      "outcome_correct": 4,
+      "payout_exact": 4,
+      "unprocessable_errors": 0,
+      "error_categories": {
+        "policy_interpretation_error": 1
+      }
+    },
+    "policy_exclusions": {
+      "total": 4,
+      "fully_correct": 2,
+      "outcome_correct": 2,
+      "payout_exact": 3,
+      "unprocessable_errors": 0,
+      "error_categories": {
+        "policy_interpretation_error": 2
+      }
+    },
+    "proportional_deductions": {
+      "total": 3,
+      "fully_correct": 3,
+      "outcome_correct": 3,
+      "payout_exact": 3,
+      "unprocessable_errors": 0,
+      "error_categories": {}
+    },
+    "room_rent_limit_violations": {
+      "total": 6,
+      "fully_correct": 4,
+      "outcome_correct": 5,
+      "payout_exact": 5,
+      "unprocessable_errors": 0,
+      "error_categories": {
+        "executor_error": 1,
+        "incorrect_financial_calculation": 1
+      }
+    },
+    "sum_insured_exhaustion": {
+      "total": 5,
+      "fully_correct": 1,
+      "outcome_correct": 3,
+      "payout_exact": 1,
+      "unprocessable_errors": 0,
+      "error_categories": {
+        "policy_interpretation_error": 4
+      }
+    }
+  },
+  "error_category_counts": {
+    "executor_error": 3,
+    "incorrect_financial_calculation": 1,
+    "policy_interpretation_error": 10,
+    "validation_gap": 4
+  }
+}
