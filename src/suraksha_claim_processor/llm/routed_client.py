@@ -2,12 +2,14 @@
 
 from __future__ import annotations
 
+import contextvars
 import copy
 import threading
 import time
 import uuid
+from contextlib import contextmanager
 from pathlib import Path
-from typing import Any, Callable
+from typing import Any, Callable, Iterator
 
 from suraksha_claim_processor.llm.credentials.errors import CredentialReservationError
 from suraksha_claim_processor.llm.credentials.health import FailureCategory, KeyHealthTracker
@@ -83,6 +85,10 @@ class RoutedLLMClient:
         )
         self.default_privacy_context = (
             default_privacy_context or PrivacyRequestContext.sensitive_local_only()
+        )
+        self._scoped_privacy_var: contextvars.ContextVar[PrivacyRequestContext | None] = contextvars.ContextVar(
+            f"suraksha_privacy_ctx_{id(self)}",
+            default=None,
         )
         self._ollama_memory_guard = ollama_memory_guard or evaluate_local_ollama_memory
         self._audit = RoutingTelemetryRecorder(audit_log_path=audit_log_path)
@@ -216,6 +222,15 @@ class RoutedLLMClient:
         """Return non-sensitive routing/privacy audit events separate from model outputs."""
         return self._audit.get_events()
 
+    @contextmanager
+    def scoped_privacy_context(self, context: PrivacyRequestContext) -> Iterator[None]:
+        """Bind an explicit request privacy context cleanly across downstream agent calls."""
+        token = self._scoped_privacy_var.set(context)
+        try:
+            yield
+        finally:
+            self._scoped_privacy_var.reset(token)
+
     def _append_call_log(self, entry: dict[str, Any]) -> None:
         with self._lock:
             self._routed_call_logs.append(copy.deepcopy(entry))
@@ -254,6 +269,8 @@ class RoutedLLMClient:
             privacy_decision=privacy.allowed,
             privacy_authorized_by=privacy.authorized_by,
             privacy_reason=privacy.reason,
+            privacy_data_classification=privacy.data_classification.value,
+            local_only_enforced=privacy.local_only_enforced,
         )
         enriched = dict(resp.get("telemetry") or {})
         enriched.update(
@@ -310,6 +327,8 @@ class RoutedLLMClient:
         privacy_allowed: bool,
         privacy_by: str | None,
         privacy_reason: str,
+        privacy_data_classification: str,
+        local_only_enforced: bool,
     ) -> tuple[bool, dict[str, Any] | None, ProviderErrorCategory, str]:
         t0 = time.perf_counter()
         avail = adapter.check_availability()
@@ -340,6 +359,8 @@ class RoutedLLMClient:
                 privacy_decision=privacy_allowed,
                 privacy_authorized_by=privacy_by,
                 privacy_reason=privacy_reason,
+                privacy_data_classification=privacy_data_classification,
+                local_only_enforced=local_only_enforced,
             )
             return False, None, err_cat, reason
 
@@ -364,6 +385,8 @@ class RoutedLLMClient:
                 privacy_decision=privacy_allowed,
                 privacy_authorized_by=privacy_by,
                 privacy_reason=privacy_reason,
+                privacy_data_classification=privacy_data_classification,
+                local_only_enforced=local_only_enforced,
             )
             return False, None, ProviderErrorCategory.TRANSIENT_SERVER_ERROR, reason
 
@@ -394,6 +417,8 @@ class RoutedLLMClient:
                 privacy_decision=privacy_allowed,
                 privacy_authorized_by=privacy_by,
                 privacy_reason=privacy_reason,
+                privacy_data_classification=privacy_data_classification,
+                local_only_enforced=local_only_enforced,
             )
             return True, resp, ProviderErrorCategory.UNKNOWN_PROVIDER_ERROR, ""
 
@@ -416,6 +441,8 @@ class RoutedLLMClient:
             privacy_decision=privacy_allowed,
             privacy_authorized_by=privacy_by,
             privacy_reason=privacy_reason,
+            privacy_data_classification=privacy_data_classification,
+            local_only_enforced=local_only_enforced,
         )
         return False, resp, err_cat, err_msg
 
@@ -432,7 +459,12 @@ class RoutedLLMClient:
         """Route a structured JSON request cleanly respecting privacy, health, quotas, and bounds."""
         request_id = f"req-{uuid.uuid4().hex[:12]}"
         req_start = time.perf_counter()
-        eff_privacy_ctx = privacy_context if privacy_context is not None else self.default_privacy_context
+        scoped_ctx = self._scoped_privacy_var.get()
+        eff_privacy_ctx = (
+            privacy_context
+            if privacy_context is not None
+            else (scoped_ctx if scoped_ctx is not None else self.default_privacy_context)
+        )
         privacy = evaluate_cloud_privacy(self.config.privacy_policy, eff_privacy_ctx)
 
         ordered = self.config.ordered_providers()
@@ -458,6 +490,8 @@ class RoutedLLMClient:
                 privacy_decision=privacy.allowed,
                 privacy_authorized_by=privacy.authorized_by,
                 privacy_reason=privacy.reason,
+                privacy_data_classification=privacy.data_classification.value,
+                local_only_enforced=privacy.local_only_enforced,
             )
             err_msg = (
                 f"Cloud routing blocked by privacy policy ({privacy.reason}) and no local Ollama fallback is configured."
@@ -551,6 +585,8 @@ class RoutedLLMClient:
                     privacy_allowed=privacy.allowed,
                     privacy_by=privacy.authorized_by,
                     privacy_reason=privacy.reason,
+                    privacy_data_classification=privacy.data_classification.value,
+                    local_only_enforced=privacy.local_only_enforced,
                 )
                 if ok and resp is not None:
                     # Audit + call log without duplicating telemetry assembly
@@ -653,6 +689,8 @@ class RoutedLLMClient:
                     privacy_decision=privacy.allowed,
                     privacy_authorized_by=privacy.authorized_by,
                     privacy_reason=privacy.reason,
+                    privacy_data_classification=privacy.data_classification.value,
+                    local_only_enforced=privacy.local_only_enforced,
                 )
                 last_provider = provider
                 last_error_type = err_cat.value
@@ -746,6 +784,8 @@ class RoutedLLMClient:
                             privacy_decision=privacy.allowed,
                             privacy_authorized_by=privacy.authorized_by,
                             privacy_reason=privacy.reason,
+                            privacy_data_classification=privacy.data_classification.value,
+                            local_only_enforced=privacy.local_only_enforced,
                         )
                         last_provider = provider
                         last_error_type = err_cat.value
@@ -782,6 +822,8 @@ class RoutedLLMClient:
                         privacy_decision=privacy.allowed,
                         privacy_authorized_by=privacy.authorized_by,
                         privacy_reason=privacy.reason,
+                        privacy_data_classification=privacy.data_classification.value,
+                        local_only_enforced=privacy.local_only_enforced,
                     )
                     break
 

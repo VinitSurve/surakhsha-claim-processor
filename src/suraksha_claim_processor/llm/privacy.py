@@ -7,6 +7,23 @@ from enum import Enum
 from typing import Any, Mapping
 
 
+_NON_HUMAN_AUTHORIZATION_TOKENS: tuple[str, ...] = (
+    "AUTO",
+    "SYSTEM",
+    "BOT",
+    "LLM",
+    "AI",
+    "EXECUTOR",
+    "PIPELINE",
+    "AGENT",
+)
+
+
+def _is_non_human_authorizer(actor: str) -> bool:
+    upper = actor.strip().upper()
+    return any(tok == upper or upper.startswith(tok + "-") or upper.startswith(tok + "_") for tok in _NON_HUMAN_AUTHORIZATION_TOKENS)
+
+
 class CloudDataClassification(str, Enum):
     """Explicit sensitivity classification governing whether cloud inference is permitted."""
 
@@ -49,7 +66,13 @@ class CloudPrivacyPolicy:
 
 @dataclass(frozen=True)
 class PrivacyRequestContext:
-    """Explicit caller authorization context distinguishing sensitive claims from synthetic tests."""
+    """Caller-asserted application authorization context for cloud routing decisions.
+
+    IMPORTANT LIMITATION: ``authorized_by`` and ``reason`` represent caller-asserted
+    application metadata, NOT independently authenticated user identity, RBAC lookup,
+    or verifiable patient consent. Production cloud deployments require external IdP,
+    RBAC, and consent verification before constructing sensitive cloud contexts.
+    """
 
     data_classification: CloudDataClassification = CloudDataClassification.SENSITIVE_HEALTH_CLAIM
     cloud_authorized: bool = False
@@ -74,9 +97,17 @@ class PrivacyRequestContext:
 
     @classmethod
     def authorized_sensitive_cloud(cls, *, authorized_by: str, reason: str) -> PrivacyRequestContext:
-        """Explicit human/application authorization for cloud processing of a claim."""
+        """Create a caller-asserted sensitive cloud authorization context.
+
+        Rejects blank or automated/non-human identifiers, while noting that
+        production callers must bind authenticated IdP/RBAC identity externally.
+        """
         if not isinstance(authorized_by, str) or not authorized_by.strip():
             raise ValueError("authorized_by cannot be empty when authorizing sensitive cloud routing.")
+        if _is_non_human_authorizer(authorized_by):
+            raise PermissionError(
+                f"Automated or non-human identifier {authorized_by!r} cannot assert sensitive cloud authorization."
+            )
         if not isinstance(reason, str) or not reason.strip():
             raise ValueError("reason cannot be empty when authorizing sensitive cloud routing.")
         return cls(
@@ -127,20 +158,20 @@ def evaluate_cloud_privacy(
     context: PrivacyRequestContext | None,
 ) -> PrivacyDecision:
     """Evaluate fail-closed whether any cloud LLM adapter may receive this request."""
-    if context is None:
+    if not isinstance(context, PrivacyRequestContext):
         return PrivacyDecision(
             allowed=False,
             data_classification=CloudDataClassification.SENSITIVE_HEALTH_CLAIM,
-            reason="missing_privacy_context_fail_closed",
+            reason="invalid_privacy_context_fail_closed",
             authorized_by=None,
             local_only_enforced=True,
         )
 
-    if policy is None:
+    if not isinstance(policy, CloudPrivacyPolicy):
         return PrivacyDecision(
             allowed=False,
             data_classification=context.data_classification,
-            reason="missing_privacy_policy_fail_closed",
+            reason="invalid_privacy_policy_fail_closed",
             authorized_by=None,
             local_only_enforced=True,
         )
@@ -202,6 +233,22 @@ def evaluate_cloud_privacy(
             allowed=False,
             data_classification=context.data_classification,
             reason="missing_explicit_sensitive_cloud_authorization",
+            authorized_by=None,
+            local_only_enforced=True,
+        )
+    if _is_non_human_authorizer(context.authorized_by):
+        return PrivacyDecision(
+            allowed=False,
+            data_classification=context.data_classification,
+            reason="non_human_authorizer_rejected",
+            authorized_by=None,
+            local_only_enforced=True,
+        )
+    if not (isinstance(context.reason, str) and context.reason.strip()):
+        return PrivacyDecision(
+            allowed=False,
+            data_classification=context.data_classification,
+            reason="missing_sensitive_cloud_authorization_reason",
             authorized_by=None,
             local_only_enforced=True,
         )

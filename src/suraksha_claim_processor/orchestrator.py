@@ -12,6 +12,7 @@ authority (``PENDING_HUMAN_DECISION``).
 
 from __future__ import annotations
 
+import contextlib
 import datetime as dt
 import time
 from concurrent.futures import ThreadPoolExecutor
@@ -38,6 +39,11 @@ from suraksha_claim_processor.human_review import (
     RecommendedAction,
 )
 from suraksha_claim_processor.ingestion import ingest_claim_package
+from suraksha_claim_processor.llm.privacy import (
+    CloudPrivacyPolicy,
+    PrivacyRequestContext,
+    evaluate_cloud_privacy,
+)
 from suraksha_claim_processor.llm.protocol import StructuredJsonClient
 from suraksha_claim_processor.llm.routed_client import RoutedLLMClient
 from suraksha_claim_processor.llm_client import OllamaClient, OllamaConfig
@@ -70,6 +76,8 @@ class AgentOrchestrator:
         ollama_client: StructuredJsonClient | None = None,
         llm_client: StructuredJsonClient | None = None,
         routed_client: RoutedLLMClient | None = None,
+        privacy_context: PrivacyRequestContext | None = None,
+        cloud_privacy_policy: CloudPrivacyPolicy | None = None,
         max_replans: int = 2,
         authorized_officers: Iterable[str] | None = None,
         audit_log_path: str | Path | None = None,
@@ -93,6 +101,18 @@ class AgentOrchestrator:
         self.client: StructuredJsonClient = routed_client or llm_client or ollama_client or OllamaClient(
             config=ollama_config or OllamaConfig(),
             log_path=model_log_path,
+        )
+        if privacy_context is not None and not isinstance(privacy_context, PrivacyRequestContext):
+            raise TypeError("privacy_context must be a PrivacyRequestContext instance or None.")
+        if cloud_privacy_policy is not None and not isinstance(cloud_privacy_policy, CloudPrivacyPolicy):
+            raise TypeError("cloud_privacy_policy must be a CloudPrivacyPolicy instance or None.")
+        self.privacy_context: PrivacyRequestContext = (
+            privacy_context if privacy_context is not None else PrivacyRequestContext.sensitive_local_only()
+        )
+        self.cloud_privacy_policy: CloudPrivacyPolicy = (
+            cloud_privacy_policy
+            if cloud_privacy_policy is not None
+            else (routed_client.config.privacy_policy if routed_client is not None else CloudPrivacyPolicy())
         )
         self.glm_ocr_adapter: GlmOcrAdapter | None = glm_ocr_adapter
         if self.ocr_backend in ("glm_ocr", "glm_ocr_with_tesseract_fallback") and self.glm_ocr_adapter is None:
@@ -168,6 +188,66 @@ class AgentOrchestrator:
             res["audit_events"] = audit_events
             return res
 
+        # Privacy enforcement for direct cloud adapter injection or routed execution
+        direct_provider = getattr(self.client, "provider_name", None)
+        if self.routed_client is None and direct_provider in ("gemini", "groq"):
+            privacy_eval = evaluate_cloud_privacy(self.cloud_privacy_policy, self.privacy_context)
+            log_event("cloud_privacy_evaluated", privacy_eval.to_dict())
+            if not privacy_eval.allowed:
+                empty_ing = {
+                    "documents": [],
+                    "document_count": 0,
+                    "missing_documents": [],
+                    "duplicate_documents": [],
+                    "consistency_issues": [],
+                    "mean_ocr_confidence": None,
+                    "ocr_confidence_available": False,
+                }
+                agent_timings_ms["total_pipeline_ms"] = round((time.perf_counter() - t_start) * 1000.0, 2)
+                return self._safe_escalation_result(
+                    claim_id=claim_id,
+                    plan_dict=None,
+                    planner_valid=False,
+                    error_reason=f"CLOUD_PRIVACY_BLOCKED ({privacy_eval.reason})",
+                    issue_categories=[IssueCategory.HUMAN_DECISION_PENDING.value],
+                    raw_ing=empty_ing,
+                    replan_events=replan_events,
+                    agent_timings_ms=agent_timings_ms,
+                    audit_events=audit_events,
+                    task_outputs={},
+                    trace=[],
+                )
+        elif self.routed_client is not None:
+            privacy_eval = evaluate_cloud_privacy(self.routed_client.config.privacy_policy, self.privacy_context)
+            log_event("cloud_privacy_evaluated", privacy_eval.to_dict())
+
+        scope = (
+            self.routed_client.scoped_privacy_context(self.privacy_context)
+            if self.routed_client is not None
+            else contextlib.nullcontext()
+        )
+        with scope:
+            return self._process_claim_llm_stages(
+                claim_id=claim_id,
+                docs_path=docs_path,
+                t_start=t_start,
+                audit_events=audit_events,
+                agent_timings_ms=agent_timings_ms,
+                replan_events=replan_events,
+                log_event=log_event,
+            )
+
+    def _process_claim_llm_stages(
+        self,
+        *,
+        claim_id: str,
+        docs_path: Path,
+        t_start: float,
+        audit_events: list[dict[str, Any]],
+        agent_timings_ms: dict[str, float],
+        replan_events: list[dict[str, Any]],
+        log_event: Any,
+    ) -> dict[str, Any]:
         # Sequential memory protection on 16 GB hosts: unload Qwen before loading GLM-OCR
         unload_ms = 0.0
         ollama_adapter = (
