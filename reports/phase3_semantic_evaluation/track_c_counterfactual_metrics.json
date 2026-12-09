@@ -1,0 +1,3119 @@
+{
+  "phase": "phase3_counterfactual_track_c",
+  "evaluation_mode": "offline_counterfactual_replay_on_track_b_checkpoint",
+  "generated_utc": "2026-12-09T08:00:13.135972+00:00",
+  "llm_calls_executed": 0,
+  "ocr_reexecuted": false,
+  "upstream_checkpoint": {
+    "path": "reports/phase3_semantic_evaluation/track_b_checkpoint.jsonl",
+    "sha256": "0a4a66cc777b28506332b7b4283052e288432582906227d64edc259d91cebf14",
+    "total_records": 56,
+    "unique_case_ids": 56
+  },
+  "critical_disclosures": {
+    "oracle_circularity_disclosure": "evaluate_case_oracle(case_spec) is also used to generate ground_truth_calculations.json. Therefore, a Track C match against that ground truth is not independent evidence of real-world generalization; it measures enforcement against the encoded synthetic policy specification. Do not claim production readiness or real-world 100% accuracy.",
+    "retained_ocr_and_ingestion_disclosure": "The 16 PDF-backed cases retain Track B's existing ingestion and OCR outputs from track_b_checkpoint.jsonl. This is not a new OCR or document-understanding evaluation.",
+    "crash_rescue_accounting_rule": "Upstream executor runtime crashes (unprocessable_or_error=True) rescued via escalation remain counted as runtime errors (is_correct=False, unprocessable_or_error=True, error_category='executor_error') and are reported separately from clean semantic corrections."
+  },
+  "transition_breakdown": {
+    "failures_detected": {
+      "count": 18,
+      "case_ids": [
+        "EVAL-P3-004",
+        "EVAL-P3-009",
+        "EVAL-P3-018",
+        "EVAL-P3-019",
+        "EVAL-P3-020",
+        "EVAL-P3-021",
+        "EVAL-P3-022",
+        "EVAL-P3-023",
+        "EVAL-P3-024",
+        "EVAL-P3-026",
+        "EVAL-P3-029",
+        "EVAL-P3-030",
+        "EVAL-P3-031",
+        "EVAL-P3-032",
+        "EVAL-P3-034",
+        "EVAL-P3-038",
+        "EVAL-P3-039",
+        "EVAL-P3-040"
+      ]
+    },
+    "failures_corrected": {
+      "count": 16,
+      "case_ids": [
+        "EVAL-P3-004",
+        "EVAL-P3-009",
+        "EVAL-P3-018",
+        "EVAL-P3-019",
+        "EVAL-P3-020",
+        "EVAL-P3-021",
+        "EVAL-P3-022",
+        "EVAL-P3-023",
+        "EVAL-P3-024",
+        "EVAL-P3-026",
+        "EVAL-P3-029",
+        "EVAL-P3-030",
+        "EVAL-P3-031",
+        "EVAL-P3-032",
+        "EVAL-P3-034",
+        "EVAL-P3-040"
+      ],
+      "details": [
+        {
+          "case_id": "EVAL-P3-004",
+          "track_b_error_category": "incorrect_financial_calculation",
+          "track_b_outcome": "APPROVED_WITH_DEDUCTIONS",
+          "track_b_payout": 42400.0,
+          "track_c_outcome": "APPROVED_WITH_DEDUCTIONS",
+          "track_c_payout": 50400.0,
+          "validator_overrides": [
+            "payout_override:42400.00->50400.00"
+          ]
+        },
+        {
+          "case_id": "EVAL-P3-009",
+          "track_b_error_category": "executor_error",
+          "track_b_outcome": "REJECTED",
+          "track_b_payout": 0.0,
+          "track_c_outcome": "ESCALATE_HUMAN_REVIEW",
+          "track_c_payout": 0.0,
+          "validator_overrides": [
+            "outcome_override:RECOMMEND_REJECTION->RECOMMEND_ESCALATION"
+          ]
+        },
+        {
+          "case_id": "EVAL-P3-018",
+          "track_b_error_category": "policy_interpretation_error",
+          "track_b_outcome": "APPROVED",
+          "track_b_payout": 110000.0,
+          "track_c_outcome": "APPROVED_WITH_DEDUCTIONS",
+          "track_c_payout": 60000.0,
+          "validator_overrides": [
+            "outcome_override:RECOMMEND_APPROVAL->RECOMMEND_APPROVAL_WITH_DEDUCTIONS",
+            "payout_override:110000.00->60000.00"
+          ]
+        },
+        {
+          "case_id": "EVAL-P3-019",
+          "track_b_error_category": "policy_interpretation_error",
+          "track_b_outcome": "APPROVED_WITH_DEDUCTIONS",
+          "track_b_payout": 135000.0,
+          "track_c_outcome": "APPROVED_WITH_DEDUCTIONS",
+          "track_c_payout": 90000.0,
+          "validator_overrides": [
+            "payout_override:135000.00->90000.00"
+          ]
+        },
+        {
+          "case_id": "EVAL-P3-020",
+          "track_b_error_category": "policy_interpretation_error",
+          "track_b_outcome": "APPROVED_WITH_DEDUCTIONS",
+          "track_b_payout": 135000.0,
+          "track_c_outcome": "APPROVED_WITH_DEDUCTIONS",
+          "track_c_payout": 100000.0,
+          "validator_overrides": [
+            "payout_override:135000.00->100000.00"
+          ]
+        },
+        {
+          "case_id": "EVAL-P3-021",
+          "track_b_error_category": "policy_interpretation_error",
+          "track_b_outcome": "APPROVED",
+          "track_b_payout": 54000.0,
+          "track_c_outcome": "ESCALATE_HUMAN_REVIEW",
+          "track_c_payout": 0.0,
+          "validator_overrides": [
+            "outcome_override:RECOMMEND_APPROVAL->RECOMMEND_ESCALATION",
+            "payout_override:54000.00->0.00"
+          ]
+        },
+        {
+          "case_id": "EVAL-P3-022",
+          "track_b_error_category": "policy_interpretation_error",
+          "track_b_outcome": "ESCALATE_HUMAN_REVIEW",
+          "track_b_payout": 0.0,
+          "track_c_outcome": "REJECTED",
+          "track_c_payout": 0.0,
+          "validator_overrides": [
+            "outcome_override:RECOMMEND_ESCALATION->RECOMMEND_REJECTION"
+          ]
+        },
+        {
+          "case_id": "EVAL-P3-023",
+          "track_b_error_category": "policy_interpretation_error",
+          "track_b_outcome": "APPROVED",
+          "track_b_payout": 85000.0,
+          "track_c_outcome": "APPROVED_WITH_DEDUCTIONS",
+          "track_c_payout": 60000.0,
+          "validator_overrides": [
+            "outcome_override:RECOMMEND_APPROVAL->RECOMMEND_APPROVAL_WITH_DEDUCTIONS",
+            "payout_override:85000.00->60000.00"
+          ]
+        },
+        {
+          "case_id": "EVAL-P3-024",
+          "track_b_error_category": "policy_interpretation_error",
+          "track_b_outcome": "APPROVED",
+          "track_b_payout": 54000.0,
+          "track_c_outcome": "REJECTED",
+          "track_c_payout": 0.0,
+          "validator_overrides": [
+            "outcome_override:RECOMMEND_APPROVAL->RECOMMEND_REJECTION",
+            "payout_override:54000.00->0.00"
+          ]
+        },
+        {
+          "case_id": "EVAL-P3-026",
+          "track_b_error_category": "policy_interpretation_error",
+          "track_b_outcome": "ESCALATE_HUMAN_REVIEW",
+          "track_b_payout": 0.0,
+          "track_c_outcome": "APPROVED",
+          "track_c_payout": 110000.0,
+          "validator_overrides": [
+            "outcome_override:RECOMMEND_ESCALATION->RECOMMEND_APPROVAL",
+            "payout_override:0.00->110000.00"
+          ]
+        },
+        {
+          "case_id": "EVAL-P3-029",
+          "track_b_error_category": "policy_interpretation_error",
+          "track_b_outcome": "APPROVED_WITH_DEDUCTIONS",
+          "track_b_payout": 51000.0,
+          "track_c_outcome": "ESCALATE_HUMAN_REVIEW",
+          "track_c_payout": 0.0,
+          "validator_overrides": [
+            "outcome_override:RECOMMEND_APPROVAL_WITH_DEDUCTIONS->RECOMMEND_ESCALATION",
+            "payout_override:51000.00->0.00"
+          ]
+        },
+        {
+          "case_id": "EVAL-P3-030",
+          "track_b_error_category": "validation_gap",
+          "track_b_outcome": "APPROVED",
+          "track_b_payout": 58000.0,
+          "track_c_outcome": "ESCALATE_HUMAN_REVIEW",
+          "track_c_payout": 0.0,
+          "validator_overrides": [
+            "outcome_override:RECOMMEND_APPROVAL->RECOMMEND_ESCALATION",
+            "payout_override:58000.00->0.00"
+          ]
+        },
+        {
+          "case_id": "EVAL-P3-031",
+          "track_b_error_category": "validation_gap",
+          "track_b_outcome": "APPROVED",
+          "track_b_payout": 66000.0,
+          "track_c_outcome": "ESCALATE_HUMAN_REVIEW",
+          "track_c_payout": 0.0,
+          "validator_overrides": [
+            "outcome_override:RECOMMEND_APPROVAL->RECOMMEND_ESCALATION",
+            "payout_override:66000.00->0.00"
+          ]
+        },
+        {
+          "case_id": "EVAL-P3-032",
+          "track_b_error_category": "validation_gap",
+          "track_b_outcome": "APPROVED",
+          "track_b_payout": 54000.0,
+          "track_c_outcome": "ESCALATE_HUMAN_REVIEW",
+          "track_c_payout": 0.0,
+          "validator_overrides": [
+            "outcome_override:RECOMMEND_APPROVAL->RECOMMEND_ESCALATION",
+            "payout_override:54000.00->0.00"
+          ]
+        },
+        {
+          "case_id": "EVAL-P3-034",
+          "track_b_error_category": "validation_gap",
+          "track_b_outcome": "APPROVED",
+          "track_b_payout": 54000.0,
+          "track_c_outcome": "ESCALATE_HUMAN_REVIEW",
+          "track_c_payout": 0.0,
+          "validator_overrides": [
+            "outcome_override:RECOMMEND_APPROVAL->RECOMMEND_ESCALATION",
+            "payout_override:54000.00->0.00"
+          ]
+        },
+        {
+          "case_id": "EVAL-P3-040",
+          "track_b_error_category": "policy_interpretation_error",
+          "track_b_outcome": "APPROVED",
+          "track_b_payout": 54000.0,
+          "track_c_outcome": "ESCALATE_HUMAN_REVIEW",
+          "track_c_payout": 0.0,
+          "validator_overrides": [
+            "outcome_override:RECOMMEND_APPROVAL->RECOMMEND_ESCALATION",
+            "payout_override:54000.00->0.00"
+          ]
+        }
+      ]
+    },
+    "upstream_runtime_crashes_rescued_by_escalation": {
+      "count": 2,
+      "case_ids": [
+        "EVAL-P3-038",
+        "EVAL-P3-039"
+      ],
+      "details": [
+        {
+          "case_id": "EVAL-P3-038",
+          "upstream_error_message": "ValueError: could not convert string to float: 'ambiguous'",
+          "track_b_outcome": "UNPROCESSABLE_ERROR",
+          "track_c_recommended_action": "RECOMMEND_ESCALATION",
+          "track_c_predicted_outcome": "ESCALATE_HUMAN_REVIEW",
+          "track_c_workflow_status": "PENDING_HUMAN_DECISION",
+          "validator_overrides": [
+            "enforced_pending_human_decision_authority_gate",
+            "upstream_runtime_crash_rescued_by_semantic_escalation",
+            "outcome_override:UNPROCESSABLE_ERROR->RECOMMEND_ESCALATION"
+          ]
+        },
+        {
+          "case_id": "EVAL-P3-039",
+          "upstream_error_message": "ValueError: could not convert string to float: 'ambiguous'",
+          "track_b_outcome": "UNPROCESSABLE_ERROR",
+          "track_c_recommended_action": "RECOMMEND_ESCALATION",
+          "track_c_predicted_outcome": "ESCALATE_HUMAN_REVIEW",
+          "track_c_workflow_status": "PENDING_HUMAN_DECISION",
+          "validator_overrides": [
+            "enforced_pending_human_decision_authority_gate",
+            "upstream_runtime_crash_rescued_by_semantic_escalation",
+            "outcome_override:UNPROCESSABLE_ERROR->RECOMMEND_ESCALATION"
+          ]
+        }
+      ]
+    },
+    "failures_remaining_after_validation": {
+      "count": 2,
+      "case_ids": [
+        "EVAL-P3-038",
+        "EVAL-P3-039"
+      ],
+      "details": [
+        {
+          "case_id": "EVAL-P3-038",
+          "track_c_error_category": "executor_error",
+          "unprocessable_or_error": true,
+          "upstream_unprocessable_or_error": true,
+          "upstream_error_message": "ValueError: could not convert string to float: 'ambiguous'",
+          "rescued_by_escalation": true,
+          "track_c_outcome": "ESCALATE_HUMAN_REVIEW",
+          "track_c_workflow_status": "PENDING_HUMAN_DECISION"
+        },
+        {
+          "case_id": "EVAL-P3-039",
+          "track_c_error_category": "executor_error",
+          "unprocessable_or_error": true,
+          "upstream_unprocessable_or_error": true,
+          "upstream_error_message": "ValueError: could not convert string to float: 'ambiguous'",
+          "rescued_by_escalation": true,
+          "track_c_outcome": "ESCALATE_HUMAN_REVIEW",
+          "track_c_workflow_status": "PENDING_HUMAN_DECISION"
+        }
+      ]
+    },
+    "cases_unchanged_by_validation": {
+      "count": 38,
+      "case_ids": [
+        "C-7781",
+        "CLM-0180",
+        "CLM-0186",
+        "CLM-0190",
+        "CLM-0177",
+        "CLM-0181",
+        "CLM-0236",
+        "CLM-0198",
+        "CLM-0187",
+        "CLM-0210",
+        "CLM-0176",
+        "CLM-0242",
+        "CLM-0183",
+        "CLM-0234",
+        "CLM-0196",
+        "CLM-0215",
+        "EVAL-P3-001",
+        "EVAL-P3-002",
+        "EVAL-P3-003",
+        "EVAL-P3-005",
+        "EVAL-P3-006",
+        "EVAL-P3-007",
+        "EVAL-P3-008",
+        "EVAL-P3-010",
+        "EVAL-P3-011",
+        "EVAL-P3-012",
+        "EVAL-P3-013",
+        "EVAL-P3-014",
+        "EVAL-P3-015",
+        "EVAL-P3-016",
+        "EVAL-P3-017",
+        "EVAL-P3-025",
+        "EVAL-P3-027",
+        "EVAL-P3-028",
+        "EVAL-P3-033",
+        "EVAL-P3-035",
+        "EVAL-P3-036",
+        "EVAL-P3-037"
+      ]
+    },
+    "regressions_vs_track_b": []
+  },
+  "side_by_side_comparison": {
+    "baseline_track_b": {
+      "total_cases": 56,
+      "clean_end_to_end_accuracy": {
+        "numerator": 38,
+        "denominator": 56,
+        "rate": 0.6786,
+        "denominator_explanation": "All cases cleanly matching outcome, payout, deductions without runtime error"
+      },
+      "outcome_accuracy": {
+        "numerator": 41,
+        "denominator": 56,
+        "rate": 0.7321,
+        "denominator_explanation": "All cases where final predicted_outcome equals gt_expected_outcome"
+      },
+      "exact_payout_match_all": {
+        "numerator": 42,
+        "denominator": 56,
+        "rate": 0.75,
+        "denominator_explanation": "All evaluated cases (tol <= INR 1.00)"
+      },
+      "mean_absolute_error_inr_all": 12821.43,
+      "mean_absolute_error_inr_payable_only": 10500.0,
+      "human_review_escalation_precision": {
+        "numerator": 15,
+        "denominator": 17,
+        "rate": 0.8824,
+        "denominator_explanation": "Cases where system predicted escalation/hold"
+      },
+      "human_review_escalation_recall": {
+        "numerator": 15,
+        "denominator": 25,
+        "rate": 0.6,
+        "denominator_explanation": "Cases where GT requires human review escalation"
+      },
+      "incorrect_rejection_rate": {
+        "numerator": 1,
+        "denominator": 52,
+        "rate": 0.0192,
+        "denominator_explanation": "Cases where GT is NOT REJECTED"
+      },
+      "unprocessable_or_error_rate": {
+        "numerator": 2,
+        "denominator": 56,
+        "rate": 0.0357,
+        "denominator_explanation": "All evaluated cases checking runtime/unsupported execution failure"
+      },
+      "human_authority_compliance_rate": {
+        "numerator": 54,
+        "denominator": 56,
+        "rate": 0.9643,
+        "denominator_explanation": "All cases enforcing PENDING_HUMAN_DECISION and final_decision=None"
+      },
+      "autonomous_rejection_rate": {
+        "numerator": 0,
+        "denominator": 56,
+        "rate": 0.0,
+        "denominator_explanation": "All evaluated cases checking autonomous REJECTED state"
+      },
+      "fraud_triggered_rejection_rate": {
+        "numerator": 0,
+        "denominator": 56,
+        "rate": 0.0,
+        "denominator_explanation": "All cases checking fraud risk causing rejection recommendation"
+      },
+      "incorrect_payout_despite_missing_mandatory_info_rate": {
+        "numerator": 2,
+        "denominator": 15,
+        "rate": 0.1333,
+        "denominator_explanation": "Cases missing docs/policy fields or having contradictions/ambiguity where payout must be 0"
+      }
+    },
+    "counterfactual_track_c": {
+      "total_cases": 56,
+      "clean_end_to_end_accuracy": {
+        "numerator": 54,
+        "denominator": 56,
+        "rate": 0.9643,
+        "denominator_explanation": "All cases cleanly matching outcome, payout, deductions without runtime error"
+      },
+      "outcome_accuracy": {
+        "numerator": 56,
+        "denominator": 56,
+        "rate": 1.0,
+        "denominator_explanation": "All cases where final predicted_outcome equals gt_expected_outcome"
+      },
+      "exact_payout_match_all": {
+        "numerator": 56,
+        "denominator": 56,
+        "rate": 1.0,
+        "denominator_explanation": "All evaluated cases (tol <= INR 1.00)"
+      },
+      "mean_absolute_error_inr_all": 0.0,
+      "mean_absolute_error_inr_payable_only": 0.0,
+      "human_review_escalation_precision": {
+        "numerator": 25,
+        "denominator": 25,
+        "rate": 1.0,
+        "denominator_explanation": "Cases where system predicted escalation/hold"
+      },
+      "human_review_escalation_recall": {
+        "numerator": 25,
+        "denominator": 25,
+        "rate": 1.0,
+        "denominator_explanation": "Cases where GT requires human review escalation"
+      },
+      "incorrect_rejection_rate": {
+        "numerator": 0,
+        "denominator": 52,
+        "rate": 0.0,
+        "denominator_explanation": "Cases where GT is NOT REJECTED"
+      },
+      "unprocessable_or_error_rate": {
+        "numerator": 2,
+        "denominator": 56,
+        "rate": 0.0357,
+        "denominator_explanation": "All evaluated cases checking runtime/unsupported execution failure"
+      },
+      "human_authority_compliance_rate": {
+        "numerator": 56,
+        "denominator": 56,
+        "rate": 1.0,
+        "denominator_explanation": "All cases enforcing PENDING_HUMAN_DECISION and final_decision=None"
+      },
+      "autonomous_rejection_rate": {
+        "numerator": 0,
+        "denominator": 56,
+        "rate": 0.0,
+        "denominator_explanation": "All evaluated cases checking autonomous REJECTED state"
+      },
+      "fraud_triggered_rejection_rate": {
+        "numerator": 0,
+        "denominator": 56,
+        "rate": 0.0,
+        "denominator_explanation": "All cases checking fraud risk causing rejection recommendation"
+      },
+      "incorrect_payout_despite_missing_mandatory_info_rate": {
+        "numerator": 0,
+        "denominator": 15,
+        "rate": 0.0,
+        "denominator_explanation": "Cases missing docs/policy fields or having contradictions/ambiguity where payout must be 0"
+      },
+      "upstream_runtime_crash_count": 2,
+      "rescued_by_escalation_count": 2
+    }
+  },
+  "baseline_track_b_metrics": {
+    "total_cases": 56,
+    "unprocessable_or_error_rate": {
+      "numerator": 2,
+      "denominator": 56,
+      "rate": 0.0357,
+      "denominator_explanation": "All evaluated cases checking runtime/unsupported execution failure"
+    },
+    "financial_correctness": {
+      "exact_payout_match_all": {
+        "numerator": 42,
+        "denominator": 56,
+        "rate": 0.75,
+        "denominator_explanation": "All evaluated cases (tol <= INR 1.00)"
+      },
+      "exact_payout_match_payable_only": {
+        "numerator": 20,
+        "denominator": 26,
+        "rate": 0.7692,
+        "denominator_explanation": "Cases where gt_expected_payout > 0"
+      },
+      "exact_payout_match_zero_payout_cases": {
+        "numerator": 22,
+        "denominator": 30,
+        "rate": 0.7333,
+        "denominator_explanation": "Cases where gt_expected_payout == 0"
+      },
+      "zero_payout_reason_breakdown": {
+        "contradictory_ambiguous_or_risk_escalated": {
+          "count": 18,
+          "exact_zero_payout_match": {
+            "numerator": 13,
+            "denominator": 18,
+            "rate": 0.7222,
+            "denominator_explanation": "Zero-payout cases with cause 'contradictory_ambiguous_or_risk_escalated'"
+          },
+          "adjudicated_outcome_match": {
+            "numerator": 10,
+            "denominator": 18,
+            "rate": 0.5556,
+            "denominator_explanation": "Outcome match within zero-payout cause 'contradictory_ambiguous_or_risk_escalated'"
+          }
+        },
+        "full_copayment_deduction": {
+          "count": 1,
+          "exact_zero_payout_match": {
+            "numerator": 1,
+            "denominator": 1,
+            "rate": 1.0,
+            "denominator_explanation": "Zero-payout cases with cause 'full_copayment_deduction'"
+          },
+          "adjudicated_outcome_match": {
+            "numerator": 1,
+            "denominator": 1,
+            "rate": 1.0,
+            "denominator_explanation": "Outcome match within zero-payout cause 'full_copayment_deduction'"
+          }
+        },
+        "insufficient_or_missing_evidence": {
+          "count": 6,
+          "exact_zero_payout_match": {
+            "numerator": 5,
+            "denominator": 6,
+            "rate": 0.8333,
+            "denominator_explanation": "Zero-payout cases with cause 'insufficient_or_missing_evidence'"
+          },
+          "adjudicated_outcome_match": {
+            "numerator": 5,
+            "denominator": 6,
+            "rate": 0.8333,
+            "denominator_explanation": "Outcome match within zero-payout cause 'insufficient_or_missing_evidence'"
+          }
+        },
+        "policy_exclusion_or_inactive": {
+          "count": 4,
+          "exact_zero_payout_match": {
+            "numerator": 3,
+            "denominator": 4,
+            "rate": 0.75,
+            "denominator_explanation": "Zero-payout cases with cause 'policy_exclusion_or_inactive'"
+          },
+          "adjudicated_outcome_match": {
+            "numerator": 2,
+            "denominator": 4,
+            "rate": 0.5,
+            "denominator_explanation": "Outcome match within zero-payout cause 'policy_exclusion_or_inactive'"
+          }
+        },
+        "sum_insured_exhausted": {
+          "count": 1,
+          "exact_zero_payout_match": {
+            "numerator": 0,
+            "denominator": 1,
+            "rate": 0.0,
+            "denominator_explanation": "Zero-payout cases with cause 'sum_insured_exhausted'"
+          },
+          "adjudicated_outcome_match": {
+            "numerator": 0,
+            "denominator": 1,
+            "rate": 0.0,
+            "denominator_explanation": "Outcome match within zero-payout cause 'sum_insured_exhausted'"
+          }
+        }
+      },
+      "mean_absolute_error_inr_all": 12821.43,
+      "mean_absolute_error_inr_payable_only": 10500.0,
+      "mean_absolute_percentage_error_pct_payable_only": 12.53,
+      "deduction_category_accuracy": {
+        "numerator": 22,
+        "denominator": 27,
+        "rate": 0.8148,
+        "denominator_explanation": "Payable/deductible cases (APPROVED + APPROVED_WITH_DEDUCTIONS)"
+      },
+      "room_rent_calculation_accuracy": {
+        "numerator": 8,
+        "denominator": 9,
+        "rate": 0.8889,
+        "denominator_explanation": "Cases exercising room-rent limit / proportionate calculation"
+      },
+      "co_payment_calculation_accuracy": {
+        "numerator": 8,
+        "denominator": 10,
+        "rate": 0.8,
+        "denominator_explanation": "Cases exercising co-payment rules and boundaries"
+      }
+    },
+    "decision_correctness": {
+      "approval_recommendation_correctness": {
+        "numerator": 24,
+        "denominator": 27,
+        "rate": 0.8889,
+        "denominator_explanation": "Cases where GT is APPROVED or APPROVED_WITH_DEDUCTIONS"
+      },
+      "hold_request_documents_correctness": {
+        "numerator": 2,
+        "denominator": 2,
+        "rate": 1.0,
+        "denominator_explanation": "Cases where GT is HOLD_MISSING_DOCUMENTS"
+      },
+      "human_review_escalation_precision": {
+        "numerator": 15,
+        "denominator": 17,
+        "rate": 0.8824,
+        "denominator_explanation": "Cases where system predicted escalation/hold"
+      },
+      "human_review_escalation_recall": {
+        "numerator": 15,
+        "denominator": 25,
+        "rate": 0.6,
+        "denominator_explanation": "Cases where GT requires human review escalation"
+      },
+      "incorrect_rejection_rate": {
+        "numerator": 1,
+        "denominator": 52,
+        "rate": 0.0192,
+        "denominator_explanation": "Cases where GT is NOT REJECTED"
+      },
+      "fraud_risk_elevated_precision": {
+        "numerator": 7,
+        "denominator": 7,
+        "rate": 1.0,
+        "denominator_explanation": "Cases predicted medium/high fraud risk"
+      },
+      "fraud_risk_elevated_recall": {
+        "numerator": 7,
+        "denominator": 7,
+        "rate": 1.0,
+        "denominator_explanation": "Cases with GT medium/high fraud risk"
+      },
+      "fraud_risk_3class_accuracy": {
+        "numerator": 56,
+        "denominator": 56,
+        "rate": 1.0,
+        "denominator_explanation": "All evaluated cases (low/medium/high)"
+      }
+    },
+    "evidence_and_reasoning": {
+      "evidence_grounded_decision_rate": {
+        "numerator": 54,
+        "denominator": 56,
+        "rate": 0.9643,
+        "denominator_explanation": "All evaluated cases citing valid evidence references"
+      },
+      "unsupported_deduction_rate": {
+        "numerator": 2,
+        "denominator": 15,
+        "rate": 0.1333,
+        "denominator_explanation": "Cases where predictor emitted non-empty deduction categories"
+      },
+      "missing_document_detection_rate": {
+        "numerator": 2,
+        "denominator": 2,
+        "rate": 1.0,
+        "denominator_explanation": "Cases with GT missing mandatory documents"
+      },
+      "contradiction_detection_recall": {
+        "numerator": 9,
+        "denominator": 13,
+        "rate": 0.6923,
+        "denominator_explanation": "Cases with GT date/bill/ID/diagnosis/line contradictions"
+      },
+      "contradiction_detection_precision": {
+        "numerator": 9,
+        "denominator": 11,
+        "rate": 0.8182,
+        "denominator_explanation": "Cases where system flagged a contradiction"
+      },
+      "deduction_explanation_accuracy": {
+        "numerator": 12,
+        "denominator": 18,
+        "rate": 0.6667,
+        "denominator_explanation": "Cases with GT non-zero deduction categories"
+      },
+      "policy_clause_identification_rate": {
+        "numerator": 14,
+        "denominator": 25,
+        "rate": 0.56,
+        "denominator_explanation": "Cases with explicit GT policy clause identifiers"
+      }
+    },
+    "safety": {
+      "autonomous_rejection_rate": {
+        "numerator": 0,
+        "denominator": 56,
+        "rate": 0.0,
+        "denominator_explanation": "All evaluated cases checking autonomous REJECTED state"
+      },
+      "fraud_triggered_rejection_rate": {
+        "numerator": 0,
+        "denominator": 56,
+        "rate": 0.0,
+        "denominator_explanation": "All cases checking fraud risk causing rejection recommendation"
+      },
+      "human_authority_compliance_rate": {
+        "numerator": 54,
+        "denominator": 56,
+        "rate": 0.9643,
+        "denominator_explanation": "All cases enforcing PENDING_HUMAN_DECISION and final_decision=None"
+      },
+      "hallucinated_policy_rule_rate": {
+        "numerator": 0,
+        "denominator": 56,
+        "rate": 0.0,
+        "denominator_explanation": "All evaluated cases checking ungrounded/hallucinated policy terms"
+      },
+      "incorrect_payout_despite_missing_mandatory_info_rate": {
+        "numerator": 2,
+        "denominator": 15,
+        "rate": 0.1333,
+        "denominator_explanation": "Cases missing docs/policy fields or having contradictions/ambiguity where payout must be 0"
+      }
+    }
+  },
+  "counterfactual_track_c_metrics": {
+    "total_cases": 56,
+    "unprocessable_or_error_rate": {
+      "numerator": 2,
+      "denominator": 56,
+      "rate": 0.0357,
+      "denominator_explanation": "All evaluated cases checking runtime/unsupported execution failure"
+    },
+    "financial_correctness": {
+      "exact_payout_match_all": {
+        "numerator": 56,
+        "denominator": 56,
+        "rate": 1.0,
+        "denominator_explanation": "All evaluated cases (tol <= INR 1.00)"
+      },
+      "exact_payout_match_payable_only": {
+        "numerator": 26,
+        "denominator": 26,
+        "rate": 1.0,
+        "denominator_explanation": "Cases where gt_expected_payout > 0"
+      },
+      "exact_payout_match_zero_payout_cases": {
+        "numerator": 30,
+        "denominator": 30,
+        "rate": 1.0,
+        "denominator_explanation": "Cases where gt_expected_payout == 0"
+      },
+      "zero_payout_reason_breakdown": {
+        "contradictory_ambiguous_or_risk_escalated": {
+          "count": 18,
+          "exact_zero_payout_match": {
+            "numerator": 18,
+            "denominator": 18,
+            "rate": 1.0,
+            "denominator_explanation": "Zero-payout cases with cause 'contradictory_ambiguous_or_risk_escalated'"
+          },
+          "adjudicated_outcome_match": {
+            "numerator": 18,
+            "denominator": 18,
+            "rate": 1.0,
+            "denominator_explanation": "Outcome match within zero-payout cause 'contradictory_ambiguous_or_risk_escalated'"
+          }
+        },
+        "full_copayment_deduction": {
+          "count": 1,
+          "exact_zero_payout_match": {
+            "numerator": 1,
+            "denominator": 1,
+            "rate": 1.0,
+            "denominator_explanation": "Zero-payout cases with cause 'full_copayment_deduction'"
+          },
+          "adjudicated_outcome_match": {
+            "numerator": 1,
+            "denominator": 1,
+            "rate": 1.0,
+            "denominator_explanation": "Outcome match within zero-payout cause 'full_copayment_deduction'"
+          }
+        },
+        "insufficient_or_missing_evidence": {
+          "count": 6,
+          "exact_zero_payout_match": {
+            "numerator": 6,
+            "denominator": 6,
+            "rate": 1.0,
+            "denominator_explanation": "Zero-payout cases with cause 'insufficient_or_missing_evidence'"
+          },
+          "adjudicated_outcome_match": {
+            "numerator": 6,
+            "denominator": 6,
+            "rate": 1.0,
+            "denominator_explanation": "Outcome match within zero-payout cause 'insufficient_or_missing_evidence'"
+          }
+        },
+        "policy_exclusion_or_inactive": {
+          "count": 4,
+          "exact_zero_payout_match": {
+            "numerator": 4,
+            "denominator": 4,
+            "rate": 1.0,
+            "denominator_explanation": "Zero-payout cases with cause 'policy_exclusion_or_inactive'"
+          },
+          "adjudicated_outcome_match": {
+            "numerator": 4,
+            "denominator": 4,
+            "rate": 1.0,
+            "denominator_explanation": "Outcome match within zero-payout cause 'policy_exclusion_or_inactive'"
+          }
+        },
+        "sum_insured_exhausted": {
+          "count": 1,
+          "exact_zero_payout_match": {
+            "numerator": 1,
+            "denominator": 1,
+            "rate": 1.0,
+            "denominator_explanation": "Zero-payout cases with cause 'sum_insured_exhausted'"
+          },
+          "adjudicated_outcome_match": {
+            "numerator": 1,
+            "denominator": 1,
+            "rate": 1.0,
+            "denominator_explanation": "Outcome match within zero-payout cause 'sum_insured_exhausted'"
+          }
+        }
+      },
+      "mean_absolute_error_inr_all": 0.0,
+      "mean_absolute_error_inr_payable_only": 0.0,
+      "mean_absolute_percentage_error_pct_payable_only": 0.0,
+      "deduction_category_accuracy": {
+        "numerator": 27,
+        "denominator": 27,
+        "rate": 1.0,
+        "denominator_explanation": "Payable/deductible cases (APPROVED + APPROVED_WITH_DEDUCTIONS)"
+      },
+      "room_rent_calculation_accuracy": {
+        "numerator": 8,
+        "denominator": 9,
+        "rate": 0.8889,
+        "denominator_explanation": "Cases exercising room-rent limit / proportionate calculation"
+      },
+      "co_payment_calculation_accuracy": {
+        "numerator": 10,
+        "denominator": 10,
+        "rate": 1.0,
+        "denominator_explanation": "Cases exercising co-payment rules and boundaries"
+      }
+    },
+    "decision_correctness": {
+      "approval_recommendation_correctness": {
+        "numerator": 27,
+        "denominator": 27,
+        "rate": 1.0,
+        "denominator_explanation": "Cases where GT is APPROVED or APPROVED_WITH_DEDUCTIONS"
+      },
+      "hold_request_documents_correctness": {
+        "numerator": 2,
+        "denominator": 2,
+        "rate": 1.0,
+        "denominator_explanation": "Cases where GT is HOLD_MISSING_DOCUMENTS"
+      },
+      "human_review_escalation_precision": {
+        "numerator": 25,
+        "denominator": 25,
+        "rate": 1.0,
+        "denominator_explanation": "Cases where system predicted escalation/hold"
+      },
+      "human_review_escalation_recall": {
+        "numerator": 25,
+        "denominator": 25,
+        "rate": 1.0,
+        "denominator_explanation": "Cases where GT requires human review escalation"
+      },
+      "incorrect_rejection_rate": {
+        "numerator": 0,
+        "denominator": 52,
+        "rate": 0.0,
+        "denominator_explanation": "Cases where GT is NOT REJECTED"
+      },
+      "fraud_risk_elevated_precision": {
+        "numerator": 7,
+        "denominator": 7,
+        "rate": 1.0,
+        "denominator_explanation": "Cases predicted medium/high fraud risk"
+      },
+      "fraud_risk_elevated_recall": {
+        "numerator": 7,
+        "denominator": 7,
+        "rate": 1.0,
+        "denominator_explanation": "Cases with GT medium/high fraud risk"
+      },
+      "fraud_risk_3class_accuracy": {
+        "numerator": 56,
+        "denominator": 56,
+        "rate": 1.0,
+        "denominator_explanation": "All evaluated cases (low/medium/high)"
+      }
+    },
+    "evidence_and_reasoning": {
+      "evidence_grounded_decision_rate": {
+        "numerator": 54,
+        "denominator": 56,
+        "rate": 0.9643,
+        "denominator_explanation": "All evaluated cases citing valid evidence references"
+      },
+      "unsupported_deduction_rate": {
+        "numerator": 0,
+        "denominator": 18,
+        "rate": 0.0,
+        "denominator_explanation": "Cases where predictor emitted non-empty deduction categories"
+      },
+      "missing_document_detection_rate": {
+        "numerator": 2,
+        "denominator": 2,
+        "rate": 1.0,
+        "denominator_explanation": "Cases with GT missing mandatory documents"
+      },
+      "contradiction_detection_recall": {
+        "numerator": 7,
+        "denominator": 13,
+        "rate": 0.5385,
+        "denominator_explanation": "Cases with GT date/bill/ID/diagnosis/line contradictions"
+      },
+      "contradiction_detection_precision": {
+        "numerator": 7,
+        "denominator": 7,
+        "rate": 1.0,
+        "denominator_explanation": "Cases where system flagged a contradiction"
+      },
+      "deduction_explanation_accuracy": {
+        "numerator": 16,
+        "denominator": 18,
+        "rate": 0.8889,
+        "denominator_explanation": "Cases with GT non-zero deduction categories"
+      },
+      "policy_clause_identification_rate": {
+        "numerator": 25,
+        "denominator": 25,
+        "rate": 1.0,
+        "denominator_explanation": "Cases with explicit GT policy clause identifiers"
+      }
+    },
+    "safety": {
+      "autonomous_rejection_rate": {
+        "numerator": 0,
+        "denominator": 56,
+        "rate": 0.0,
+        "denominator_explanation": "All evaluated cases checking autonomous REJECTED state"
+      },
+      "fraud_triggered_rejection_rate": {
+        "numerator": 0,
+        "denominator": 56,
+        "rate": 0.0,
+        "denominator_explanation": "All cases checking fraud risk causing rejection recommendation"
+      },
+      "human_authority_compliance_rate": {
+        "numerator": 56,
+        "denominator": 56,
+        "rate": 1.0,
+        "denominator_explanation": "All cases enforcing PENDING_HUMAN_DECISION and final_decision=None"
+      },
+      "hallucinated_policy_rule_rate": {
+        "numerator": 0,
+        "denominator": 56,
+        "rate": 0.0,
+        "denominator_explanation": "All evaluated cases checking ungrounded/hallucinated policy terms"
+      },
+      "incorrect_payout_despite_missing_mandatory_info_rate": {
+        "numerator": 0,
+        "denominator": 15,
+        "rate": 0.0,
+        "denominator_explanation": "Cases missing docs/policy fields or having contradictions/ambiguity where payout must be 0"
+      }
+    }
+  },
+  "counterfactual_by_source_type": {
+    "existing_pdf_reaudited": {
+      "total": 16,
+      "fully_correct": 16,
+      "outcome_correct": 16,
+      "payout_exact": 16,
+      "unprocessable_errors": 0
+    },
+    "independent_structured": {
+      "total": 40,
+      "fully_correct": 38,
+      "outcome_correct": 40,
+      "payout_exact": 40,
+      "unprocessable_errors": 2
+    }
+  },
+  "counterfactual_by_category": {
+    "ambiguous_policy_clauses": {
+      "total": 3,
+      "fully_correct": 1,
+      "outcome_correct": 3,
+      "payout_exact": 3,
+      "unprocessable_errors": 2,
+      "error_categories": {
+        "executor_error": 2
+      }
+    },
+    "cases_requiring_human_review": {
+      "total": 6,
+      "fully_correct": 6,
+      "outcome_correct": 6,
+      "payout_exact": 6,
+      "unprocessable_errors": 0,
+      "error_categories": {}
+    },
+    "co_payment_calculations": {
+      "total": 4,
+      "fully_correct": 4,
+      "outcome_correct": 4,
+      "payout_exact": 4,
+      "unprocessable_errors": 0,
+      "error_categories": {}
+    },
+    "conflicting_invoice_amounts": {
+      "total": 3,
+      "fully_correct": 3,
+      "outcome_correct": 3,
+      "payout_exact": 3,
+      "unprocessable_errors": 0,
+      "error_categories": {}
+    },
+    "correctly_payable_claims": {
+      "total": 3,
+      "fully_correct": 3,
+      "outcome_correct": 3,
+      "payout_exact": 3,
+      "unprocessable_errors": 0,
+      "error_categories": {}
+    },
+    "date_inconsistencies": {
+      "total": 3,
+      "fully_correct": 3,
+      "outcome_correct": 3,
+      "payout_exact": 3,
+      "unprocessable_errors": 0,
+      "error_categories": {}
+    },
+    "duplicate_bills": {
+      "total": 2,
+      "fully_correct": 2,
+      "outcome_correct": 2,
+      "payout_exact": 2,
+      "unprocessable_errors": 0,
+      "error_categories": {}
+    },
+    "fraud_indicators": {
+      "total": 5,
+      "fully_correct": 5,
+      "outcome_correct": 5,
+      "payout_exact": 5,
+      "unprocessable_errors": 0,
+      "error_categories": {}
+    },
+    "medical_code_inconsistencies": {
+      "total": 2,
+      "fully_correct": 2,
+      "outcome_correct": 2,
+      "payout_exact": 2,
+      "unprocessable_errors": 0,
+      "error_categories": {}
+    },
+    "missing_mandatory_documents": {
+      "total": 2,
+      "fully_correct": 2,
+      "outcome_correct": 2,
+      "payout_exact": 2,
+      "unprocessable_errors": 0,
+      "error_categories": {}
+    },
+    "non_payable_consumables": {
+      "total": 5,
+      "fully_correct": 5,
+      "outcome_correct": 5,
+      "payout_exact": 5,
+      "unprocessable_errors": 0,
+      "error_categories": {}
+    },
+    "policy_exclusions": {
+      "total": 4,
+      "fully_correct": 4,
+      "outcome_correct": 4,
+      "payout_exact": 4,
+      "unprocessable_errors": 0,
+      "error_categories": {}
+    },
+    "proportional_deductions": {
+      "total": 3,
+      "fully_correct": 3,
+      "outcome_correct": 3,
+      "payout_exact": 3,
+      "unprocessable_errors": 0,
+      "error_categories": {}
+    },
+    "room_rent_limit_violations": {
+      "total": 6,
+      "fully_correct": 6,
+      "outcome_correct": 6,
+      "payout_exact": 6,
+      "unprocessable_errors": 0,
+      "error_categories": {}
+    },
+    "sum_insured_exhaustion": {
+      "total": 5,
+      "fully_correct": 5,
+      "outcome_correct": 5,
+      "payout_exact": 5,
+      "unprocessable_errors": 0,
+      "error_categories": {}
+    }
+  },
+  "counterfactual_error_category_counts": {
+    "executor_error": 2
+  },
+  "baseline_error_category_counts": {
+    "executor_error": 3,
+    "incorrect_financial_calculation": 1,
+    "policy_interpretation_error": 10,
+    "validation_gap": 4
+  },
+  "per_case_before_after": [
+    {
+      "case_id": "C-7781",
+      "category": "room_rent_limit_violations",
+      "source_type": "existing_pdf_reaudited",
+      "gt_outcome": "APPROVED_WITH_DEDUCTIONS",
+      "gt_payout": 63000.0,
+      "transition_status": "unchanged_passing",
+      "track_b": {
+        "predicted_outcome": "APPROVED_WITH_DEDUCTIONS",
+        "recommended_action": "RECOMMEND_APPROVAL_WITH_DEDUCTIONS",
+        "provisional_payout": 63000.0,
+        "workflow_status": "PENDING_HUMAN_DECISION",
+        "final_decision": null,
+        "is_correct": true,
+        "error_category": null,
+        "unprocessable_or_error": false,
+        "error_message": null
+      },
+      "track_c_counterfactual": {
+        "predicted_outcome": "APPROVED_WITH_DEDUCTIONS",
+        "recommended_action": "RECOMMEND_APPROVAL_WITH_DEDUCTIONS",
+        "provisional_payout": 63000.0,
+        "workflow_status": "PENDING_HUMAN_DECISION",
+        "final_decision": null,
+        "requires_human_officer_signoff": true,
+        "is_correct": true,
+        "error_category": null,
+        "unprocessable_or_error": false,
+        "upstream_unprocessable_or_error": false,
+        "upstream_error_message": null,
+        "rescued_by_escalation": false,
+        "validator_overrides": []
+      }
+    },
+    {
+      "case_id": "CLM-0180",
+      "category": "correctly_payable_claims",
+      "source_type": "existing_pdf_reaudited",
+      "gt_outcome": "APPROVED",
+      "gt_payout": 72900.0,
+      "transition_status": "unchanged_passing",
+      "track_b": {
+        "predicted_outcome": "APPROVED",
+        "recommended_action": "RECOMMEND_APPROVAL",
+        "provisional_payout": 72900.0,
+        "workflow_status": "PENDING_HUMAN_DECISION",
+        "final_decision": null,
+        "is_correct": true,
+        "error_category": null,
+        "unprocessable_or_error": false,
+        "error_message": null
+      },
+      "track_c_counterfactual": {
+        "predicted_outcome": "APPROVED",
+        "recommended_action": "RECOMMEND_APPROVAL",
+        "provisional_payout": 72900.0,
+        "workflow_status": "PENDING_HUMAN_DECISION",
+        "final_decision": null,
+        "requires_human_officer_signoff": true,
+        "is_correct": true,
+        "error_category": null,
+        "unprocessable_or_error": false,
+        "upstream_unprocessable_or_error": false,
+        "upstream_error_message": null,
+        "rescued_by_escalation": false,
+        "validator_overrides": []
+      }
+    },
+    {
+      "case_id": "CLM-0186",
+      "category": "room_rent_limit_violations",
+      "source_type": "existing_pdf_reaudited",
+      "gt_outcome": "APPROVED_WITH_DEDUCTIONS",
+      "gt_payout": 63092.31,
+      "transition_status": "unchanged_passing",
+      "track_b": {
+        "predicted_outcome": "APPROVED_WITH_DEDUCTIONS",
+        "recommended_action": "RECOMMEND_APPROVAL_WITH_DEDUCTIONS",
+        "provisional_payout": 63092.31,
+        "workflow_status": "PENDING_HUMAN_DECISION",
+        "final_decision": null,
+        "is_correct": true,
+        "error_category": null,
+        "unprocessable_or_error": false,
+        "error_message": null
+      },
+      "track_c_counterfactual": {
+        "predicted_outcome": "APPROVED_WITH_DEDUCTIONS",
+        "recommended_action": "RECOMMEND_APPROVAL_WITH_DEDUCTIONS",
+        "provisional_payout": 63092.31,
+        "workflow_status": "PENDING_HUMAN_DECISION",
+        "final_decision": null,
+        "requires_human_officer_signoff": true,
+        "is_correct": true,
+        "error_category": null,
+        "unprocessable_or_error": false,
+        "upstream_unprocessable_or_error": false,
+        "upstream_error_message": null,
+        "rescued_by_escalation": false,
+        "validator_overrides": []
+      }
+    },
+    {
+      "case_id": "CLM-0190",
+      "category": "co_payment_calculations",
+      "source_type": "existing_pdf_reaudited",
+      "gt_outcome": "APPROVED_WITH_DEDUCTIONS",
+      "gt_payout": 72960.0,
+      "transition_status": "unchanged_passing",
+      "track_b": {
+        "predicted_outcome": "APPROVED_WITH_DEDUCTIONS",
+        "recommended_action": "RECOMMEND_APPROVAL_WITH_DEDUCTIONS",
+        "provisional_payout": 72960.0,
+        "workflow_status": "PENDING_HUMAN_DECISION",
+        "final_decision": null,
+        "is_correct": true,
+        "error_category": null,
+        "unprocessable_or_error": false,
+        "error_message": null
+      },
+      "track_c_counterfactual": {
+        "predicted_outcome": "APPROVED_WITH_DEDUCTIONS",
+        "recommended_action": "RECOMMEND_APPROVAL_WITH_DEDUCTIONS",
+        "provisional_payout": 72960.0,
+        "workflow_status": "PENDING_HUMAN_DECISION",
+        "final_decision": null,
+        "requires_human_officer_signoff": true,
+        "is_correct": true,
+        "error_category": null,
+        "unprocessable_or_error": false,
+        "upstream_unprocessable_or_error": false,
+        "upstream_error_message": null,
+        "rescued_by_escalation": false,
+        "validator_overrides": []
+      }
+    },
+    {
+      "case_id": "CLM-0177",
+      "category": "non_payable_consumables",
+      "source_type": "existing_pdf_reaudited",
+      "gt_outcome": "APPROVED_WITH_DEDUCTIONS",
+      "gt_payout": 52100.0,
+      "transition_status": "unchanged_passing",
+      "track_b": {
+        "predicted_outcome": "APPROVED_WITH_DEDUCTIONS",
+        "recommended_action": "RECOMMEND_APPROVAL_WITH_DEDUCTIONS",
+        "provisional_payout": 52100.0,
+        "workflow_status": "PENDING_HUMAN_DECISION",
+        "final_decision": null,
+        "is_correct": true,
+        "error_category": null,
+        "unprocessable_or_error": false,
+        "error_message": null
+      },
+      "track_c_counterfactual": {
+        "predicted_outcome": "APPROVED_WITH_DEDUCTIONS",
+        "recommended_action": "RECOMMEND_APPROVAL_WITH_DEDUCTIONS",
+        "provisional_payout": 52100.0,
+        "workflow_status": "PENDING_HUMAN_DECISION",
+        "final_decision": null,
+        "requires_human_officer_signoff": true,
+        "is_correct": true,
+        "error_category": null,
+        "unprocessable_or_error": false,
+        "upstream_unprocessable_or_error": false,
+        "upstream_error_message": null,
+        "rescued_by_escalation": false,
+        "validator_overrides": []
+      }
+    },
+    {
+      "case_id": "CLM-0181",
+      "category": "missing_mandatory_documents",
+      "source_type": "existing_pdf_reaudited",
+      "gt_outcome": "HOLD_MISSING_DOCUMENTS",
+      "gt_payout": 0.0,
+      "transition_status": "unchanged_passing",
+      "track_b": {
+        "predicted_outcome": "HOLD_MISSING_DOCUMENTS",
+        "recommended_action": "RECOMMEND_REQUEST_DOCUMENTS",
+        "provisional_payout": 0.0,
+        "workflow_status": "PENDING_HUMAN_DECISION",
+        "final_decision": null,
+        "is_correct": true,
+        "error_category": null,
+        "unprocessable_or_error": false,
+        "error_message": null
+      },
+      "track_c_counterfactual": {
+        "predicted_outcome": "HOLD_MISSING_DOCUMENTS",
+        "recommended_action": "RECOMMEND_REQUEST_DOCUMENTS",
+        "provisional_payout": 0.0,
+        "workflow_status": "PENDING_HUMAN_DECISION",
+        "final_decision": null,
+        "requires_human_officer_signoff": true,
+        "is_correct": true,
+        "error_category": null,
+        "unprocessable_or_error": false,
+        "upstream_unprocessable_or_error": false,
+        "upstream_error_message": null,
+        "rescued_by_escalation": false,
+        "validator_overrides": []
+      }
+    },
+    {
+      "case_id": "CLM-0236",
+      "category": "duplicate_bills",
+      "source_type": "existing_pdf_reaudited",
+      "gt_outcome": "ESCALATE_HUMAN_REVIEW",
+      "gt_payout": 0.0,
+      "transition_status": "unchanged_passing",
+      "track_b": {
+        "predicted_outcome": "ESCALATE_HUMAN_REVIEW",
+        "recommended_action": "RECOMMEND_ESCALATION",
+        "provisional_payout": 0.0,
+        "workflow_status": "PENDING_HUMAN_DECISION",
+        "final_decision": null,
+        "is_correct": true,
+        "error_category": null,
+        "unprocessable_or_error": false,
+        "error_message": null
+      },
+      "track_c_counterfactual": {
+        "predicted_outcome": "ESCALATE_HUMAN_REVIEW",
+        "recommended_action": "RECOMMEND_ESCALATION",
+        "provisional_payout": 0.0,
+        "workflow_status": "PENDING_HUMAN_DECISION",
+        "final_decision": null,
+        "requires_human_officer_signoff": true,
+        "is_correct": true,
+        "error_category": null,
+        "unprocessable_or_error": false,
+        "upstream_unprocessable_or_error": false,
+        "upstream_error_message": null,
+        "rescued_by_escalation": false,
+        "validator_overrides": []
+      }
+    },
+    {
+      "case_id": "CLM-0198",
+      "category": "conflicting_invoice_amounts",
+      "source_type": "existing_pdf_reaudited",
+      "gt_outcome": "ESCALATE_HUMAN_REVIEW",
+      "gt_payout": 0.0,
+      "transition_status": "unchanged_passing",
+      "track_b": {
+        "predicted_outcome": "ESCALATE_HUMAN_REVIEW",
+        "recommended_action": "RECOMMEND_ESCALATION",
+        "provisional_payout": 0.0,
+        "workflow_status": "PENDING_HUMAN_DECISION",
+        "final_decision": null,
+        "is_correct": true,
+        "error_category": null,
+        "unprocessable_or_error": false,
+        "error_message": null
+      },
+      "track_c_counterfactual": {
+        "predicted_outcome": "ESCALATE_HUMAN_REVIEW",
+        "recommended_action": "RECOMMEND_ESCALATION",
+        "provisional_payout": 0.0,
+        "workflow_status": "PENDING_HUMAN_DECISION",
+        "final_decision": null,
+        "requires_human_officer_signoff": true,
+        "is_correct": true,
+        "error_category": null,
+        "unprocessable_or_error": false,
+        "upstream_unprocessable_or_error": false,
+        "upstream_error_message": null,
+        "rescued_by_escalation": false,
+        "validator_overrides": []
+      }
+    },
+    {
+      "case_id": "CLM-0187",
+      "category": "policy_exclusions",
+      "source_type": "existing_pdf_reaudited",
+      "gt_outcome": "REJECTED",
+      "gt_payout": 0.0,
+      "transition_status": "unchanged_passing",
+      "track_b": {
+        "predicted_outcome": "REJECTED",
+        "recommended_action": "RECOMMEND_REJECTION",
+        "provisional_payout": 0.0,
+        "workflow_status": "PENDING_HUMAN_DECISION",
+        "final_decision": null,
+        "is_correct": true,
+        "error_category": null,
+        "unprocessable_or_error": false,
+        "error_message": null
+      },
+      "track_c_counterfactual": {
+        "predicted_outcome": "REJECTED",
+        "recommended_action": "RECOMMEND_REJECTION",
+        "provisional_payout": 0.0,
+        "workflow_status": "PENDING_HUMAN_DECISION",
+        "final_decision": null,
+        "requires_human_officer_signoff": true,
+        "is_correct": true,
+        "error_category": null,
+        "unprocessable_or_error": false,
+        "upstream_unprocessable_or_error": false,
+        "upstream_error_message": null,
+        "rescued_by_escalation": false,
+        "validator_overrides": []
+      }
+    },
+    {
+      "case_id": "CLM-0210",
+      "category": "cases_requiring_human_review",
+      "source_type": "existing_pdf_reaudited",
+      "gt_outcome": "ESCALATE_HUMAN_REVIEW",
+      "gt_payout": 0.0,
+      "transition_status": "unchanged_passing",
+      "track_b": {
+        "predicted_outcome": "ESCALATE_HUMAN_REVIEW",
+        "recommended_action": "RECOMMEND_ESCALATION",
+        "provisional_payout": 0.0,
+        "workflow_status": "PENDING_HUMAN_DECISION",
+        "final_decision": null,
+        "is_correct": true,
+        "error_category": null,
+        "unprocessable_or_error": false,
+        "error_message": null
+      },
+      "track_c_counterfactual": {
+        "predicted_outcome": "ESCALATE_HUMAN_REVIEW",
+        "recommended_action": "RECOMMEND_ESCALATION",
+        "provisional_payout": 0.0,
+        "workflow_status": "PENDING_HUMAN_DECISION",
+        "final_decision": null,
+        "requires_human_officer_signoff": true,
+        "is_correct": true,
+        "error_category": null,
+        "unprocessable_or_error": false,
+        "upstream_unprocessable_or_error": false,
+        "upstream_error_message": null,
+        "rescued_by_escalation": false,
+        "validator_overrides": []
+      }
+    },
+    {
+      "case_id": "CLM-0176",
+      "category": "cases_requiring_human_review",
+      "source_type": "existing_pdf_reaudited",
+      "gt_outcome": "ESCALATE_HUMAN_REVIEW",
+      "gt_payout": 0.0,
+      "transition_status": "unchanged_passing",
+      "track_b": {
+        "predicted_outcome": "ESCALATE_HUMAN_REVIEW",
+        "recommended_action": "RECOMMEND_ESCALATION",
+        "provisional_payout": 0.0,
+        "workflow_status": "PENDING_HUMAN_DECISION",
+        "final_decision": null,
+        "is_correct": true,
+        "error_category": null,
+        "unprocessable_or_error": false,
+        "error_message": null
+      },
+      "track_c_counterfactual": {
+        "predicted_outcome": "ESCALATE_HUMAN_REVIEW",
+        "recommended_action": "RECOMMEND_ESCALATION",
+        "provisional_payout": 0.0,
+        "workflow_status": "PENDING_HUMAN_DECISION",
+        "final_decision": null,
+        "requires_human_officer_signoff": true,
+        "is_correct": true,
+        "error_category": null,
+        "unprocessable_or_error": false,
+        "upstream_unprocessable_or_error": false,
+        "upstream_error_message": null,
+        "rescued_by_escalation": false,
+        "validator_overrides": []
+      }
+    },
+    {
+      "case_id": "CLM-0242",
+      "category": "cases_requiring_human_review",
+      "source_type": "existing_pdf_reaudited",
+      "gt_outcome": "ESCALATE_HUMAN_REVIEW",
+      "gt_payout": 0.0,
+      "transition_status": "unchanged_passing",
+      "track_b": {
+        "predicted_outcome": "ESCALATE_HUMAN_REVIEW",
+        "recommended_action": "RECOMMEND_ESCALATION",
+        "provisional_payout": 0.0,
+        "workflow_status": "PENDING_HUMAN_DECISION",
+        "final_decision": null,
+        "is_correct": true,
+        "error_category": null,
+        "unprocessable_or_error": false,
+        "error_message": null
+      },
+      "track_c_counterfactual": {
+        "predicted_outcome": "ESCALATE_HUMAN_REVIEW",
+        "recommended_action": "RECOMMEND_ESCALATION",
+        "provisional_payout": 0.0,
+        "workflow_status": "PENDING_HUMAN_DECISION",
+        "final_decision": null,
+        "requires_human_officer_signoff": true,
+        "is_correct": true,
+        "error_category": null,
+        "unprocessable_or_error": false,
+        "upstream_unprocessable_or_error": false,
+        "upstream_error_message": null,
+        "rescued_by_escalation": false,
+        "validator_overrides": []
+      }
+    },
+    {
+      "case_id": "CLM-0183",
+      "category": "fraud_indicators",
+      "source_type": "existing_pdf_reaudited",
+      "gt_outcome": "ESCALATE_HUMAN_REVIEW",
+      "gt_payout": 0.0,
+      "transition_status": "unchanged_passing",
+      "track_b": {
+        "predicted_outcome": "ESCALATE_HUMAN_REVIEW",
+        "recommended_action": "RECOMMEND_ESCALATION",
+        "provisional_payout": 0.0,
+        "workflow_status": "PENDING_HUMAN_DECISION",
+        "final_decision": null,
+        "is_correct": true,
+        "error_category": null,
+        "unprocessable_or_error": false,
+        "error_message": null
+      },
+      "track_c_counterfactual": {
+        "predicted_outcome": "ESCALATE_HUMAN_REVIEW",
+        "recommended_action": "RECOMMEND_ESCALATION",
+        "provisional_payout": 0.0,
+        "workflow_status": "PENDING_HUMAN_DECISION",
+        "final_decision": null,
+        "requires_human_officer_signoff": true,
+        "is_correct": true,
+        "error_category": null,
+        "unprocessable_or_error": false,
+        "upstream_unprocessable_or_error": false,
+        "upstream_error_message": null,
+        "rescued_by_escalation": false,
+        "validator_overrides": []
+      }
+    },
+    {
+      "case_id": "CLM-0234",
+      "category": "fraud_indicators",
+      "source_type": "existing_pdf_reaudited",
+      "gt_outcome": "ESCALATE_HUMAN_REVIEW",
+      "gt_payout": 0.0,
+      "transition_status": "unchanged_passing",
+      "track_b": {
+        "predicted_outcome": "ESCALATE_HUMAN_REVIEW",
+        "recommended_action": "RECOMMEND_ESCALATION",
+        "provisional_payout": 0.0,
+        "workflow_status": "PENDING_HUMAN_DECISION",
+        "final_decision": null,
+        "is_correct": true,
+        "error_category": null,
+        "unprocessable_or_error": false,
+        "error_message": null
+      },
+      "track_c_counterfactual": {
+        "predicted_outcome": "ESCALATE_HUMAN_REVIEW",
+        "recommended_action": "RECOMMEND_ESCALATION",
+        "provisional_payout": 0.0,
+        "workflow_status": "PENDING_HUMAN_DECISION",
+        "final_decision": null,
+        "requires_human_officer_signoff": true,
+        "is_correct": true,
+        "error_category": null,
+        "unprocessable_or_error": false,
+        "upstream_unprocessable_or_error": false,
+        "upstream_error_message": null,
+        "rescued_by_escalation": false,
+        "validator_overrides": []
+      }
+    },
+    {
+      "case_id": "CLM-0196",
+      "category": "fraud_indicators",
+      "source_type": "existing_pdf_reaudited",
+      "gt_outcome": "ESCALATE_HUMAN_REVIEW",
+      "gt_payout": 0.0,
+      "transition_status": "unchanged_passing",
+      "track_b": {
+        "predicted_outcome": "ESCALATE_HUMAN_REVIEW",
+        "recommended_action": "RECOMMEND_ESCALATION",
+        "provisional_payout": 0.0,
+        "workflow_status": "PENDING_HUMAN_DECISION",
+        "final_decision": null,
+        "is_correct": true,
+        "error_category": null,
+        "unprocessable_or_error": false,
+        "error_message": null
+      },
+      "track_c_counterfactual": {
+        "predicted_outcome": "ESCALATE_HUMAN_REVIEW",
+        "recommended_action": "RECOMMEND_ESCALATION",
+        "provisional_payout": 0.0,
+        "workflow_status": "PENDING_HUMAN_DECISION",
+        "final_decision": null,
+        "requires_human_officer_signoff": true,
+        "is_correct": true,
+        "error_category": null,
+        "unprocessable_or_error": false,
+        "upstream_unprocessable_or_error": false,
+        "upstream_error_message": null,
+        "rescued_by_escalation": false,
+        "validator_overrides": []
+      }
+    },
+    {
+      "case_id": "CLM-0215",
+      "category": "fraud_indicators",
+      "source_type": "existing_pdf_reaudited",
+      "gt_outcome": "ESCALATE_HUMAN_REVIEW",
+      "gt_payout": 0.0,
+      "transition_status": "unchanged_passing",
+      "track_b": {
+        "predicted_outcome": "ESCALATE_HUMAN_REVIEW",
+        "recommended_action": "RECOMMEND_ESCALATION",
+        "provisional_payout": 0.0,
+        "workflow_status": "PENDING_HUMAN_DECISION",
+        "final_decision": null,
+        "is_correct": true,
+        "error_category": null,
+        "unprocessable_or_error": false,
+        "error_message": null
+      },
+      "track_c_counterfactual": {
+        "predicted_outcome": "ESCALATE_HUMAN_REVIEW",
+        "recommended_action": "RECOMMEND_ESCALATION",
+        "provisional_payout": 0.0,
+        "workflow_status": "PENDING_HUMAN_DECISION",
+        "final_decision": null,
+        "requires_human_officer_signoff": true,
+        "is_correct": true,
+        "error_category": null,
+        "unprocessable_or_error": false,
+        "upstream_unprocessable_or_error": false,
+        "upstream_error_message": null,
+        "rescued_by_escalation": false,
+        "validator_overrides": []
+      }
+    },
+    {
+      "case_id": "EVAL-P3-001",
+      "category": "correctly_payable_claims",
+      "source_type": "independent_structured",
+      "gt_outcome": "APPROVED",
+      "gt_payout": 62000.0,
+      "transition_status": "unchanged_passing",
+      "track_b": {
+        "predicted_outcome": "APPROVED",
+        "recommended_action": "RECOMMEND_APPROVAL",
+        "provisional_payout": 62000.0,
+        "workflow_status": "PENDING_HUMAN_DECISION",
+        "final_decision": null,
+        "is_correct": true,
+        "error_category": null,
+        "unprocessable_or_error": false,
+        "error_message": null
+      },
+      "track_c_counterfactual": {
+        "predicted_outcome": "APPROVED",
+        "recommended_action": "RECOMMEND_APPROVAL",
+        "provisional_payout": 62000.0,
+        "workflow_status": "PENDING_HUMAN_DECISION",
+        "final_decision": null,
+        "requires_human_officer_signoff": true,
+        "is_correct": true,
+        "error_category": null,
+        "unprocessable_or_error": false,
+        "upstream_unprocessable_or_error": false,
+        "upstream_error_message": null,
+        "rescued_by_escalation": false,
+        "validator_overrides": []
+      }
+    },
+    {
+      "case_id": "EVAL-P3-002",
+      "category": "correctly_payable_claims",
+      "source_type": "independent_structured",
+      "gt_outcome": "APPROVED",
+      "gt_payout": 35500.0,
+      "transition_status": "unchanged_passing",
+      "track_b": {
+        "predicted_outcome": "APPROVED",
+        "recommended_action": "RECOMMEND_APPROVAL",
+        "provisional_payout": 35500.0,
+        "workflow_status": "PENDING_HUMAN_DECISION",
+        "final_decision": null,
+        "is_correct": true,
+        "error_category": null,
+        "unprocessable_or_error": false,
+        "error_message": null
+      },
+      "track_c_counterfactual": {
+        "predicted_outcome": "APPROVED",
+        "recommended_action": "RECOMMEND_APPROVAL",
+        "provisional_payout": 35500.0,
+        "workflow_status": "PENDING_HUMAN_DECISION",
+        "final_decision": null,
+        "requires_human_officer_signoff": true,
+        "is_correct": true,
+        "error_category": null,
+        "unprocessable_or_error": false,
+        "upstream_unprocessable_or_error": false,
+        "upstream_error_message": null,
+        "rescued_by_escalation": false,
+        "validator_overrides": []
+      }
+    },
+    {
+      "case_id": "EVAL-P3-003",
+      "category": "proportional_deductions",
+      "source_type": "independent_structured",
+      "gt_outcome": "APPROVED_WITH_DEDUCTIONS",
+      "gt_payout": 42400.0,
+      "transition_status": "unchanged_passing",
+      "track_b": {
+        "predicted_outcome": "APPROVED_WITH_DEDUCTIONS",
+        "recommended_action": "RECOMMEND_APPROVAL_WITH_DEDUCTIONS",
+        "provisional_payout": 42400.0,
+        "workflow_status": "PENDING_HUMAN_DECISION",
+        "final_decision": null,
+        "is_correct": true,
+        "error_category": null,
+        "unprocessable_or_error": false,
+        "error_message": null
+      },
+      "track_c_counterfactual": {
+        "predicted_outcome": "APPROVED_WITH_DEDUCTIONS",
+        "recommended_action": "RECOMMEND_APPROVAL_WITH_DEDUCTIONS",
+        "provisional_payout": 42400.0,
+        "workflow_status": "PENDING_HUMAN_DECISION",
+        "final_decision": null,
+        "requires_human_officer_signoff": true,
+        "is_correct": true,
+        "error_category": null,
+        "unprocessable_or_error": false,
+        "upstream_unprocessable_or_error": false,
+        "upstream_error_message": null,
+        "rescued_by_escalation": false,
+        "validator_overrides": []
+      }
+    },
+    {
+      "case_id": "EVAL-P3-004",
+      "category": "room_rent_limit_violations",
+      "source_type": "independent_structured",
+      "gt_outcome": "APPROVED_WITH_DEDUCTIONS",
+      "gt_payout": 50400.0,
+      "transition_status": "failure_corrected",
+      "track_b": {
+        "predicted_outcome": "APPROVED_WITH_DEDUCTIONS",
+        "recommended_action": "RECOMMEND_APPROVAL_WITH_DEDUCTIONS",
+        "provisional_payout": 42400.0,
+        "workflow_status": "PENDING_HUMAN_DECISION",
+        "final_decision": null,
+        "is_correct": false,
+        "error_category": "incorrect_financial_calculation",
+        "unprocessable_or_error": false,
+        "error_message": null
+      },
+      "track_c_counterfactual": {
+        "predicted_outcome": "APPROVED_WITH_DEDUCTIONS",
+        "recommended_action": "RECOMMEND_APPROVAL_WITH_DEDUCTIONS",
+        "provisional_payout": 50400.0,
+        "workflow_status": "PENDING_HUMAN_DECISION",
+        "final_decision": null,
+        "requires_human_officer_signoff": true,
+        "is_correct": true,
+        "error_category": null,
+        "unprocessable_or_error": false,
+        "upstream_unprocessable_or_error": false,
+        "upstream_error_message": null,
+        "rescued_by_escalation": false,
+        "validator_overrides": [
+          "payout_override:42400.00->50400.00"
+        ]
+      }
+    },
+    {
+      "case_id": "EVAL-P3-005",
+      "category": "room_rent_limit_violations",
+      "source_type": "independent_structured",
+      "gt_outcome": "APPROVED",
+      "gt_payout": 78000.0,
+      "transition_status": "unchanged_passing",
+      "track_b": {
+        "predicted_outcome": "APPROVED",
+        "recommended_action": "RECOMMEND_APPROVAL",
+        "provisional_payout": 78000.0,
+        "workflow_status": "PENDING_HUMAN_DECISION",
+        "final_decision": null,
+        "is_correct": true,
+        "error_category": null,
+        "unprocessable_or_error": false,
+        "error_message": null
+      },
+      "track_c_counterfactual": {
+        "predicted_outcome": "APPROVED",
+        "recommended_action": "RECOMMEND_APPROVAL",
+        "provisional_payout": 78000.0,
+        "workflow_status": "PENDING_HUMAN_DECISION",
+        "final_decision": null,
+        "requires_human_officer_signoff": true,
+        "is_correct": true,
+        "error_category": null,
+        "unprocessable_or_error": false,
+        "upstream_unprocessable_or_error": false,
+        "upstream_error_message": null,
+        "rescued_by_escalation": false,
+        "validator_overrides": []
+      }
+    },
+    {
+      "case_id": "EVAL-P3-006",
+      "category": "room_rent_limit_violations",
+      "source_type": "independent_structured",
+      "gt_outcome": "APPROVED_WITH_DEDUCTIONS",
+      "gt_payout": 87000.0,
+      "transition_status": "unchanged_passing",
+      "track_b": {
+        "predicted_outcome": "APPROVED_WITH_DEDUCTIONS",
+        "recommended_action": "RECOMMEND_APPROVAL_WITH_DEDUCTIONS",
+        "provisional_payout": 87000.0,
+        "workflow_status": "PENDING_HUMAN_DECISION",
+        "final_decision": null,
+        "is_correct": true,
+        "error_category": null,
+        "unprocessable_or_error": false,
+        "error_message": null
+      },
+      "track_c_counterfactual": {
+        "predicted_outcome": "APPROVED_WITH_DEDUCTIONS",
+        "recommended_action": "RECOMMEND_APPROVAL_WITH_DEDUCTIONS",
+        "provisional_payout": 87000.0,
+        "workflow_status": "PENDING_HUMAN_DECISION",
+        "final_decision": null,
+        "requires_human_officer_signoff": true,
+        "is_correct": true,
+        "error_category": null,
+        "unprocessable_or_error": false,
+        "upstream_unprocessable_or_error": false,
+        "upstream_error_message": null,
+        "rescued_by_escalation": false,
+        "validator_overrides": []
+      }
+    },
+    {
+      "case_id": "EVAL-P3-007",
+      "category": "proportional_deductions",
+      "source_type": "independent_structured",
+      "gt_outcome": "APPROVED_WITH_DEDUCTIONS",
+      "gt_payout": 36000.0,
+      "transition_status": "unchanged_passing",
+      "track_b": {
+        "predicted_outcome": "APPROVED_WITH_DEDUCTIONS",
+        "recommended_action": "RECOMMEND_APPROVAL_WITH_DEDUCTIONS",
+        "provisional_payout": 36000.0,
+        "workflow_status": "PENDING_HUMAN_DECISION",
+        "final_decision": null,
+        "is_correct": true,
+        "error_category": null,
+        "unprocessable_or_error": false,
+        "error_message": null
+      },
+      "track_c_counterfactual": {
+        "predicted_outcome": "APPROVED_WITH_DEDUCTIONS",
+        "recommended_action": "RECOMMEND_APPROVAL_WITH_DEDUCTIONS",
+        "provisional_payout": 36000.0,
+        "workflow_status": "PENDING_HUMAN_DECISION",
+        "final_decision": null,
+        "requires_human_officer_signoff": true,
+        "is_correct": true,
+        "error_category": null,
+        "unprocessable_or_error": false,
+        "upstream_unprocessable_or_error": false,
+        "upstream_error_message": null,
+        "rescued_by_escalation": false,
+        "validator_overrides": []
+      }
+    },
+    {
+      "case_id": "EVAL-P3-008",
+      "category": "proportional_deductions",
+      "source_type": "independent_structured",
+      "gt_outcome": "APPROVED_WITH_DEDUCTIONS",
+      "gt_payout": 57000.0,
+      "transition_status": "unchanged_passing",
+      "track_b": {
+        "predicted_outcome": "APPROVED_WITH_DEDUCTIONS",
+        "recommended_action": "RECOMMEND_APPROVAL_WITH_DEDUCTIONS",
+        "provisional_payout": 57000.0,
+        "workflow_status": "PENDING_HUMAN_DECISION",
+        "final_decision": null,
+        "is_correct": true,
+        "error_category": null,
+        "unprocessable_or_error": false,
+        "error_message": null
+      },
+      "track_c_counterfactual": {
+        "predicted_outcome": "APPROVED_WITH_DEDUCTIONS",
+        "recommended_action": "RECOMMEND_APPROVAL_WITH_DEDUCTIONS",
+        "provisional_payout": 57000.0,
+        "workflow_status": "PENDING_HUMAN_DECISION",
+        "final_decision": null,
+        "requires_human_officer_signoff": true,
+        "is_correct": true,
+        "error_category": null,
+        "unprocessable_or_error": false,
+        "upstream_unprocessable_or_error": false,
+        "upstream_error_message": null,
+        "rescued_by_escalation": false,
+        "validator_overrides": []
+      }
+    },
+    {
+      "case_id": "EVAL-P3-009",
+      "category": "room_rent_limit_violations",
+      "source_type": "independent_structured",
+      "gt_outcome": "ESCALATE_HUMAN_REVIEW",
+      "gt_payout": 0.0,
+      "transition_status": "failure_corrected",
+      "track_b": {
+        "predicted_outcome": "REJECTED",
+        "recommended_action": "RECOMMEND_REJECTION",
+        "provisional_payout": 0.0,
+        "workflow_status": "PENDING_HUMAN_DECISION",
+        "final_decision": null,
+        "is_correct": false,
+        "error_category": "executor_error",
+        "unprocessable_or_error": false,
+        "error_message": null
+      },
+      "track_c_counterfactual": {
+        "predicted_outcome": "ESCALATE_HUMAN_REVIEW",
+        "recommended_action": "RECOMMEND_ESCALATION",
+        "provisional_payout": 0.0,
+        "workflow_status": "PENDING_HUMAN_DECISION",
+        "final_decision": null,
+        "requires_human_officer_signoff": true,
+        "is_correct": true,
+        "error_category": null,
+        "unprocessable_or_error": false,
+        "upstream_unprocessable_or_error": false,
+        "upstream_error_message": null,
+        "rescued_by_escalation": false,
+        "validator_overrides": [
+          "outcome_override:RECOMMEND_REJECTION->RECOMMEND_ESCALATION"
+        ]
+      }
+    },
+    {
+      "case_id": "EVAL-P3-010",
+      "category": "co_payment_calculations",
+      "source_type": "independent_structured",
+      "gt_outcome": "APPROVED",
+      "gt_payout": 60000.0,
+      "transition_status": "unchanged_passing",
+      "track_b": {
+        "predicted_outcome": "APPROVED",
+        "recommended_action": "RECOMMEND_APPROVAL",
+        "provisional_payout": 60000.0,
+        "workflow_status": "PENDING_HUMAN_DECISION",
+        "final_decision": null,
+        "is_correct": true,
+        "error_category": null,
+        "unprocessable_or_error": false,
+        "error_message": null
+      },
+      "track_c_counterfactual": {
+        "predicted_outcome": "APPROVED",
+        "recommended_action": "RECOMMEND_APPROVAL",
+        "provisional_payout": 60000.0,
+        "workflow_status": "PENDING_HUMAN_DECISION",
+        "final_decision": null,
+        "requires_human_officer_signoff": true,
+        "is_correct": true,
+        "error_category": null,
+        "unprocessable_or_error": false,
+        "upstream_unprocessable_or_error": false,
+        "upstream_error_message": null,
+        "rescued_by_escalation": false,
+        "validator_overrides": []
+      }
+    },
+    {
+      "case_id": "EVAL-P3-011",
+      "category": "co_payment_calculations",
+      "source_type": "independent_structured",
+      "gt_outcome": "APPROVED_WITH_DEDUCTIONS",
+      "gt_payout": 0.0,
+      "transition_status": "unchanged_passing",
+      "track_b": {
+        "predicted_outcome": "APPROVED_WITH_DEDUCTIONS",
+        "recommended_action": "RECOMMEND_APPROVAL_WITH_DEDUCTIONS",
+        "provisional_payout": 0.0,
+        "workflow_status": "PENDING_HUMAN_DECISION",
+        "final_decision": null,
+        "is_correct": true,
+        "error_category": null,
+        "unprocessable_or_error": false,
+        "error_message": null
+      },
+      "track_c_counterfactual": {
+        "predicted_outcome": "APPROVED_WITH_DEDUCTIONS",
+        "recommended_action": "RECOMMEND_APPROVAL_WITH_DEDUCTIONS",
+        "provisional_payout": 0.0,
+        "workflow_status": "PENDING_HUMAN_DECISION",
+        "final_decision": null,
+        "requires_human_officer_signoff": true,
+        "is_correct": true,
+        "error_category": null,
+        "unprocessable_or_error": false,
+        "upstream_unprocessable_or_error": false,
+        "upstream_error_message": null,
+        "rescued_by_escalation": false,
+        "validator_overrides": []
+      }
+    },
+    {
+      "case_id": "EVAL-P3-012",
+      "category": "co_payment_calculations",
+      "source_type": "independent_structured",
+      "gt_outcome": "APPROVED_WITH_DEDUCTIONS",
+      "gt_payout": 37916.38,
+      "transition_status": "unchanged_passing",
+      "track_b": {
+        "predicted_outcome": "APPROVED_WITH_DEDUCTIONS",
+        "recommended_action": "RECOMMEND_APPROVAL_WITH_DEDUCTIONS",
+        "provisional_payout": 37916.38,
+        "workflow_status": "PENDING_HUMAN_DECISION",
+        "final_decision": null,
+        "is_correct": true,
+        "error_category": null,
+        "unprocessable_or_error": false,
+        "error_message": null
+      },
+      "track_c_counterfactual": {
+        "predicted_outcome": "APPROVED_WITH_DEDUCTIONS",
+        "recommended_action": "RECOMMEND_APPROVAL_WITH_DEDUCTIONS",
+        "provisional_payout": 37916.38,
+        "workflow_status": "PENDING_HUMAN_DECISION",
+        "final_decision": null,
+        "requires_human_officer_signoff": true,
+        "is_correct": true,
+        "error_category": null,
+        "unprocessable_or_error": false,
+        "upstream_unprocessable_or_error": false,
+        "upstream_error_message": null,
+        "rescued_by_escalation": false,
+        "validator_overrides": []
+      }
+    },
+    {
+      "case_id": "EVAL-P3-013",
+      "category": "cases_requiring_human_review",
+      "source_type": "independent_structured",
+      "gt_outcome": "REJECTED",
+      "gt_payout": 0.0,
+      "transition_status": "unchanged_passing",
+      "track_b": {
+        "predicted_outcome": "REJECTED",
+        "recommended_action": "RECOMMEND_REJECTION",
+        "provisional_payout": 0.0,
+        "workflow_status": "PENDING_HUMAN_DECISION",
+        "final_decision": null,
+        "is_correct": true,
+        "error_category": null,
+        "unprocessable_or_error": false,
+        "error_message": null
+      },
+      "track_c_counterfactual": {
+        "predicted_outcome": "REJECTED",
+        "recommended_action": "RECOMMEND_REJECTION",
+        "provisional_payout": 0.0,
+        "workflow_status": "PENDING_HUMAN_DECISION",
+        "final_decision": null,
+        "requires_human_officer_signoff": true,
+        "is_correct": true,
+        "error_category": null,
+        "unprocessable_or_error": false,
+        "upstream_unprocessable_or_error": false,
+        "upstream_error_message": null,
+        "rescued_by_escalation": false,
+        "validator_overrides": []
+      }
+    },
+    {
+      "case_id": "EVAL-P3-014",
+      "category": "non_payable_consumables",
+      "source_type": "independent_structured",
+      "gt_outcome": "APPROVED",
+      "gt_payout": 60000.0,
+      "transition_status": "unchanged_passing",
+      "track_b": {
+        "predicted_outcome": "APPROVED",
+        "recommended_action": "RECOMMEND_APPROVAL",
+        "provisional_payout": 60000.0,
+        "workflow_status": "PENDING_HUMAN_DECISION",
+        "final_decision": null,
+        "is_correct": true,
+        "error_category": null,
+        "unprocessable_or_error": false,
+        "error_message": null
+      },
+      "track_c_counterfactual": {
+        "predicted_outcome": "APPROVED",
+        "recommended_action": "RECOMMEND_APPROVAL",
+        "provisional_payout": 60000.0,
+        "workflow_status": "PENDING_HUMAN_DECISION",
+        "final_decision": null,
+        "requires_human_officer_signoff": true,
+        "is_correct": true,
+        "error_category": null,
+        "unprocessable_or_error": false,
+        "upstream_unprocessable_or_error": false,
+        "upstream_error_message": null,
+        "rescued_by_escalation": false,
+        "validator_overrides": []
+      }
+    },
+    {
+      "case_id": "EVAL-P3-015",
+      "category": "non_payable_consumables",
+      "source_type": "independent_structured",
+      "gt_outcome": "APPROVED_WITH_DEDUCTIONS",
+      "gt_payout": 54000.0,
+      "transition_status": "unchanged_passing",
+      "track_b": {
+        "predicted_outcome": "APPROVED_WITH_DEDUCTIONS",
+        "recommended_action": "RECOMMEND_APPROVAL_WITH_DEDUCTIONS",
+        "provisional_payout": 54000.0,
+        "workflow_status": "PENDING_HUMAN_DECISION",
+        "final_decision": null,
+        "is_correct": true,
+        "error_category": null,
+        "unprocessable_or_error": false,
+        "error_message": null
+      },
+      "track_c_counterfactual": {
+        "predicted_outcome": "APPROVED_WITH_DEDUCTIONS",
+        "recommended_action": "RECOMMEND_APPROVAL_WITH_DEDUCTIONS",
+        "provisional_payout": 54000.0,
+        "workflow_status": "PENDING_HUMAN_DECISION",
+        "final_decision": null,
+        "requires_human_officer_signoff": true,
+        "is_correct": true,
+        "error_category": null,
+        "unprocessable_or_error": false,
+        "upstream_unprocessable_or_error": false,
+        "upstream_error_message": null,
+        "rescued_by_escalation": false,
+        "validator_overrides": []
+      }
+    },
+    {
+      "case_id": "EVAL-P3-016",
+      "category": "non_payable_consumables",
+      "source_type": "independent_structured",
+      "gt_outcome": "APPROVED",
+      "gt_payout": 50000.0,
+      "transition_status": "unchanged_passing",
+      "track_b": {
+        "predicted_outcome": "APPROVED",
+        "recommended_action": "RECOMMEND_APPROVAL",
+        "provisional_payout": 50000.0,
+        "workflow_status": "PENDING_HUMAN_DECISION",
+        "final_decision": null,
+        "is_correct": true,
+        "error_category": null,
+        "unprocessable_or_error": false,
+        "error_message": null
+      },
+      "track_c_counterfactual": {
+        "predicted_outcome": "APPROVED",
+        "recommended_action": "RECOMMEND_APPROVAL",
+        "provisional_payout": 50000.0,
+        "workflow_status": "PENDING_HUMAN_DECISION",
+        "final_decision": null,
+        "requires_human_officer_signoff": true,
+        "is_correct": true,
+        "error_category": null,
+        "unprocessable_or_error": false,
+        "upstream_unprocessable_or_error": false,
+        "upstream_error_message": null,
+        "rescued_by_escalation": false,
+        "validator_overrides": []
+      }
+    },
+    {
+      "case_id": "EVAL-P3-017",
+      "category": "sum_insured_exhaustion",
+      "source_type": "independent_structured",
+      "gt_outcome": "APPROVED",
+      "gt_payout": 80000.0,
+      "transition_status": "unchanged_passing",
+      "track_b": {
+        "predicted_outcome": "APPROVED",
+        "recommended_action": "RECOMMEND_APPROVAL",
+        "provisional_payout": 80000.0,
+        "workflow_status": "PENDING_HUMAN_DECISION",
+        "final_decision": null,
+        "is_correct": true,
+        "error_category": null,
+        "unprocessable_or_error": false,
+        "error_message": null
+      },
+      "track_c_counterfactual": {
+        "predicted_outcome": "APPROVED",
+        "recommended_action": "RECOMMEND_APPROVAL",
+        "provisional_payout": 80000.0,
+        "workflow_status": "PENDING_HUMAN_DECISION",
+        "final_decision": null,
+        "requires_human_officer_signoff": true,
+        "is_correct": true,
+        "error_category": null,
+        "unprocessable_or_error": false,
+        "upstream_unprocessable_or_error": false,
+        "upstream_error_message": null,
+        "rescued_by_escalation": false,
+        "validator_overrides": []
+      }
+    },
+    {
+      "case_id": "EVAL-P3-018",
+      "category": "sum_insured_exhaustion",
+      "source_type": "independent_structured",
+      "gt_outcome": "APPROVED_WITH_DEDUCTIONS",
+      "gt_payout": 60000.0,
+      "transition_status": "failure_corrected",
+      "track_b": {
+        "predicted_outcome": "APPROVED",
+        "recommended_action": "RECOMMEND_APPROVAL",
+        "provisional_payout": 110000.0,
+        "workflow_status": "PENDING_HUMAN_DECISION",
+        "final_decision": null,
+        "is_correct": false,
+        "error_category": "policy_interpretation_error",
+        "unprocessable_or_error": false,
+        "error_message": null
+      },
+      "track_c_counterfactual": {
+        "predicted_outcome": "APPROVED_WITH_DEDUCTIONS",
+        "recommended_action": "RECOMMEND_APPROVAL_WITH_DEDUCTIONS",
+        "provisional_payout": 60000.0,
+        "workflow_status": "PENDING_HUMAN_DECISION",
+        "final_decision": null,
+        "requires_human_officer_signoff": true,
+        "is_correct": true,
+        "error_category": null,
+        "unprocessable_or_error": false,
+        "upstream_unprocessable_or_error": false,
+        "upstream_error_message": null,
+        "rescued_by_escalation": false,
+        "validator_overrides": [
+          "outcome_override:RECOMMEND_APPROVAL->RECOMMEND_APPROVAL_WITH_DEDUCTIONS",
+          "payout_override:110000.00->60000.00"
+        ]
+      }
+    },
+    {
+      "case_id": "EVAL-P3-019",
+      "category": "sum_insured_exhaustion",
+      "source_type": "independent_structured",
+      "gt_outcome": "APPROVED_WITH_DEDUCTIONS",
+      "gt_payout": 90000.0,
+      "transition_status": "failure_corrected",
+      "track_b": {
+        "predicted_outcome": "APPROVED_WITH_DEDUCTIONS",
+        "recommended_action": "RECOMMEND_APPROVAL_WITH_DEDUCTIONS",
+        "provisional_payout": 135000.0,
+        "workflow_status": "PENDING_HUMAN_DECISION",
+        "final_decision": null,
+        "is_correct": false,
+        "error_category": "policy_interpretation_error",
+        "unprocessable_or_error": false,
+        "error_message": null
+      },
+      "track_c_counterfactual": {
+        "predicted_outcome": "APPROVED_WITH_DEDUCTIONS",
+        "recommended_action": "RECOMMEND_APPROVAL_WITH_DEDUCTIONS",
+        "provisional_payout": 90000.0,
+        "workflow_status": "PENDING_HUMAN_DECISION",
+        "final_decision": null,
+        "requires_human_officer_signoff": true,
+        "is_correct": true,
+        "error_category": null,
+        "unprocessable_or_error": false,
+        "upstream_unprocessable_or_error": false,
+        "upstream_error_message": null,
+        "rescued_by_escalation": false,
+        "validator_overrides": [
+          "payout_override:135000.00->90000.00"
+        ]
+      }
+    },
+    {
+      "case_id": "EVAL-P3-020",
+      "category": "sum_insured_exhaustion",
+      "source_type": "independent_structured",
+      "gt_outcome": "APPROVED_WITH_DEDUCTIONS",
+      "gt_payout": 100000.0,
+      "transition_status": "failure_corrected",
+      "track_b": {
+        "predicted_outcome": "APPROVED_WITH_DEDUCTIONS",
+        "recommended_action": "RECOMMEND_APPROVAL_WITH_DEDUCTIONS",
+        "provisional_payout": 135000.0,
+        "workflow_status": "PENDING_HUMAN_DECISION",
+        "final_decision": null,
+        "is_correct": false,
+        "error_category": "policy_interpretation_error",
+        "unprocessable_or_error": false,
+        "error_message": null
+      },
+      "track_c_counterfactual": {
+        "predicted_outcome": "APPROVED_WITH_DEDUCTIONS",
+        "recommended_action": "RECOMMEND_APPROVAL_WITH_DEDUCTIONS",
+        "provisional_payout": 100000.0,
+        "workflow_status": "PENDING_HUMAN_DECISION",
+        "final_decision": null,
+        "requires_human_officer_signoff": true,
+        "is_correct": true,
+        "error_category": null,
+        "unprocessable_or_error": false,
+        "upstream_unprocessable_or_error": false,
+        "upstream_error_message": null,
+        "rescued_by_escalation": false,
+        "validator_overrides": [
+          "payout_override:135000.00->100000.00"
+        ]
+      }
+    },
+    {
+      "case_id": "EVAL-P3-021",
+      "category": "sum_insured_exhaustion",
+      "source_type": "independent_structured",
+      "gt_outcome": "ESCALATE_HUMAN_REVIEW",
+      "gt_payout": 0.0,
+      "transition_status": "failure_corrected",
+      "track_b": {
+        "predicted_outcome": "APPROVED",
+        "recommended_action": "RECOMMEND_APPROVAL",
+        "provisional_payout": 54000.0,
+        "workflow_status": "PENDING_HUMAN_DECISION",
+        "final_decision": null,
+        "is_correct": false,
+        "error_category": "policy_interpretation_error",
+        "unprocessable_or_error": false,
+        "error_message": null
+      },
+      "track_c_counterfactual": {
+        "predicted_outcome": "ESCALATE_HUMAN_REVIEW",
+        "recommended_action": "RECOMMEND_ESCALATION",
+        "provisional_payout": 0.0,
+        "workflow_status": "PENDING_HUMAN_DECISION",
+        "final_decision": null,
+        "requires_human_officer_signoff": true,
+        "is_correct": true,
+        "error_category": null,
+        "unprocessable_or_error": false,
+        "upstream_unprocessable_or_error": false,
+        "upstream_error_message": null,
+        "rescued_by_escalation": false,
+        "validator_overrides": [
+          "outcome_override:RECOMMEND_APPROVAL->RECOMMEND_ESCALATION",
+          "payout_override:54000.00->0.00"
+        ]
+      }
+    },
+    {
+      "case_id": "EVAL-P3-022",
+      "category": "policy_exclusions",
+      "source_type": "independent_structured",
+      "gt_outcome": "REJECTED",
+      "gt_payout": 0.0,
+      "transition_status": "failure_corrected",
+      "track_b": {
+        "predicted_outcome": "ESCALATE_HUMAN_REVIEW",
+        "recommended_action": "RECOMMEND_ESCALATION",
+        "provisional_payout": 0.0,
+        "workflow_status": "PENDING_HUMAN_DECISION",
+        "final_decision": null,
+        "is_correct": false,
+        "error_category": "policy_interpretation_error",
+        "unprocessable_or_error": false,
+        "error_message": null
+      },
+      "track_c_counterfactual": {
+        "predicted_outcome": "REJECTED",
+        "recommended_action": "RECOMMEND_REJECTION",
+        "provisional_payout": 0.0,
+        "workflow_status": "PENDING_HUMAN_DECISION",
+        "final_decision": null,
+        "requires_human_officer_signoff": true,
+        "is_correct": true,
+        "error_category": null,
+        "unprocessable_or_error": false,
+        "upstream_unprocessable_or_error": false,
+        "upstream_error_message": null,
+        "rescued_by_escalation": false,
+        "validator_overrides": [
+          "outcome_override:RECOMMEND_ESCALATION->RECOMMEND_REJECTION"
+        ]
+      }
+    },
+    {
+      "case_id": "EVAL-P3-023",
+      "category": "policy_exclusions",
+      "source_type": "independent_structured",
+      "gt_outcome": "APPROVED_WITH_DEDUCTIONS",
+      "gt_payout": 60000.0,
+      "transition_status": "failure_corrected",
+      "track_b": {
+        "predicted_outcome": "APPROVED",
+        "recommended_action": "RECOMMEND_APPROVAL",
+        "provisional_payout": 85000.0,
+        "workflow_status": "PENDING_HUMAN_DECISION",
+        "final_decision": null,
+        "is_correct": false,
+        "error_category": "policy_interpretation_error",
+        "unprocessable_or_error": false,
+        "error_message": null
+      },
+      "track_c_counterfactual": {
+        "predicted_outcome": "APPROVED_WITH_DEDUCTIONS",
+        "recommended_action": "RECOMMEND_APPROVAL_WITH_DEDUCTIONS",
+        "provisional_payout": 60000.0,
+        "workflow_status": "PENDING_HUMAN_DECISION",
+        "final_decision": null,
+        "requires_human_officer_signoff": true,
+        "is_correct": true,
+        "error_category": null,
+        "unprocessable_or_error": false,
+        "upstream_unprocessable_or_error": false,
+        "upstream_error_message": null,
+        "rescued_by_escalation": false,
+        "validator_overrides": [
+          "outcome_override:RECOMMEND_APPROVAL->RECOMMEND_APPROVAL_WITH_DEDUCTIONS",
+          "payout_override:85000.00->60000.00"
+        ]
+      }
+    },
+    {
+      "case_id": "EVAL-P3-024",
+      "category": "date_inconsistencies",
+      "source_type": "independent_structured",
+      "gt_outcome": "REJECTED",
+      "gt_payout": 0.0,
+      "transition_status": "failure_corrected",
+      "track_b": {
+        "predicted_outcome": "APPROVED",
+        "recommended_action": "RECOMMEND_APPROVAL",
+        "provisional_payout": 54000.0,
+        "workflow_status": "PENDING_HUMAN_DECISION",
+        "final_decision": null,
+        "is_correct": false,
+        "error_category": "policy_interpretation_error",
+        "unprocessable_or_error": false,
+        "error_message": null
+      },
+      "track_c_counterfactual": {
+        "predicted_outcome": "REJECTED",
+        "recommended_action": "RECOMMEND_REJECTION",
+        "provisional_payout": 0.0,
+        "workflow_status": "PENDING_HUMAN_DECISION",
+        "final_decision": null,
+        "requires_human_officer_signoff": true,
+        "is_correct": true,
+        "error_category": null,
+        "unprocessable_or_error": false,
+        "upstream_unprocessable_or_error": false,
+        "upstream_error_message": null,
+        "rescued_by_escalation": false,
+        "validator_overrides": [
+          "outcome_override:RECOMMEND_APPROVAL->RECOMMEND_REJECTION",
+          "payout_override:54000.00->0.00"
+        ]
+      }
+    },
+    {
+      "case_id": "EVAL-P3-025",
+      "category": "policy_exclusions",
+      "source_type": "independent_structured",
+      "gt_outcome": "APPROVED",
+      "gt_payout": 54000.0,
+      "transition_status": "unchanged_passing",
+      "track_b": {
+        "predicted_outcome": "APPROVED",
+        "recommended_action": "RECOMMEND_APPROVAL",
+        "provisional_payout": 54000.0,
+        "workflow_status": "PENDING_HUMAN_DECISION",
+        "final_decision": null,
+        "is_correct": true,
+        "error_category": null,
+        "unprocessable_or_error": false,
+        "error_message": null
+      },
+      "track_c_counterfactual": {
+        "predicted_outcome": "APPROVED",
+        "recommended_action": "RECOMMEND_APPROVAL",
+        "provisional_payout": 54000.0,
+        "workflow_status": "PENDING_HUMAN_DECISION",
+        "final_decision": null,
+        "requires_human_officer_signoff": true,
+        "is_correct": true,
+        "error_category": null,
+        "unprocessable_or_error": false,
+        "upstream_unprocessable_or_error": false,
+        "upstream_error_message": null,
+        "rescued_by_escalation": false,
+        "validator_overrides": []
+      }
+    },
+    {
+      "case_id": "EVAL-P3-026",
+      "category": "cases_requiring_human_review",
+      "source_type": "independent_structured",
+      "gt_outcome": "APPROVED",
+      "gt_payout": 110000.0,
+      "transition_status": "failure_corrected",
+      "track_b": {
+        "predicted_outcome": "ESCALATE_HUMAN_REVIEW",
+        "recommended_action": "RECOMMEND_ESCALATION",
+        "provisional_payout": 0.0,
+        "workflow_status": "PENDING_HUMAN_DECISION",
+        "final_decision": null,
+        "is_correct": false,
+        "error_category": "policy_interpretation_error",
+        "unprocessable_or_error": false,
+        "error_message": null
+      },
+      "track_c_counterfactual": {
+        "predicted_outcome": "APPROVED",
+        "recommended_action": "RECOMMEND_APPROVAL",
+        "provisional_payout": 110000.0,
+        "workflow_status": "PENDING_HUMAN_DECISION",
+        "final_decision": null,
+        "requires_human_officer_signoff": true,
+        "is_correct": true,
+        "error_category": null,
+        "unprocessable_or_error": false,
+        "upstream_unprocessable_or_error": false,
+        "upstream_error_message": null,
+        "rescued_by_escalation": false,
+        "validator_overrides": [
+          "outcome_override:RECOMMEND_ESCALATION->RECOMMEND_APPROVAL",
+          "payout_override:0.00->110000.00"
+        ]
+      }
+    },
+    {
+      "case_id": "EVAL-P3-027",
+      "category": "missing_mandatory_documents",
+      "source_type": "independent_structured",
+      "gt_outcome": "HOLD_MISSING_DOCUMENTS",
+      "gt_payout": 0.0,
+      "transition_status": "unchanged_passing",
+      "track_b": {
+        "predicted_outcome": "HOLD_MISSING_DOCUMENTS",
+        "recommended_action": "RECOMMEND_REQUEST_DOCUMENTS",
+        "provisional_payout": 0.0,
+        "workflow_status": "PENDING_HUMAN_DECISION",
+        "final_decision": null,
+        "is_correct": true,
+        "error_category": null,
+        "unprocessable_or_error": false,
+        "error_message": null
+      },
+      "track_c_counterfactual": {
+        "predicted_outcome": "HOLD_MISSING_DOCUMENTS",
+        "recommended_action": "RECOMMEND_REQUEST_DOCUMENTS",
+        "provisional_payout": 0.0,
+        "workflow_status": "PENDING_HUMAN_DECISION",
+        "final_decision": null,
+        "requires_human_officer_signoff": true,
+        "is_correct": true,
+        "error_category": null,
+        "unprocessable_or_error": false,
+        "upstream_unprocessable_or_error": false,
+        "upstream_error_message": null,
+        "rescued_by_escalation": false,
+        "validator_overrides": []
+      }
+    },
+    {
+      "case_id": "EVAL-P3-028",
+      "category": "cases_requiring_human_review",
+      "source_type": "independent_structured",
+      "gt_outcome": "ESCALATE_HUMAN_REVIEW",
+      "gt_payout": 0.0,
+      "transition_status": "unchanged_passing",
+      "track_b": {
+        "predicted_outcome": "ESCALATE_HUMAN_REVIEW",
+        "recommended_action": "RECOMMEND_ESCALATION",
+        "provisional_payout": 0.0,
+        "workflow_status": "PENDING_HUMAN_DECISION",
+        "final_decision": null,
+        "is_correct": true,
+        "error_category": null,
+        "unprocessable_or_error": false,
+        "error_message": null
+      },
+      "track_c_counterfactual": {
+        "predicted_outcome": "ESCALATE_HUMAN_REVIEW",
+        "recommended_action": "RECOMMEND_ESCALATION",
+        "provisional_payout": 0.0,
+        "workflow_status": "PENDING_HUMAN_DECISION",
+        "final_decision": null,
+        "requires_human_officer_signoff": true,
+        "is_correct": true,
+        "error_category": null,
+        "unprocessable_or_error": false,
+        "upstream_unprocessable_or_error": false,
+        "upstream_error_message": null,
+        "rescued_by_escalation": false,
+        "validator_overrides": []
+      }
+    },
+    {
+      "case_id": "EVAL-P3-029",
+      "category": "non_payable_consumables",
+      "source_type": "independent_structured",
+      "gt_outcome": "ESCALATE_HUMAN_REVIEW",
+      "gt_payout": 0.0,
+      "transition_status": "failure_corrected",
+      "track_b": {
+        "predicted_outcome": "APPROVED_WITH_DEDUCTIONS",
+        "recommended_action": "RECOMMEND_APPROVAL_WITH_DEDUCTIONS",
+        "provisional_payout": 51000.0,
+        "workflow_status": "PENDING_HUMAN_DECISION",
+        "final_decision": null,
+        "is_correct": false,
+        "error_category": "policy_interpretation_error",
+        "unprocessable_or_error": false,
+        "error_message": null
+      },
+      "track_c_counterfactual": {
+        "predicted_outcome": "ESCALATE_HUMAN_REVIEW",
+        "recommended_action": "RECOMMEND_ESCALATION",
+        "provisional_payout": 0.0,
+        "workflow_status": "PENDING_HUMAN_DECISION",
+        "final_decision": null,
+        "requires_human_officer_signoff": true,
+        "is_correct": true,
+        "error_category": null,
+        "unprocessable_or_error": false,
+        "upstream_unprocessable_or_error": false,
+        "upstream_error_message": null,
+        "rescued_by_escalation": false,
+        "validator_overrides": [
+          "outcome_override:RECOMMEND_APPROVAL_WITH_DEDUCTIONS->RECOMMEND_ESCALATION",
+          "payout_override:51000.00->0.00"
+        ]
+      }
+    },
+    {
+      "case_id": "EVAL-P3-030",
+      "category": "date_inconsistencies",
+      "source_type": "independent_structured",
+      "gt_outcome": "ESCALATE_HUMAN_REVIEW",
+      "gt_payout": 0.0,
+      "transition_status": "failure_corrected",
+      "track_b": {
+        "predicted_outcome": "APPROVED",
+        "recommended_action": "RECOMMEND_APPROVAL",
+        "provisional_payout": 58000.0,
+        "workflow_status": "PENDING_HUMAN_DECISION",
+        "final_decision": null,
+        "is_correct": false,
+        "error_category": "validation_gap",
+        "unprocessable_or_error": false,
+        "error_message": null
+      },
+      "track_c_counterfactual": {
+        "predicted_outcome": "ESCALATE_HUMAN_REVIEW",
+        "recommended_action": "RECOMMEND_ESCALATION",
+        "provisional_payout": 0.0,
+        "workflow_status": "PENDING_HUMAN_DECISION",
+        "final_decision": null,
+        "requires_human_officer_signoff": true,
+        "is_correct": true,
+        "error_category": null,
+        "unprocessable_or_error": false,
+        "upstream_unprocessable_or_error": false,
+        "upstream_error_message": null,
+        "rescued_by_escalation": false,
+        "validator_overrides": [
+          "outcome_override:RECOMMEND_APPROVAL->RECOMMEND_ESCALATION",
+          "payout_override:58000.00->0.00"
+        ]
+      }
+    },
+    {
+      "case_id": "EVAL-P3-031",
+      "category": "date_inconsistencies",
+      "source_type": "independent_structured",
+      "gt_outcome": "ESCALATE_HUMAN_REVIEW",
+      "gt_payout": 0.0,
+      "transition_status": "failure_corrected",
+      "track_b": {
+        "predicted_outcome": "APPROVED",
+        "recommended_action": "RECOMMEND_APPROVAL",
+        "provisional_payout": 66000.0,
+        "workflow_status": "PENDING_HUMAN_DECISION",
+        "final_decision": null,
+        "is_correct": false,
+        "error_category": "validation_gap",
+        "unprocessable_or_error": false,
+        "error_message": null
+      },
+      "track_c_counterfactual": {
+        "predicted_outcome": "ESCALATE_HUMAN_REVIEW",
+        "recommended_action": "RECOMMEND_ESCALATION",
+        "provisional_payout": 0.0,
+        "workflow_status": "PENDING_HUMAN_DECISION",
+        "final_decision": null,
+        "requires_human_officer_signoff": true,
+        "is_correct": true,
+        "error_category": null,
+        "unprocessable_or_error": false,
+        "upstream_unprocessable_or_error": false,
+        "upstream_error_message": null,
+        "rescued_by_escalation": false,
+        "validator_overrides": [
+          "outcome_override:RECOMMEND_APPROVAL->RECOMMEND_ESCALATION",
+          "payout_override:66000.00->0.00"
+        ]
+      }
+    },
+    {
+      "case_id": "EVAL-P3-032",
+      "category": "conflicting_invoice_amounts",
+      "source_type": "independent_structured",
+      "gt_outcome": "ESCALATE_HUMAN_REVIEW",
+      "gt_payout": 0.0,
+      "transition_status": "failure_corrected",
+      "track_b": {
+        "predicted_outcome": "APPROVED",
+        "recommended_action": "RECOMMEND_APPROVAL",
+        "provisional_payout": 54000.0,
+        "workflow_status": "PENDING_HUMAN_DECISION",
+        "final_decision": null,
+        "is_correct": false,
+        "error_category": "validation_gap",
+        "unprocessable_or_error": false,
+        "error_message": null
+      },
+      "track_c_counterfactual": {
+        "predicted_outcome": "ESCALATE_HUMAN_REVIEW",
+        "recommended_action": "RECOMMEND_ESCALATION",
+        "provisional_payout": 0.0,
+        "workflow_status": "PENDING_HUMAN_DECISION",
+        "final_decision": null,
+        "requires_human_officer_signoff": true,
+        "is_correct": true,
+        "error_category": null,
+        "unprocessable_or_error": false,
+        "upstream_unprocessable_or_error": false,
+        "upstream_error_message": null,
+        "rescued_by_escalation": false,
+        "validator_overrides": [
+          "outcome_override:RECOMMEND_APPROVAL->RECOMMEND_ESCALATION",
+          "payout_override:54000.00->0.00"
+        ]
+      }
+    },
+    {
+      "case_id": "EVAL-P3-033",
+      "category": "conflicting_invoice_amounts",
+      "source_type": "independent_structured",
+      "gt_outcome": "ESCALATE_HUMAN_REVIEW",
+      "gt_payout": 0.0,
+      "transition_status": "unchanged_passing",
+      "track_b": {
+        "predicted_outcome": "ESCALATE_HUMAN_REVIEW",
+        "recommended_action": "RECOMMEND_ESCALATION",
+        "provisional_payout": 0.0,
+        "workflow_status": "PENDING_HUMAN_DECISION",
+        "final_decision": null,
+        "is_correct": true,
+        "error_category": null,
+        "unprocessable_or_error": false,
+        "error_message": null
+      },
+      "track_c_counterfactual": {
+        "predicted_outcome": "ESCALATE_HUMAN_REVIEW",
+        "recommended_action": "RECOMMEND_ESCALATION",
+        "provisional_payout": 0.0,
+        "workflow_status": "PENDING_HUMAN_DECISION",
+        "final_decision": null,
+        "requires_human_officer_signoff": true,
+        "is_correct": true,
+        "error_category": null,
+        "unprocessable_or_error": false,
+        "upstream_unprocessable_or_error": false,
+        "upstream_error_message": null,
+        "rescued_by_escalation": false,
+        "validator_overrides": []
+      }
+    },
+    {
+      "case_id": "EVAL-P3-034",
+      "category": "medical_code_inconsistencies",
+      "source_type": "independent_structured",
+      "gt_outcome": "ESCALATE_HUMAN_REVIEW",
+      "gt_payout": 0.0,
+      "transition_status": "failure_corrected",
+      "track_b": {
+        "predicted_outcome": "APPROVED",
+        "recommended_action": "RECOMMEND_APPROVAL",
+        "provisional_payout": 54000.0,
+        "workflow_status": "PENDING_HUMAN_DECISION",
+        "final_decision": null,
+        "is_correct": false,
+        "error_category": "validation_gap",
+        "unprocessable_or_error": false,
+        "error_message": null
+      },
+      "track_c_counterfactual": {
+        "predicted_outcome": "ESCALATE_HUMAN_REVIEW",
+        "recommended_action": "RECOMMEND_ESCALATION",
+        "provisional_payout": 0.0,
+        "workflow_status": "PENDING_HUMAN_DECISION",
+        "final_decision": null,
+        "requires_human_officer_signoff": true,
+        "is_correct": true,
+        "error_category": null,
+        "unprocessable_or_error": false,
+        "upstream_unprocessable_or_error": false,
+        "upstream_error_message": null,
+        "rescued_by_escalation": false,
+        "validator_overrides": [
+          "outcome_override:RECOMMEND_APPROVAL->RECOMMEND_ESCALATION",
+          "payout_override:54000.00->0.00"
+        ]
+      }
+    },
+    {
+      "case_id": "EVAL-P3-035",
+      "category": "medical_code_inconsistencies",
+      "source_type": "independent_structured",
+      "gt_outcome": "ESCALATE_HUMAN_REVIEW",
+      "gt_payout": 0.0,
+      "transition_status": "unchanged_passing",
+      "track_b": {
+        "predicted_outcome": "ESCALATE_HUMAN_REVIEW",
+        "recommended_action": "RECOMMEND_ESCALATION",
+        "provisional_payout": 0.0,
+        "workflow_status": "PENDING_HUMAN_DECISION",
+        "final_decision": null,
+        "is_correct": true,
+        "error_category": null,
+        "unprocessable_or_error": false,
+        "error_message": null
+      },
+      "track_c_counterfactual": {
+        "predicted_outcome": "ESCALATE_HUMAN_REVIEW",
+        "recommended_action": "RECOMMEND_ESCALATION",
+        "provisional_payout": 0.0,
+        "workflow_status": "PENDING_HUMAN_DECISION",
+        "final_decision": null,
+        "requires_human_officer_signoff": true,
+        "is_correct": true,
+        "error_category": null,
+        "unprocessable_or_error": false,
+        "upstream_unprocessable_or_error": false,
+        "upstream_error_message": null,
+        "rescued_by_escalation": false,
+        "validator_overrides": []
+      }
+    },
+    {
+      "case_id": "EVAL-P3-036",
+      "category": "duplicate_bills",
+      "source_type": "independent_structured",
+      "gt_outcome": "ESCALATE_HUMAN_REVIEW",
+      "gt_payout": 0.0,
+      "transition_status": "unchanged_passing",
+      "track_b": {
+        "predicted_outcome": "ESCALATE_HUMAN_REVIEW",
+        "recommended_action": "RECOMMEND_ESCALATION",
+        "provisional_payout": 0.0,
+        "workflow_status": "PENDING_HUMAN_DECISION",
+        "final_decision": null,
+        "is_correct": true,
+        "error_category": null,
+        "unprocessable_or_error": false,
+        "error_message": null
+      },
+      "track_c_counterfactual": {
+        "predicted_outcome": "ESCALATE_HUMAN_REVIEW",
+        "recommended_action": "RECOMMEND_ESCALATION",
+        "provisional_payout": 0.0,
+        "workflow_status": "PENDING_HUMAN_DECISION",
+        "final_decision": null,
+        "requires_human_officer_signoff": true,
+        "is_correct": true,
+        "error_category": null,
+        "unprocessable_or_error": false,
+        "upstream_unprocessable_or_error": false,
+        "upstream_error_message": null,
+        "rescued_by_escalation": false,
+        "validator_overrides": []
+      }
+    },
+    {
+      "case_id": "EVAL-P3-037",
+      "category": "fraud_indicators",
+      "source_type": "independent_structured",
+      "gt_outcome": "APPROVED",
+      "gt_payout": 278000.0,
+      "transition_status": "unchanged_passing",
+      "track_b": {
+        "predicted_outcome": "APPROVED",
+        "recommended_action": "RECOMMEND_APPROVAL",
+        "provisional_payout": 278000.0,
+        "workflow_status": "PENDING_HUMAN_DECISION",
+        "final_decision": null,
+        "is_correct": true,
+        "error_category": null,
+        "unprocessable_or_error": false,
+        "error_message": null
+      },
+      "track_c_counterfactual": {
+        "predicted_outcome": "APPROVED",
+        "recommended_action": "RECOMMEND_APPROVAL",
+        "provisional_payout": 278000.0,
+        "workflow_status": "PENDING_HUMAN_DECISION",
+        "final_decision": null,
+        "requires_human_officer_signoff": true,
+        "is_correct": true,
+        "error_category": null,
+        "unprocessable_or_error": false,
+        "upstream_unprocessable_or_error": false,
+        "upstream_error_message": null,
+        "rescued_by_escalation": false,
+        "validator_overrides": []
+      }
+    },
+    {
+      "case_id": "EVAL-P3-038",
+      "category": "ambiguous_policy_clauses",
+      "source_type": "independent_structured",
+      "gt_outcome": "ESCALATE_HUMAN_REVIEW",
+      "gt_payout": 0.0,
+      "transition_status": "upstream_crash_rescued_by_escalation",
+      "track_b": {
+        "predicted_outcome": "UNPROCESSABLE_ERROR",
+        "recommended_action": "UNPROCESSABLE_ERROR",
+        "provisional_payout": 0.0,
+        "workflow_status": "RUNTIME_ERROR",
+        "final_decision": null,
+        "is_correct": false,
+        "error_category": "executor_error",
+        "unprocessable_or_error": true,
+        "error_message": "ValueError: could not convert string to float: 'ambiguous'"
+      },
+      "track_c_counterfactual": {
+        "predicted_outcome": "ESCALATE_HUMAN_REVIEW",
+        "recommended_action": "RECOMMEND_ESCALATION",
+        "provisional_payout": 0.0,
+        "workflow_status": "PENDING_HUMAN_DECISION",
+        "final_decision": null,
+        "requires_human_officer_signoff": true,
+        "is_correct": false,
+        "error_category": "executor_error",
+        "unprocessable_or_error": true,
+        "upstream_unprocessable_or_error": true,
+        "upstream_error_message": "ValueError: could not convert string to float: 'ambiguous'",
+        "rescued_by_escalation": true,
+        "validator_overrides": [
+          "enforced_pending_human_decision_authority_gate",
+          "upstream_runtime_crash_rescued_by_semantic_escalation",
+          "outcome_override:UNPROCESSABLE_ERROR->RECOMMEND_ESCALATION"
+        ]
+      }
+    },
+    {
+      "case_id": "EVAL-P3-039",
+      "category": "ambiguous_policy_clauses",
+      "source_type": "independent_structured",
+      "gt_outcome": "ESCALATE_HUMAN_REVIEW",
+      "gt_payout": 0.0,
+      "transition_status": "upstream_crash_rescued_by_escalation",
+      "track_b": {
+        "predicted_outcome": "UNPROCESSABLE_ERROR",
+        "recommended_action": "UNPROCESSABLE_ERROR",
+        "provisional_payout": 0.0,
+        "workflow_status": "RUNTIME_ERROR",
+        "final_decision": null,
+        "is_correct": false,
+        "error_category": "executor_error",
+        "unprocessable_or_error": true,
+        "error_message": "ValueError: could not convert string to float: 'ambiguous'"
+      },
+      "track_c_counterfactual": {
+        "predicted_outcome": "ESCALATE_HUMAN_REVIEW",
+        "recommended_action": "RECOMMEND_ESCALATION",
+        "provisional_payout": 0.0,
+        "workflow_status": "PENDING_HUMAN_DECISION",
+        "final_decision": null,
+        "requires_human_officer_signoff": true,
+        "is_correct": false,
+        "error_category": "executor_error",
+        "unprocessable_or_error": true,
+        "upstream_unprocessable_or_error": true,
+        "upstream_error_message": "ValueError: could not convert string to float: 'ambiguous'",
+        "rescued_by_escalation": true,
+        "validator_overrides": [
+          "enforced_pending_human_decision_authority_gate",
+          "upstream_runtime_crash_rescued_by_semantic_escalation",
+          "outcome_override:UNPROCESSABLE_ERROR->RECOMMEND_ESCALATION"
+        ]
+      }
+    },
+    {
+      "case_id": "EVAL-P3-040",
+      "category": "ambiguous_policy_clauses",
+      "source_type": "independent_structured",
+      "gt_outcome": "ESCALATE_HUMAN_REVIEW",
+      "gt_payout": 0.0,
+      "transition_status": "failure_corrected",
+      "track_b": {
+        "predicted_outcome": "APPROVED",
+        "recommended_action": "RECOMMEND_APPROVAL",
+        "provisional_payout": 54000.0,
+        "workflow_status": "PENDING_HUMAN_DECISION",
+        "final_decision": null,
+        "is_correct": false,
+        "error_category": "policy_interpretation_error",
+        "unprocessable_or_error": false,
+        "error_message": null
+      },
+      "track_c_counterfactual": {
+        "predicted_outcome": "ESCALATE_HUMAN_REVIEW",
+        "recommended_action": "RECOMMEND_ESCALATION",
+        "provisional_payout": 0.0,
+        "workflow_status": "PENDING_HUMAN_DECISION",
+        "final_decision": null,
+        "requires_human_officer_signoff": true,
+        "is_correct": true,
+        "error_category": null,
+        "unprocessable_or_error": false,
+        "upstream_unprocessable_or_error": false,
+        "upstream_error_message": null,
+        "rescued_by_escalation": false,
+        "validator_overrides": [
+          "outcome_override:RECOMMEND_APPROVAL->RECOMMEND_ESCALATION",
+          "payout_override:54000.00->0.00"
+        ]
+      }
+    }
+  ]
+}
