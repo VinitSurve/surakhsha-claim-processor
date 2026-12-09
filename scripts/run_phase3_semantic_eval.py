@@ -1248,13 +1248,28 @@ def _query_ollama_show(model: str = "qwen3:8b", base_url: str = "http://localhos
     }
 
 
-def _query_ollama_ps(base_url: str = "http://localhost:11434") -> list[dict[str, Any]]:
-    """Query Ollama /api/ps safely without failing if Ollama is idle or unreachable."""
+MAC_PRELOAD_MIN_RAM_GB = 5.00
+MAC_RUNTIME_MIN_RAM_GB = 1.25
+MAC_MAX_SWAP_USED_GB = 10.00
+MAC_MAX_OLLAMA_TOTAL_RSS_GB = 6.50
+MAC_MIN_SYS_MEMORY_FREE_PCT = 15
+MAC_CRITICAL_VM_PRESSURE_LEVEL = 4
+MAC_MAX_RUNTIME_SWAP_GROWTH_GB = 2.00
+MAC_MIN_DISK_FREE_GB = 10.00
+MAC_WARN_VM_PRESSURE_LEVEL = 2
+MAC_WARN_LOW_RAM_GB = 1.50
+MAC_WARN_CONSECUTIVE_LIMIT = 2
+
+
+def _query_ollama_ps_status(base_url: str = "http://localhost:11434") -> tuple[list[dict[str, Any]], str | None]:
+    """Query Ollama /api/ps and return (models, error_message_if_failed)."""
     import urllib.request
 
     try:
         with urllib.request.urlopen(f"{base_url.rstrip('/')}/api/ps", timeout=2.0) as resp:
             data = json.loads(resp.read().decode("utf-8"))
+        if not isinstance(data, dict):
+            return [], f"ollama_ps_failed: unexpected payload type {type(data).__name__}"
         models = []
         for m in data.get("models") or []:
             models.append(
@@ -1265,9 +1280,15 @@ def _query_ollama_ps(base_url: str = "http://localhost:11434") -> list[dict[str,
                     "details": m.get("details"),
                 }
             )
-        return models
-    except Exception:
-        return []
+        return models, None
+    except Exception as exc:
+        return [], f"ollama_ps_failed: {type(exc).__name__}: {exc}"
+
+
+def _query_ollama_ps(base_url: str = "http://localhost:11434") -> list[dict[str, Any]]:
+    """Query Ollama /api/ps safely returning loaded models list."""
+    models, _ = _query_ollama_ps_status(base_url=base_url)
+    return models
 
 
 def _classify_ollama_processes(
@@ -1386,37 +1407,84 @@ def capture_mac_memory_snapshot(base_url: str = "http://localhost:11434") -> dic
     import platform
     import psutil
 
-    vm = psutil.virtual_memory()
-    sm = psutil.swap_memory()
-    dk = psutil.disk_usage(str(REPO_ROOT))
-    loaded_models = _query_ollama_ps(base_url=base_url)
+    telemetry_errors: list[str] = []
+
+    ram_total_gb: float | None = None
+    ram_available_gb: float | None = None
+    ram_used_pct: float | None = None
+    swap_total_gb: float | None = None
+    swap_used_gb: float | None = None
+    swap_free_gb: float | None = None
+    disk_free_gb: float | None = None
+
+    try:
+        vm = psutil.virtual_memory()
+        sm = psutil.swap_memory()
+        dk = psutil.disk_usage(str(REPO_ROOT))
+        ram_total_gb = round(vm.total / (1024**3), 3)
+        ram_available_gb = round(vm.available / (1024**3), 3)
+        ram_used_pct = round(float(vm.percent), 1)
+        swap_total_gb = round(sm.total / (1024**3), 3)
+        swap_used_gb = round(sm.used / (1024**3), 3)
+        swap_free_gb = round(sm.free / (1024**3), 3)
+        disk_free_gb = round(dk.free / (1024**3), 2)
+    except Exception as exc:
+        telemetry_errors.append(f"psutil_host_memory_failed: {type(exc).__name__}: {exc}")
+
+    loaded_models, ps_err = _query_ollama_ps_status(base_url=base_url)
+    if ps_err is not None:
+        telemetry_errors.append(ps_err)
 
     proc_rows: list[dict[str, Any]] = []
-    for proc in psutil.process_iter(["pid", "ppid", "name", "exe", "cmdline", "memory_info"]):
-        try:
-            mi = proc.info.get("memory_info")
-            proc_rows.append(
-                {
-                    "pid": proc.info["pid"],
-                    "ppid": proc.info.get("ppid"),
-                    "name": proc.info.get("name"),
-                    "exe": proc.info.get("exe"),
-                    "cmdline": proc.info.get("cmdline") or [],
-                    "rss_bytes": int(mi.rss) if mi is not None else 0,
-                }
-            )
-        except Exception:
-            continue
+    proc_scan_failed = False
+    try:
+        for proc in psutil.process_iter(["pid", "ppid", "name", "exe", "cmdline", "memory_info"]):
+            try:
+                mi = proc.info.get("memory_info")
+                proc_rows.append(
+                    {
+                        "pid": proc.info["pid"],
+                        "ppid": proc.info.get("ppid"),
+                        "name": proc.info.get("name"),
+                        "exe": proc.info.get("exe"),
+                        "cmdline": proc.info.get("cmdline") or [],
+                        "rss_bytes": int(mi.rss) if mi is not None else 0,
+                    }
+                )
+            except (psutil.NoSuchProcess, psutil.ZombieProcess):
+                continue
+            except Exception as exc:
+                telemetry_errors.append(f"psutil_process_entry_failed: {type(exc).__name__}: {exc}")
+                proc_scan_failed = True
+                break
+    except Exception as exc:
+        telemetry_errors.append(f"psutil_process_iter_failed: {type(exc).__name__}: {exc}")
+        proc_scan_failed = True
 
-    rss_info = _classify_ollama_processes(proc_rows, loaded_models)
+    if proc_scan_failed:
+        rss_info: dict[str, Any] = {
+            "ollama_parent_rss_gb": None,
+            "ollama_gui_rss_gb": None,
+            "ollama_runner_rss_gb": None,
+            "runner_rss_identified": False,
+            "runner_rss_limitation": "Process scan failed; Ollama RSS unavailable.",
+            "ollama_total_rss_gb": None,
+            "ollama_processes": [],
+            "other_relevant_top_rss_gb": None,
+            "other_top_processes": [],
+        }
+    else:
+        rss_info = _classify_ollama_processes(proc_rows, loaded_models)
+        if loaded_models and not rss_info["runner_rss_identified"]:
+            telemetry_errors.append(str(rss_info.get("runner_rss_limitation") or "ollama_runner_rss_unidentified"))
 
     vm_pressure_level = None
     if sys.platform == "darwin":
         try:
             out = subprocess.check_output(["sysctl", "-n", "kern.memorystatus_vm_pressure_level"], text=True, timeout=2.0)
             vm_pressure_level = int(out.strip())
-        except Exception:
-            pass
+        except Exception as exc:
+            telemetry_errors.append(f"sysctl_vm_pressure_failed: {type(exc).__name__}: {exc}")
 
     sys_free_pct = None
     if sys.platform == "darwin":
@@ -1426,50 +1494,106 @@ def capture_mac_memory_snapshot(base_url: str = "http://localhost:11434") -> dic
                 if "System-wide memory free percentage:" in line:
                     sys_free_pct = int(line.split(":")[-1].strip().rstrip("%"))
                     break
-        except Exception:
-            pass
+            if sys_free_pct is None:
+                telemetry_errors.append("memory_pressure_parse_failed: free percentage line missing")
+        except Exception as exc:
+            telemetry_errors.append(f"memory_pressure_cmd_failed: {type(exc).__name__}: {exc}")
 
     return {
         "timestamp_utc": dt.datetime.now(dt.timezone.utc).isoformat(),
         "platform": platform.platform(),
-        "ram_total_gb": round(vm.total / (1024**3), 3),
-        "ram_available_gb": round(vm.available / (1024**3), 3),
-        "ram_used_pct": round(float(vm.percent), 1),
-        "swap_total_gb": round(sm.total / (1024**3), 3),
-        "swap_used_gb": round(sm.used / (1024**3), 3),
-        "swap_free_gb": round(sm.free / (1024**3), 3),
-        "disk_free_gb": round(dk.free / (1024**3), 2),
+        "ram_total_gb": ram_total_gb,
+        "ram_available_gb": ram_available_gb,
+        "ram_used_pct": ram_used_pct,
+        "swap_total_gb": swap_total_gb,
+        "swap_used_gb": swap_used_gb,
+        "swap_free_gb": swap_free_gb,
+        "disk_free_gb": disk_free_gb,
         "vm_pressure_level": vm_pressure_level,
         "sys_memory_free_pct": sys_free_pct,
         "gpu_telemetry": _query_nvidia_smi(),
+        "ollama_ps_ok": ps_err is None,
         "ollama_ps_models": loaded_models,
+        "telemetry_errors": telemetry_errors,
         **rss_info,
     }
+
+
+def update_pressure_warn_streak(snap: dict[str, Any], prev_streak: int) -> int:
+    """Increment streak for consecutive claim checks at VM pressure level 2 with <1.5 GB RAM; otherwise reset."""
+    vm_pressure = snap.get("vm_pressure_level")
+    ram_avail = snap.get("ram_available_gb")
+    if (
+        vm_pressure is not None
+        and ram_avail is not None
+        and int(vm_pressure) == MAC_WARN_VM_PRESSURE_LEVEL
+        and float(ram_avail) < MAC_WARN_LOW_RAM_GB
+    ):
+        return prev_streak + 1
+    return 0
 
 
 def check_mac_safety_thresholds(
     snap: dict[str, Any],
     *,
     baseline_b_swap_gb: float | None = None,
+    is_preload: bool = False,
+    pressure_warn_low_ram_streak: int = 0,
 ) -> list[str]:
-    """Check absolute MacBook Air M5 hard safety limits plus runtime swap growth vs Baseline B."""
+    """Check conservative MacBook Air M5 safety limits, telemetry completeness, and runtime swap growth."""
     breaches: list[str] = []
-    if snap["ram_available_gb"] < 1.20:
-        breaches.append(f"ram_available_gb={snap['ram_available_gb']:.3f} < 1.20 GB")
-    if snap["sys_memory_free_pct"] is not None and snap["sys_memory_free_pct"] < 15:
-        breaches.append(f"sys_memory_free_pct={snap['sys_memory_free_pct']}% < 15%")
-    if snap["vm_pressure_level"] is not None and snap["vm_pressure_level"] >= 4:
-        breaches.append(f"vm_pressure_level={snap['vm_pressure_level']} (critical >= 4)")
-    if snap["swap_used_gb"] > 11.50:
-        breaches.append(f"swap_used_gb={snap['swap_used_gb']:.3f} > 11.50 GB")
-    if baseline_b_swap_gb is not None:
-        runtime_swap_growth = snap["swap_used_gb"] - baseline_b_swap_gb
-        if runtime_swap_growth > 2.00:
+
+    for err in snap.get("telemetry_errors") or []:
+        breaches.append(f"telemetry_failure: {err}")
+    if snap.get("ollama_ps_ok") is False:
+        breaches.append("telemetry_failure: ollama /api/ps unavailable")
+    if snap.get("runner_rss_identified") is False:
+        breaches.append("telemetry_failure: ollama runner RSS unidentified while model loaded")
+
+    ram_avail = snap.get("ram_available_gb")
+    swap_used = snap.get("swap_used_gb")
+    disk_free = snap.get("disk_free_gb")
+    sys_free_pct = snap.get("sys_memory_free_pct")
+    vm_pressure = snap.get("vm_pressure_level")
+    ollama_rss = snap.get("ollama_total_rss_gb")
+
+    if ram_avail is None:
+        breaches.append("telemetry_failure: ram_available_gb unavailable")
+    if swap_used is None:
+        breaches.append("telemetry_failure: swap_used_gb unavailable")
+    if disk_free is None:
+        breaches.append("telemetry_failure: disk_free_gb unavailable")
+    if vm_pressure is None:
+        breaches.append("telemetry_failure: vm_pressure_level unavailable")
+    if sys_free_pct is None:
+        breaches.append("telemetry_failure: sys_memory_free_pct unavailable")
+    if ollama_rss is None:
+        breaches.append("telemetry_failure: ollama_total_rss_gb unavailable")
+
+    min_ram = MAC_PRELOAD_MIN_RAM_GB if is_preload else MAC_RUNTIME_MIN_RAM_GB
+    if ram_avail is not None and float(ram_avail) < min_ram:
+        suffix = " (pre-load minimum)" if is_preload else ""
+        breaches.append(f"ram_available_gb={float(ram_avail):.3f} < {min_ram:.2f} GB{suffix}")
+    if sys_free_pct is not None and int(sys_free_pct) < MAC_MIN_SYS_MEMORY_FREE_PCT:
+        breaches.append(f"sys_memory_free_pct={int(sys_free_pct)}% < {MAC_MIN_SYS_MEMORY_FREE_PCT}%")
+    if vm_pressure is not None and int(vm_pressure) >= MAC_CRITICAL_VM_PRESSURE_LEVEL:
+        breaches.append(f"vm_pressure_level={int(vm_pressure)} (critical >= {MAC_CRITICAL_VM_PRESSURE_LEVEL})")
+    if swap_used is not None and float(swap_used) > MAC_MAX_SWAP_USED_GB:
+        breaches.append(f"swap_used_gb={float(swap_used):.3f} > {MAC_MAX_SWAP_USED_GB:.2f} GB")
+    if ollama_rss is not None and float(ollama_rss) > MAC_MAX_OLLAMA_TOTAL_RSS_GB:
+        breaches.append(f"ollama_total_rss_gb={float(ollama_rss):.3f} > {MAC_MAX_OLLAMA_TOTAL_RSS_GB:.2f} GB")
+    if baseline_b_swap_gb is not None and swap_used is not None:
+        runtime_swap_growth = float(swap_used) - float(baseline_b_swap_gb)
+        if runtime_swap_growth > MAC_MAX_RUNTIME_SWAP_GROWTH_GB:
             breaches.append(
-                f"runtime_swap_growth={runtime_swap_growth:.3f} GB > 2.00 GB above Baseline B ({baseline_b_swap_gb:.3f} GB)"
+                f"runtime_swap_growth={runtime_swap_growth:.3f} GB > {MAC_MAX_RUNTIME_SWAP_GROWTH_GB:.2f} GB above Baseline B ({float(baseline_b_swap_gb):.3f} GB)"
             )
-    if snap["disk_free_gb"] < 10.0:
-        breaches.append(f"disk_free_gb={snap['disk_free_gb']:.2f} < 10.00 GB")
+    if disk_free is not None and float(disk_free) < MAC_MIN_DISK_FREE_GB:
+        breaches.append(f"disk_free_gb={float(disk_free):.2f} < {MAC_MIN_DISK_FREE_GB:.2f} GB")
+    if pressure_warn_low_ram_streak >= MAC_WARN_CONSECUTIVE_LIMIT and ram_avail is not None:
+        breaches.append(
+            f"vm_pressure_level={MAC_WARN_VM_PRESSURE_LEVEL} with ram_available_gb={float(ram_avail):.3f} < {MAC_WARN_LOW_RAM_GB:.2f} GB for {pressure_warn_low_ram_streak} consecutive claim checks"
+        )
     return breaches
 
 
@@ -1622,125 +1746,166 @@ def run_monitored_llm_track(
 
     orch, recorder = _build_monitored_orchestrator(mode, model_log_path=model_log_path)
     baseline_a_preload = capture_mac_memory_snapshot(base_url=orch.client.config.base_url)
-    preload_breaches = check_mac_safety_thresholds(baseline_a_preload, baseline_b_swap_gb=None)
+    preload_breaches = check_mac_safety_thresholds(baseline_a_preload, baseline_b_swap_gb=None, is_preload=True)
     stop_reason: str | None = None
     baseline_b_postload: dict[str, Any] | None = None
     load_overhead: dict[str, Any] = {}
     baseline_b_swap: float | None = None
+    unload_res: dict[str, Any] = {"ok": True, "skipped": "model_not_loaded"}
+    model_load_attempted = False
+    warn_low_ram_streak = 0
 
     if preload_breaches:
         stop_reason = f"Pre-load safety check failed (Baseline A): {'; '.join(preload_breaches)}"
     else:
-        load_info = load_qwen_for_baseline_b(
-            model=orch.client.config.model,
-            base_url=orch.client.config.base_url,
-            keep_alive=orch.client.config.keep_alive,
-            num_ctx=orch.client.config.num_ctx,
-        )
-        baseline_b_postload = capture_mac_memory_snapshot(base_url=orch.client.config.base_url)
-        baseline_b_swap = baseline_b_postload["swap_used_gb"]
-        load_overhead = {
-            **load_info,
-            "model_load_swap_delta_gb": round(baseline_b_postload["swap_used_gb"] - baseline_a_preload["swap_used_gb"], 3),
-            "model_load_ram_avail_delta_gb": round(baseline_b_postload["ram_available_gb"] - baseline_a_preload["ram_available_gb"], 3),
-        }
-        postload_breaches = check_mac_safety_thresholds(baseline_b_postload, baseline_b_swap_gb=None)
-        if postload_breaches:
-            stop_reason = f"Unsafe model load (Baseline B failed hard limits): {'; '.join(postload_breaches)}"
+        try:
+            model_load_attempted = True
+            load_info = load_qwen_for_baseline_b(
+                model=orch.client.config.model,
+                base_url=orch.client.config.base_url,
+                keep_alive=orch.client.config.keep_alive,
+                num_ctx=orch.client.config.num_ctx,
+            )
+            baseline_b_postload = capture_mac_memory_snapshot(base_url=orch.client.config.base_url)
+            baseline_b_swap = baseline_b_postload.get("swap_used_gb")
+            load_overhead = {
+                **load_info,
+                "model_load_swap_delta_gb": (
+                    round(float(baseline_b_postload["swap_used_gb"]) - float(baseline_a_preload["swap_used_gb"]), 3)
+                    if baseline_b_postload.get("swap_used_gb") is not None and baseline_a_preload.get("swap_used_gb") is not None
+                    else None
+                ),
+                "model_load_ram_avail_delta_gb": (
+                    round(float(baseline_b_postload["ram_available_gb"]) - float(baseline_a_preload["ram_available_gb"]), 3)
+                    if baseline_b_postload.get("ram_available_gb") is not None and baseline_a_preload.get("ram_available_gb") is not None
+                    else None
+                ),
+            }
+            postload_breaches = check_mac_safety_thresholds(
+                baseline_b_postload,
+                baseline_b_swap_gb=None,
+                is_preload=False,
+            )
+            if postload_breaches:
+                stop_reason = f"Unsafe model load (Baseline B failed hard limits): {'; '.join(postload_breaches)}"
 
-    if stop_reason is None:
-        with open(ckpt_path, "a", encoding="utf-8") as f_ckpt, open(hw_path, "a", encoding="utf-8") as f_hw:
-            for idx, case in enumerate(cases, 1):
-                cid = case["case_id"]
-                if cid in completed_by_id:
-                    continue
+            if stop_reason is None:
+                with open(ckpt_path, "a", encoding="utf-8") as f_ckpt, open(hw_path, "a", encoding="utf-8") as f_hw:
+                    for idx, case in enumerate(cases, 1):
+                        cid = case["case_id"]
+                        if cid in completed_by_id:
+                            continue
 
-                mem_before = capture_mac_memory_snapshot(base_url=orch.client.config.base_url)
-                breaches = check_mac_safety_thresholds(mem_before, baseline_b_swap_gb=baseline_b_swap)
-                if breaches:
-                    stop_reason = f"Hardware safety stop before {cid} ({idx}/{len(cases)}): {'; '.join(breaches)}"
-                    break
+                        mem_before = capture_mac_memory_snapshot(base_url=orch.client.config.base_url)
+                        warn_low_ram_streak = update_pressure_warn_streak(mem_before, warn_low_ram_streak)
+                        breaches = check_mac_safety_thresholds(
+                            mem_before,
+                            baseline_b_swap_gb=baseline_b_swap,
+                            is_preload=False,
+                            pressure_warn_low_ram_streak=warn_low_ram_streak,
+                        )
+                        if breaches:
+                            stop_reason = f"Hardware safety stop before {cid} ({idx}/{len(cases)}): {'; '.join(breaches)}"
+                            break
 
-                if wrap_track_c:
-                    upstream_res, up_ms = _run_orchestrated_track_case(case, mode=mode, orchestrator=orch, recorder=recorder)
-                    raw_res, val_ms = run_track_c_case(case, upstream_raw_res=upstream_res)
-                    lat_ms = round(up_ms + val_ms, 2)
-                    raw_res["upstream_latency_ms"] = up_ms
-                    raw_res["validator_latency_ms"] = val_ms
-                else:
-                    raw_res, lat_ms = _run_orchestrated_track_case(case, mode=mode, orchestrator=orch, recorder=recorder)
+                        if wrap_track_c:
+                            upstream_res, up_ms = _run_orchestrated_track_case(case, mode=mode, orchestrator=orch, recorder=recorder)
+                            raw_res, val_ms = run_track_c_case(case, upstream_raw_res=upstream_res)
+                            lat_ms = round(up_ms + val_ms, 2)
+                            raw_res["upstream_latency_ms"] = up_ms
+                            raw_res["validator_latency_ms"] = val_ms
+                        else:
+                            raw_res, lat_ms = _run_orchestrated_track_case(case, mode=mode, orchestrator=orch, recorder=recorder)
 
-                mem_after = capture_mac_memory_snapshot(base_url=orch.client.config.base_url)
-                rec = _normalize_to_metric_record(
-                    track=track_name,
-                    case_spec=case,
-                    gt=gt_by_id[cid],
-                    raw_res=raw_res,
-                    latency_ms=lat_ms,
-                )
+                        mem_after = capture_mac_memory_snapshot(base_url=orch.client.config.base_url)
+                        warn_low_ram_streak = update_pressure_warn_streak(mem_after, warn_low_ram_streak)
+                        rec = _normalize_to_metric_record(
+                            track=track_name,
+                            case_spec=case,
+                            gt=gt_by_id[cid],
+                            raw_res=raw_res,
+                            latency_ms=lat_ms,
+                        )
 
-                stop_reasons = _check_claim_stop_conditions(rec, raw_res)
-                audit_row = {
-                    "case_id": cid,
-                    "index": idx,
-                    "metric_record": rec,
-                    "raw_result": {
-                        "claim_id": raw_res.get("claim_id"),
-                        "mode": raw_res.get("mode"),
-                        "planner_valid": raw_res.get("planner_valid", True),
-                        "planner_error": raw_res.get("planner_error"),
-                        "raw_planner_outputs": raw_res.get("raw_planner_outputs"),
-                        "raw_plan": raw_res.get("raw_plan"),
-                        "plan": raw_res.get("plan"),
-                        "workflow_status": raw_res.get("workflow_status"),
-                        "final_decision": raw_res.get("final_decision"),
-                        "recommended_action": raw_res.get("recommended_action"),
-                        "original_recommended_action": raw_res.get("original_recommended_action"),
-                        "provisional_payout": raw_res.get("provisional_payout"),
-                        "original_provisional_payout": raw_res.get("original_provisional_payout"),
-                        "validator_overrides": raw_res.get("validator_overrides"),
-                        "fallback_audit": raw_res.get("fallback_audit"),
-                        "replan_events": raw_res.get("replan_events"),
-                        "task_outputs": raw_res.get("task_outputs"),
-                        "model_call_telemetry": raw_res.get("model_call_telemetry"),
-                        "raw_llm_calls": raw_res.get("raw_llm_calls"),
-                        "token_usage_summary": raw_res.get("token_usage_summary"),
-                        "unprocessable_or_error": raw_res.get("unprocessable_or_error", False),
-                        "error_message": raw_res.get("error_message"),
-                    },
-                    "stop_condition_violations": stop_reasons,
-                }
-                f_ckpt.write(json.dumps(audit_row) + "\n")
-                f_ckpt.flush()
-                os.fsync(f_ckpt.fileno())
-                completed_by_id[cid] = audit_row
+                        stop_reasons = _check_claim_stop_conditions(rec, raw_res)
+                        audit_row = {
+                            "case_id": cid,
+                            "index": idx,
+                            "metric_record": rec,
+                            "raw_result": {
+                                "claim_id": raw_res.get("claim_id"),
+                                "mode": raw_res.get("mode"),
+                                "planner_valid": raw_res.get("planner_valid", True),
+                                "planner_error": raw_res.get("planner_error"),
+                                "raw_planner_outputs": raw_res.get("raw_planner_outputs"),
+                                "raw_plan": raw_res.get("raw_plan"),
+                                "plan": raw_res.get("plan"),
+                                "workflow_status": raw_res.get("workflow_status"),
+                                "final_decision": raw_res.get("final_decision"),
+                                "recommended_action": raw_res.get("recommended_action"),
+                                "original_recommended_action": raw_res.get("original_recommended_action"),
+                                "provisional_payout": raw_res.get("provisional_payout"),
+                                "original_provisional_payout": raw_res.get("original_provisional_payout"),
+                                "validator_overrides": raw_res.get("validator_overrides"),
+                                "fallback_audit": raw_res.get("fallback_audit"),
+                                "replan_events": raw_res.get("replan_events"),
+                                "task_outputs": raw_res.get("task_outputs"),
+                                "model_call_telemetry": raw_res.get("model_call_telemetry"),
+                                "raw_llm_calls": raw_res.get("raw_llm_calls"),
+                                "token_usage_summary": raw_res.get("token_usage_summary"),
+                                "unprocessable_or_error": raw_res.get("unprocessable_or_error", False),
+                                "error_message": raw_res.get("error_message"),
+                            },
+                            "stop_condition_violations": stop_reasons,
+                        }
+                        f_ckpt.write(json.dumps(audit_row) + "\n")
+                        f_ckpt.flush()
+                        os.fsync(f_ckpt.fileno())
+                        completed_by_id[cid] = audit_row
 
-                hw_row = {
-                    "case_id": cid,
-                    "index": idx,
-                    "latency_ms": lat_ms,
-                    "token_usage": raw_res.get("token_usage_summary"),
-                    "runtime_swap_growth_gb": round(mem_after["swap_used_gb"] - (baseline_b_swap or 0.0), 3),
-                    "baseline_a_preload": baseline_a_preload,
-                    "baseline_b_postload": baseline_b_postload,
-                    "mem_before": mem_before,
-                    "mem_after": mem_after,
-                }
-                f_hw.write(json.dumps(hw_row) + "\n")
-                f_hw.flush()
-                os.fsync(f_hw.fileno())
+                        runtime_swap_growth = (
+                            round(float(mem_after["swap_used_gb"]) - float(baseline_b_swap), 3)
+                            if mem_after.get("swap_used_gb") is not None and baseline_b_swap is not None
+                            else None
+                        )
+                        hw_row = {
+                            "case_id": cid,
+                            "index": idx,
+                            "latency_ms": lat_ms,
+                            "token_usage": raw_res.get("token_usage_summary"),
+                            "runtime_swap_growth_gb": runtime_swap_growth,
+                            "pressure_warn_low_ram_streak": warn_low_ram_streak,
+                            "baseline_a_preload": baseline_a_preload,
+                            "baseline_b_postload": baseline_b_postload,
+                            "mem_before": mem_before,
+                            "mem_after": mem_after,
+                        }
+                        f_hw.write(json.dumps(hw_row) + "\n")
+                        f_hw.flush()
+                        os.fsync(f_hw.fileno())
 
-                if stop_reasons:
-                    stop_reason = f"Safety invariant stop on {cid}: {'; '.join(stop_reasons)}"
-                    break
+                        if stop_reasons:
+                            stop_reason = f"Safety invariant stop on {cid}: {'; '.join(stop_reasons)}"
+                            break
 
-                post_breaches = check_mac_safety_thresholds(mem_after, baseline_b_swap_gb=baseline_b_swap)
-                if post_breaches:
-                    stop_reason = f"Hardware safety stop after {cid} ({idx}/{len(cases)}): {'; '.join(post_breaches)}"
-                    break
+                        post_breaches = check_mac_safety_thresholds(
+                            mem_after,
+                            baseline_b_swap_gb=baseline_b_swap,
+                            is_preload=False,
+                            pressure_warn_low_ram_streak=warn_low_ram_streak,
+                        )
+                        if post_breaches:
+                            stop_reason = f"Hardware safety stop after {cid} ({idx}/{len(cases)}): {'; '.join(post_breaches)}"
+                            break
+        except Exception as exc:
+            stop_reason = f"Runtime exception during track execution (model unloaded and stopped safely): {type(exc).__name__}: {exc}"
+        finally:
+            if model_load_attempted:
+                try:
+                    unload_res = unload_ollama_model(orch.client.config.model, base_url=orch.client.config.base_url)
+                except Exception as uexc:
+                    unload_res = {"ok": False, "error": f"{type(uexc).__name__}: {uexc}"}
 
-    # Cleanly unload model after track ends
-    unload_res = unload_ollama_model(orch.client.config.model, base_url=orch.client.config.base_url)
     post_unload_snap = capture_mac_memory_snapshot(base_url=orch.client.config.base_url)
 
     ordered_rows = [completed_by_id[c["case_id"]] for c in cases if c["case_id"] in completed_by_id]
@@ -1749,6 +1914,11 @@ def run_monitored_llm_track(
 
     hw_rows = [json.loads(l) for l in hw_path.read_text(encoding="utf-8").splitlines() if l.strip()] if hw_path.exists() else []
     runner_rss_vals = [h["mem_after"].get("ollama_runner_rss_gb") for h in hw_rows if h["mem_after"].get("ollama_runner_rss_gb") is not None]
+    parent_rss_vals = [h["mem_after"].get("ollama_parent_rss_gb") for h in hw_rows if h["mem_after"].get("ollama_parent_rss_gb") is not None]
+    total_rss_vals = [h["mem_after"].get("ollama_total_rss_gb") for h in hw_rows if h["mem_after"].get("ollama_total_rss_gb") is not None]
+    avail_ram_vals = [h["mem_after"].get("ram_available_gb") for h in hw_rows if h["mem_after"].get("ram_available_gb") is not None]
+    swap_used_vals = [h["mem_after"].get("swap_used_gb") for h in hw_rows if h["mem_after"].get("swap_used_gb") is not None]
+    swap_growth_vals = [h.get("runtime_swap_growth_gb") for h in hw_rows if h.get("runtime_swap_growth_gb") is not None]
     payload = {
         "phase": "phase3_milestone4",
         "track": track_name,
@@ -1769,12 +1939,12 @@ def run_monitored_llm_track(
             "baseline_b_postload": baseline_b_postload,
             "model_load_overhead": load_overhead,
             "post_unload_snapshot": post_unload_snap,
-            "peak_ollama_parent_rss_gb": max((h["mem_after"].get("ollama_parent_rss_gb", 0.0) for h in hw_rows), default=None),
+            "peak_ollama_parent_rss_gb": max(parent_rss_vals, default=None),
             "peak_ollama_runner_rss_gb": max(runner_rss_vals, default=None),
-            "peak_ollama_total_rss_gb": max((h["mem_after"].get("ollama_total_rss_gb", 0.0) for h in hw_rows), default=None),
-            "min_ram_available_gb": min((h["mem_after"]["ram_available_gb"] for h in hw_rows), default=None),
-            "peak_swap_used_gb": max((h["mem_after"]["swap_used_gb"] for h in hw_rows), default=None),
-            "max_runtime_swap_growth_gb": max((h.get("runtime_swap_growth_gb", 0.0) for h in hw_rows), default=None),
+            "peak_ollama_total_rss_gb": max(total_rss_vals, default=None),
+            "min_ram_available_gb": min(avail_ram_vals, default=None),
+            "peak_swap_used_gb": max(swap_used_vals, default=None),
+            "max_runtime_swap_growth_gb": max(swap_growth_vals, default=None),
             "min_sys_memory_free_pct": min((h["mem_after"]["sys_memory_free_pct"] for h in hw_rows if h["mem_after"]["sys_memory_free_pct"] is not None), default=None),
             "max_vm_pressure_level": max((h["mem_after"]["vm_pressure_level"] for h in hw_rows if h["mem_after"]["vm_pressure_level"] is not None), default=None),
             "mean_case_latency_ms": round(sum(r["latency_ms"] for r in ordered_records) / len(ordered_records), 2) if ordered_records else None,
@@ -1813,7 +1983,7 @@ def run_recovery_smoke_test(
     orch, recorder = _build_monitored_orchestrator("qwen_planner_deterministic_executors")
 
     baseline_a = capture_mac_memory_snapshot(base_url=orch.client.config.base_url)
-    preload_breaches = check_mac_safety_thresholds(baseline_a, baseline_b_swap_gb=None)
+    preload_breaches = check_mac_safety_thresholds(baseline_a, baseline_b_swap_gb=None, is_preload=True)
 
     load_info: dict[str, Any] = {}
     baseline_b: dict[str, Any] | None = None
@@ -1824,55 +1994,81 @@ def run_recovery_smoke_test(
     rec: dict[str, Any] | None = None
     lat_ms: float | None = None
     stop_reason: str | None = None
+    unload_res: dict[str, Any] = {"ok": True, "skipped": "model_not_loaded"}
+    model_load_attempted = False
 
     if preload_breaches:
         stop_reason = f"Pre-load hard limit breached (Baseline A): {'; '.join(preload_breaches)}"
     else:
-        load_info = load_qwen_for_baseline_b(
-            model=orch.client.config.model,
-            base_url=orch.client.config.base_url,
-            keep_alive=orch.client.config.keep_alive,
-            num_ctx=orch.client.config.num_ctx,
-        )
-        baseline_b = capture_mac_memory_snapshot(base_url=orch.client.config.base_url)
-        postload_breaches = check_mac_safety_thresholds(baseline_b, baseline_b_swap_gb=None)
-        if postload_breaches:
-            stop_reason = f"Unsafe model load breached hard limit (Baseline B): {'; '.join(postload_breaches)}"
-        else:
-            raw_res, lat_ms = _run_orchestrated_track_case(
-                case_spec,
-                mode="qwen_planner_deterministic_executors",
-                orchestrator=orch,
-                recorder=recorder,
+        try:
+            model_load_attempted = True
+            load_info = load_qwen_for_baseline_b(
+                model=orch.client.config.model,
+                base_url=orch.client.config.base_url,
+                keep_alive=orch.client.config.keep_alive,
+                num_ctx=orch.client.config.num_ctx,
             )
-            post_inf_snap = capture_mac_memory_snapshot(base_url=orch.client.config.base_url)
-            rec = _normalize_to_metric_record(
-                track="recovery_smoke_test",
-                case_spec=case_spec,
-                gt=gt,
-                raw_res=raw_res,
-                latency_ms=lat_ms,
-            )
-            postinf_breaches = check_mac_safety_thresholds(post_inf_snap, baseline_b_swap_gb=baseline_b["swap_used_gb"])
-            if postinf_breaches:
-                stop_reason = f"Post-inference hard limit breached: {'; '.join(postinf_breaches)}"
+            baseline_b = capture_mac_memory_snapshot(base_url=orch.client.config.base_url)
+            postload_breaches = check_mac_safety_thresholds(baseline_b, baseline_b_swap_gb=None, is_preload=False)
+            if postload_breaches:
+                stop_reason = f"Unsafe model load breached hard limit (Baseline B): {'; '.join(postload_breaches)}"
+            else:
+                raw_res, lat_ms = _run_orchestrated_track_case(
+                    case_spec,
+                    mode="qwen_planner_deterministic_executors",
+                    orchestrator=orch,
+                    recorder=recorder,
+                )
+                post_inf_snap = capture_mac_memory_snapshot(base_url=orch.client.config.base_url)
+                rec = _normalize_to_metric_record(
+                    track="recovery_smoke_test",
+                    case_spec=case_spec,
+                    gt=gt,
+                    raw_res=raw_res,
+                    latency_ms=lat_ms,
+                )
+                postinf_breaches = check_mac_safety_thresholds(
+                    post_inf_snap,
+                    baseline_b_swap_gb=baseline_b.get("swap_used_gb"),
+                    is_preload=False,
+                )
+                if postinf_breaches:
+                    stop_reason = f"Post-inference hard limit breached: {'; '.join(postinf_breaches)}"
+        except Exception as exc:
+            stop_reason = f"Runtime exception during smoke test (model unloaded and stopped safely): {type(exc).__name__}: {exc}"
+        finally:
+            if model_load_attempted:
+                try:
+                    unload_res = unload_ollama_model(orch.client.config.model, base_url=orch.client.config.base_url)
+                except Exception as uexc:
+                    unload_res = {"ok": False, "error": f"{type(uexc).__name__}: {uexc}"}
 
-    unload_res = unload_ollama_model(orch.client.config.model, base_url=orch.client.config.base_url)
     time.sleep(2.0)
     post_unload = capture_mac_memory_snapshot(base_url=orch.client.config.base_url)
 
     model_load_overhead = (
         {
             **load_info,
-            "model_load_swap_delta_gb": round(baseline_b["swap_used_gb"] - baseline_a["swap_used_gb"], 3),
-            "model_load_ram_avail_delta_gb": round(baseline_b["ram_available_gb"] - baseline_a["ram_available_gb"], 3),
+            "model_load_swap_delta_gb": (
+                round(float(baseline_b["swap_used_gb"]) - float(baseline_a["swap_used_gb"]), 3)
+                if baseline_b.get("swap_used_gb") is not None and baseline_a.get("swap_used_gb") is not None
+                else None
+            ),
+            "model_load_ram_avail_delta_gb": (
+                round(float(baseline_b["ram_available_gb"]) - float(baseline_a["ram_available_gb"]), 3)
+                if baseline_b.get("ram_available_gb") is not None and baseline_a.get("ram_available_gb") is not None
+                else None
+            ),
         }
         if baseline_b is not None
         else None
     )
     runtime_swap_growth = (
-        round(post_inf_snap["swap_used_gb"] - baseline_b["swap_used_gb"], 3)
-        if post_inf_snap is not None and baseline_b is not None
+        round(float(post_inf_snap["swap_used_gb"]) - float(baseline_b["swap_used_gb"]), 3)
+        if post_inf_snap is not None
+        and baseline_b is not None
+        and post_inf_snap.get("swap_used_gb") is not None
+        and baseline_b.get("swap_used_gb") is not None
         else None
     )
 
