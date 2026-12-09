@@ -24,7 +24,7 @@ from suraksha_claim_processor.agent_schemas import (
     PLANNER_REPLAN_SCHEMA,
     POLICY_AGENT_SCHEMA,
 )
-from suraksha_claim_processor.llm import StructuredJsonClient
+from suraksha_claim_processor.llm import ProviderRegistry, RouterConfig, RoutedLLMClient, CloudPrivacyPolicy, PrivacyRequestContext, StructuredJsonClient
 from suraksha_claim_processor.llm.credentials import (
     APIKeyManager,
     InMemorySecretStore,
@@ -32,6 +32,7 @@ from suraksha_claim_processor.llm.credentials import (
     KeyHealthTracker,
     QuotaDomainTracker,
 )
+from suraksha_claim_processor.llm.providers.groq import DEFAULT_GROQ_AGENT_MAX_COMPLETION_TOKENS
 from suraksha_claim_processor.llm.providers import (
     GeminiConfig,
     GeminiJsonAdapter,
@@ -925,6 +926,203 @@ class TestGeminiAndGroqAdaptersOffline(unittest.TestCase):
         # Classify directly checks unknown error fallback cleanly
         unknown_cat, _ = classify_provider_exception(ValueError("unexpected bug"))
         self.assertEqual(unknown_cat, ProviderErrorCategory.UNKNOWN_PROVIDER_ERROR)
+
+    def test_groq_agent_specific_completion_token_budgets_and_registry_preservation(self) -> None:
+        default_cfg = GroqConfig()
+        self.assertEqual(default_cfg.resolve_max_completion_tokens("qwen_document_extraction"), 4096)
+        self.assertEqual(default_cfg.resolve_max_completion_tokens("qwen_planner"), 2048)
+        self.assertEqual(default_cfg.resolve_max_completion_tokens("qwen_policy_check"), 2048)
+        self.assertEqual(default_cfg.resolve_max_completion_tokens("qwen_medical_code_check"), 1536)
+        self.assertEqual(default_cfg.resolve_max_completion_tokens("qwen_fraud_assessment"), 1536)
+        self.assertEqual(default_cfg.resolve_max_completion_tokens("qwen_planner_replan"), 1024)
+        self.assertEqual(default_cfg.resolve_max_completion_tokens("unmapped_agent"), 1024)
+        self.assertEqual(DEFAULT_GROQ_AGENT_MAX_COMPLETION_TOKENS["qwen_document_extraction"], 4096)
+
+        # Scalar max_completion_tokens override governs when agent_max_completion_tokens is omitted
+        scalar_cfg = GroqConfig(max_completion_tokens=512)
+        self.assertEqual(scalar_cfg.resolve_max_completion_tokens("qwen_document_extraction"), 512)
+
+        # Explicit per-agent map overrides cleanly
+        custom_cfg = GroqConfig(
+            max_completion_tokens=900,
+            agent_max_completion_tokens={"qwen_document_extraction": 3072},
+        )
+        self.assertEqual(custom_cfg.resolve_max_completion_tokens("qwen_document_extraction"), 3072)
+        self.assertEqual(custom_cfg.resolve_max_completion_tokens("qwen_planner"), 900)
+
+        for bad in (0, -5, True):
+            with self.assertRaises(ValueError):
+                GroqConfig(max_completion_tokens=bad)  # type: ignore[arg-type]
+            with self.assertRaises(ValueError):
+                GroqConfig(agent_max_completion_tokens={"qwen_document_extraction": bad})  # type: ignore[dict-item]
+
+        manager, _, _, q1, _ = self._setup_credentials()
+        reg = ProviderRegistry()
+        fake_groq = _make_fake_groq_client(content=json.dumps(_valid_doc_dict("SYNTH-BUDGET")), usage=(900, 1450, 2350))
+        reg.register("groq", GroqJsonAdapter(custom_cfg, client=fake_groq))
+        cred_adapter = reg.get_or_build_credential_adapter("groq", credential_id=q1, key_manager=manager)
+        res = cred_adapter.chat_json(
+            claim_id="SYNTH-BUDGET",
+            agent_name="qwen_document_extraction",
+            system_prompt="s",
+            user_prompt="u",
+            schema=DOCUMENT_INTERPRETATION_SCHEMA,
+        )
+        self.assertTrue(res["ok"])
+        self.assertEqual(fake_groq.recorded_calls[0]["max_completion_tokens"], 3072)
+        self.assertEqual(res["telemetry"]["completion_token_budget"], 3072)
+        self.assertFalse(res["telemetry"]["truncated"])
+
+    def test_groq_large_document_extraction_and_completion_token_exhaustion_fail_safely(self) -> None:
+        manager, _, _, _, _ = self._setup_credentials()
+
+        # 1. Large 5-document extraction JSON (>1,200 completion tokens) succeeds under 4096 budget + Draft 2020-12
+        large_doc_payload = {
+            "claim_id": "CLM-0073",
+            "classifications": [
+                {"filename": f"CLM-0073_doc_{i}.pdf", "document_type": dt, "evidence_quote": f"Evidence header {i}"}
+                for i, dt in enumerate(
+                    ["claim_form", "hospital_bill", "discharge_summary", "prescription_or_lab", "policy_schedule"],
+                    start=1,
+                )
+            ],
+            "missing_documents": [],
+            "duplicate_documents": [],
+            "extracted_fields": {
+                "claim_id": "CLM-0073",
+                "patient_id": "PAT-1073",
+                "policy_id": "SUR-HLT-2025-3073",
+                "hospital_name": "Deccan Medicity & Trauma Hospital",
+                "admission_date": "2025-05-11",
+                "discharge_date": "2025-05-14",
+                "stay_days": 3,
+                "room_rent_per_day": 7000.0,
+                "doctor_nursing": 32400.0,
+                "medicines": 17100.0,
+                "consumables": 5500.0,
+                "printed_bill_total": 76000.0,
+                "diagnosis_codes": ["E11.10"],
+                "procedure_codes": ["PROC-ENDO-132"],
+            },
+            "inconsistencies": [
+                {
+                    "issue_type": f"cross_check_{i}",
+                    "documents_involved": ["claim_form.pdf", "hospital_bill.pdf"],
+                    "details": f"Detailed reconciliation observation {i} across scanned records.",
+                }
+                for i in range(4)
+            ],
+            "uncertainties": ["Lab values faint on page 1"],
+        }
+        large_client = _make_fake_groq_client(
+            content=json.dumps(large_doc_payload),
+            usage=(3100, 1580, 4680),
+            finish_reason="stop",
+        )
+        adapter_ok = GroqJsonAdapter(GroqConfig(), client=large_client)
+        ok_res = adapter_ok.chat_json(
+            claim_id="CLM-0073",
+            agent_name="qwen_document_extraction",
+            system_prompt="s",
+            user_prompt="u",
+            schema=DOCUMENT_INTERPRETATION_SCHEMA,
+        )
+        self.assertTrue(ok_res["ok"], msg=ok_res.get("error_message"))
+        self.assertEqual(large_client.recorded_calls[0]["max_completion_tokens"], 4096)
+        self.assertEqual(ok_res["telemetry"]["completion_token_budget"], 4096)
+        self.assertEqual(ok_res["telemetry"]["completion_tokens"], 1580)
+        self.assertFalse(ok_res["telemetry"]["truncated"])
+        self.assertEqual(len(ok_res["data"]["classifications"]), 5)
+
+        # 2. Completion-token exhaustion (finish_reason="length") rejects partial/even close JSON WITHOUT parsing
+        # Note: pass structurally valid-looking prefix string to prove we reject strictly on finish_reason="length"!
+        trunc_adapter = GroqJsonAdapter(
+            GroqConfig(),
+            client=_make_fake_groq_client(
+                content=json.dumps(large_doc_payload),
+                usage=(3000, 1024, 4024),
+                finish_reason="length",
+            ),
+        )
+        trunc_res = trunc_adapter.chat_json(
+            claim_id="CLM-0073",
+            agent_name="qwen_document_extraction",
+            system_prompt="s",
+            user_prompt="u",
+            schema=DOCUMENT_INTERPRETATION_SCHEMA,
+        )
+        self.assertFalse(trunc_res["ok"])
+        self.assertEqual(trunc_res["error_type"], ProviderErrorCategory.INVALID_JSON.value)
+        self.assertIn("truncated", trunc_res["error_message"].lower())
+        self.assertEqual(trunc_res["telemetry"]["finish_reason"], "length")
+        self.assertEqual(trunc_res["telemetry"]["completion_token_budget"], 4096)
+        self.assertTrue(trunc_res["telemetry"]["truncated"])
+        self.assertEqual(trunc_res["telemetry"]["outcome_certainty"], "DEFINITIVE_FAILURE")
+
+        # 3. Groq HTTP 400 json_validate_failed truncation inside RoutedLLMClient fails safely with no key rotation
+        req = httpx.Request("POST", "https://api.groq.com/openai/v1/chat/completions")
+        groq_400_trunc = groq.BadRequestError(
+            "Error code: 400 - {'error': {'message': 'max completion tokens reached before generating a valid document', 'code': 'json_validate_failed', 'failed_generation': '{\"claim_id\":\"CLM-0073\"}'}}",
+            response=httpx.Response(400, request=req),
+            body={"error": {"code": "json_validate_failed"}},
+        )
+        called_keys: list[str] = []
+
+        def _trunc_factory(*, credential_id: str, key_manager: APIKeyManager, **_: Any) -> GroqJsonAdapter:
+            called_keys.append(credential_id)
+            return GroqJsonAdapter(
+                GroqConfig(),
+                credential_id=credential_id,
+                key_manager=key_manager,
+                client=_make_fake_groq_client(exc=groq_400_trunc),
+            )
+
+        reg_trunc = ProviderRegistry()
+        reg_trunc.register("groq", adapter_factory=_trunc_factory)
+        routed = RoutedLLMClient(
+            registry=reg_trunc,
+            config=RouterConfig(
+                primary_provider="groq",
+                fallback_providers=(),
+                privacy_policy=CloudPrivacyPolicy(
+                    cloud_routing_enabled=True,
+                    local_only=False,
+                    allow_synthetic_non_sensitive_cloud=True,
+                ),
+            ),
+            key_manager=manager,
+            default_privacy_context=PrivacyRequestContext.synthetic_test_request(),
+        )
+        routed_trunc = routed.chat_json(
+            claim_id="CLM-0073",
+            agent_name="qwen_document_extraction",
+            system_prompt="s",
+            user_prompt="u",
+            schema=DOCUMENT_INTERPRETATION_SCHEMA,
+        )
+        self.assertFalse(routed_trunc["ok"])
+        self.assertEqual(routed_trunc["error_type"], ProviderErrorCategory.INVALID_REQUEST.value)
+        self.assertEqual(len(called_keys), 1)
+        self.assertTrue(routed_trunc["telemetry"]["truncated"])
+        self.assertIsNone(routed_trunc["telemetry"]["finish_reason"])
+        self.assertNotIn("data", routed_trunc)
+
+        # 4. Strict Draft 2020-12 post-response validation rejects missing required doc fields & invalid enum
+        missing_doc_fields = copy.deepcopy(large_doc_payload)
+        missing_doc_fields.pop("uncertainties")
+        bad_doc_res = GroqJsonAdapter(
+            GroqConfig(),
+            client=_make_fake_groq_client(content=json.dumps(missing_doc_fields), finish_reason="stop"),
+        ).chat_json(
+            claim_id="CLM-0073",
+            agent_name="qwen_document_extraction",
+            system_prompt="s",
+            user_prompt="u",
+            schema=DOCUMENT_INTERPRETATION_SCHEMA,
+        )
+        self.assertFalse(bad_doc_res["ok"])
+        self.assertEqual(bad_doc_res["error_type"], ProviderErrorCategory.SCHEMA_VALIDATION_ERROR.value)
+        self.assertFalse(bad_doc_res["telemetry"]["truncated"])
 
 
 if __name__ == "__main__":

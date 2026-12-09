@@ -12,7 +12,7 @@ from types import SimpleNamespace
 from typing import Any
 
 from suraksha_claim_processor.agent_schemas import PLANNER_PLAN_SCHEMA
-from suraksha_claim_processor.human_review import WORKFLOW_PENDING_HUMAN_DECISION
+from suraksha_claim_processor.human_review import WORKFLOW_PENDING_HUMAN_DECISION, IssueCategory
 from suraksha_claim_processor.llm import (
     CloudDataClassification,
     CloudPrivacyPolicy,
@@ -1067,6 +1067,249 @@ class TestInvestigationCAmbiguousTimeoutSafety(unittest.TestCase):
             events = client.get_routing_events()
             self.assertEqual(events[-1]["outcome_certainty"], "AMBIGUOUS_OUTCOME")
             self.assertEqual(events[-1]["fallback_reason"], "ambiguous_transient_server_error_failover_blocked")
+
+    def test_parallel_executor_privacy_context_propagation_and_no_unrestricted_fallback(self) -> None:
+        c7781_docs = REPO_ROOT / "data" / "case_studies" / "C-7781" / "documents"
+        if not c7781_docs.exists():
+            self.skipTest("C-7781 documents not generated")
+
+        def _c7781_agent_dispatch(*, claim_id: str, agent_name: str, model: str) -> dict[str, Any]:
+            if agent_name == "qwen_planner":
+                return _ok_resp(_valid_plan(claim_id), model=model)
+            if agent_name == "qwen_document_extraction":
+                return _ok_resp(
+                    {
+                        "claim_id": claim_id,
+                        "classifications": [
+                            {"filename": "claim_form.pdf", "document_type": "claim_form", "evidence_quote": "Claim Form"},
+                        ],
+                        "missing_documents": [],
+                        "duplicate_documents": [],
+                        "extracted_fields": {
+                            "claim_id": claim_id,
+                            "patient_id": "PAT-7781",
+                            "policy_id": "SUR-HLT-2025-7781",
+                            "hospital_name": "Sahyadri Specialty Care Hospital",
+                            "admission_date": "2026-01-12",
+                            "discharge_date": "2026-01-16",
+                            "stay_days": 4,
+                            "room_rent_per_day": 8000.0,
+                            "doctor_nursing": 40000.0,
+                            "medicines": 25000.0,
+                            "consumables": 6000.0,
+                            "printed_bill_total": 103000.0,
+                            "diagnosis_codes": ["J18.9"],
+                            "procedure_codes": ["PROC-PULM-118"],
+                        },
+                        "inconsistencies": [],
+                        "uncertainties": [],
+                    },
+                    model=model,
+                )
+            if agent_name == "qwen_policy_check":
+                return _ok_resp(
+                    {
+                        "policy_status": "active",
+                        "policy_valid": True,
+                        "room_rent_limit": 5000.0,
+                        "co_payment_pct": 10.0,
+                        "consumables_covered": False,
+                        "exclusions": [],
+                        "waiting_periods": [],
+                        "conflicts_detected": [],
+                        "missing_policy_terms": [],
+                        "evidence": [{"clause": "Room Rent Limit", "quote": "5000 per day"}],
+                    },
+                    model=model,
+                )
+            if agent_name == "qwen_medical_code_check":
+                return _ok_resp(
+                    {
+                        "diagnosis_codes": ["J18.9"],
+                        "procedure_codes": ["PROC-PULM-118"],
+                        "syntactically_valid_codes": ["J18.9", "PROC-PULM-118"],
+                        "unsupported_or_invalid_codes": [],
+                        "policy_coverage_conflicts": [],
+                        "uncertain_mappings": [],
+                        "requires_human_review": False,
+                        "basis_explanation": "Matched catalog codes",
+                    },
+                    model=model,
+                )
+            if agent_name == "qwen_fraud_assessment":
+                return _ok_resp(
+                    {
+                        "fraud_risk_level": "low",
+                        "risk_score": 0.05,
+                        "observed_indicators": [],
+                        "uncertainty_notes": [],
+                        "requires_human_review": False,
+                        "confirmed_fraud": False,
+                    },
+                    model=model,
+                )
+            return _ok_resp(
+                {
+                    "action": "finalize_pending_human_decision",
+                    "replan_reason": "Checks completed",
+                    "tasks_to_rerun": [],
+                    "escalation_notes": [],
+                },
+                model=model,
+            )
+
+        cloud_policy = CloudPrivacyPolicy(
+            cloud_routing_enabled=True,
+            local_only=False,
+            allow_sensitive_claim_cloud=False,
+            allow_synthetic_non_sensitive_cloud=True,
+        )
+
+        # Case 1: Unrestricted default_privacy_context on RoutedLLMClient must NOT leak into
+        # Stage 5 parallel workers when AgentOrchestrator runs with sensitive_local_only().
+        groq_blocked_spy = _SpyAdapter(
+            "groq",
+            lambda **kw: _c7781_agent_dispatch(claim_id=kw["claim_id"], agent_name=kw["agent_name"], model="openai/gpt-oss-120b"),
+            model="openai/gpt-oss-120b",
+        )
+        oll_local_spy = _SpyAdapter(
+            "ollama",
+            lambda **kw: _c7781_agent_dispatch(claim_id=kw["claim_id"], agent_name=kw["agent_name"], model="qwen3:8b"),
+            model="qwen3:8b",
+        )
+        reg1 = ProviderRegistry()
+        reg1.register("groq", groq_blocked_spy)
+        reg1.register("ollama", oll_local_spy)
+        routed_permissive_default = RoutedLLMClient(
+            registry=reg1,
+            config=RouterConfig(
+                primary_provider="groq",
+                fallback_providers=("ollama",),
+                privacy_policy=cloud_policy,
+            ),
+            default_privacy_context=PrivacyRequestContext.synthetic_test_request(),
+            ollama_memory_guard=lambda _: MacMemoryCheckResult(ok=True, is_preload=False),
+        )
+        orch_sensitive = AgentOrchestrator(
+            mode="qwen_full_agent_pipeline",
+            routed_client=routed_permissive_default,
+            privacy_context=PrivacyRequestContext.sensitive_local_only(),
+            ocr_backend="tesseract",
+        )
+        res_sens = orch_sensitive.process_claim("C-7781", c7781_docs)
+        self.assertEqual(len(groq_blocked_spy.calls), 0)
+        worker_agents = {c["agent_name"] for c in oll_local_spy.calls}
+        self.assertTrue({"qwen_policy_check", "qwen_medical_code_check", "qwen_fraud_assessment"}.issubset(worker_agents))
+        self.assertTrue(all(ev["final_provider"] == "ollama" for ev in res_sens["routing_audit_events"]))
+        self.assertTrue(all(ev["local_only_enforced"] is True and ev["privacy_decision"] is False for ev in res_sens["routing_audit_events"]))
+        self.assertEqual(res_sens["workflow_status"], WORKFLOW_PENDING_HUMAN_DECISION)
+        self.assertIsNone(res_sens["final_decision"])
+
+        # Case 2: Authorized synthetic context on AgentOrchestrator propagates into all Stage 5
+        # parallel workers even when RoutedLLMClient.default_privacy_context is restrictive local-only.
+        groq_allowed_spy = _SpyAdapter(
+            "groq",
+            lambda **kw: _c7781_agent_dispatch(claim_id=kw["claim_id"], agent_name=kw["agent_name"], model="openai/gpt-oss-120b"),
+            model="openai/gpt-oss-120b",
+        )
+        reg2 = ProviderRegistry()
+        reg2.register("groq", groq_allowed_spy)
+        routed_strict_default = RoutedLLMClient(
+            registry=reg2,
+            config=RouterConfig(
+                primary_provider="groq",
+                fallback_providers=(),
+                privacy_policy=cloud_policy,
+            ),
+            default_privacy_context=PrivacyRequestContext.sensitive_local_only(),
+        )
+        orch_synth = AgentOrchestrator(
+            mode="qwen_full_agent_pipeline",
+            routed_client=routed_strict_default,
+            privacy_context=PrivacyRequestContext.synthetic_test_request(cloud_authorized=True, reason="unit_test_synth"),
+            ocr_backend="tesseract",
+        )
+        res_synth = orch_synth.process_claim("C-7781", c7781_docs)
+        cloud_agents = {c["agent_name"] for c in groq_allowed_spy.calls}
+        self.assertTrue({"qwen_planner", "qwen_document_extraction", "qwen_policy_check", "qwen_medical_code_check", "qwen_fraud_assessment"}.issubset(cloud_agents))
+        self.assertEqual(res_synth["provisional_payout"], 63000.0)
+        self.assertEqual(res_synth["recommended_action"], "RECOMMEND_APPROVAL_WITH_DEDUCTIONS")
+        self.assertEqual(res_synth["workflow_status"], WORKFLOW_PENDING_HUMAN_DECISION)
+        self.assertIsNone(res_synth["final_decision"])
+        self.assertTrue(all(ev["final_provider"] == "groq" and ev["privacy_decision"] is True for ev in res_synth["routing_audit_events"]))
+
+    def test_extraction_truncation_fail_closed_and_no_autonomous_decision(self) -> None:
+        c7781_docs = REPO_ROOT / "data" / "case_studies" / "C-7781" / "documents"
+        if not c7781_docs.exists():
+            self.skipTest("C-7781 documents not generated")
+
+        call_agents: list[str] = []
+
+        class _BranchingFakeGroq:
+            def __init__(self) -> None:
+                self.chat = SimpleNamespace(completions=SimpleNamespace(create=self._create))
+                self.models = SimpleNamespace(retrieve=lambda m: {"id": m})
+
+            def _create(self, **kwargs: Any) -> Any:
+                name = kwargs["response_format"]["json_schema"]["name"]
+                call_agents.append(name)
+                if name == "qwen_planner":
+                    body = json.dumps(_valid_plan("C-7781"))
+                    return SimpleNamespace(
+                        choices=[SimpleNamespace(message=SimpleNamespace(content=body), finish_reason="stop")],
+                        usage=SimpleNamespace(prompt_tokens=200, completion_tokens=300, total_tokens=500),
+                    )
+                if name == "qwen_document_extraction":
+                    return SimpleNamespace(
+                        choices=[SimpleNamespace(message=SimpleNamespace(content='{"claim_id": "C-7781"'), finish_reason="length")],
+                        usage=SimpleNamespace(prompt_tokens=900, completion_tokens=1024, total_tokens=1924),
+                    )
+                body = json.dumps(
+                    {
+                        "action": "escalate_technical_failure",
+                        "replan_reason": "Document extraction truncated at token budget",
+                        "tasks_to_rerun": [],
+                        "escalation_notes": ["Completion token limit reached"],
+                    }
+                )
+                return SimpleNamespace(
+                    choices=[SimpleNamespace(message=SimpleNamespace(content=body), finish_reason="stop")],
+                    usage=SimpleNamespace(prompt_tokens=250, completion_tokens=120, total_tokens=370),
+                )
+
+        reg = ProviderRegistry()
+        reg.register("groq", GroqJsonAdapter(GroqConfig(), client=_BranchingFakeGroq()))
+        routed = RoutedLLMClient(
+            registry=reg,
+            config=RouterConfig(
+                primary_provider="groq",
+                fallback_providers=(),
+                privacy_policy=CloudPrivacyPolicy(
+                    cloud_routing_enabled=True,
+                    local_only=False,
+                    allow_synthetic_non_sensitive_cloud=True,
+                ),
+            ),
+            default_privacy_context=PrivacyRequestContext.sensitive_local_only(),
+        )
+        orch = AgentOrchestrator(
+            mode="qwen_full_agent_pipeline",
+            routed_client=routed,
+            privacy_context=PrivacyRequestContext.synthetic_test_request(),
+            ocr_backend="tesseract",
+        )
+        res = orch.process_claim("C-7781", c7781_docs)
+        self.assertEqual(call_agents, ["qwen_planner", "qwen_document_extraction", "qwen_planner_replan"])
+        self.assertEqual(set(res["task_outputs"].keys()), {"TASK-001"})
+        self.assertEqual(res["task_outputs"]["TASK-001"]["status"], "failed")
+        self.assertEqual(res["task_outputs"]["TASK-001"]["failure_reason"], "INVALID_JSON")
+        self.assertEqual(res["provisional_payout"], 0.0)
+        self.assertEqual(res["recommended_action"], "RECOMMEND_ESCALATION")
+        self.assertEqual(res["workflow_status"], WORKFLOW_PENDING_HUMAN_DECISION)
+        self.assertEqual(res["final_outcome"], WORKFLOW_PENDING_HUMAN_DECISION)
+        self.assertIsNone(res["final_decision"])
+        self.assertIsNone(res["approved_payout"])
+        self.assertTrue(res["requires_human_review"])
 
 
 if __name__ == "__main__":
