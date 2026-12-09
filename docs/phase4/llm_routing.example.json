@@ -1,0 +1,124 @@
+{
+  "version": 1,
+  "note": "Non-secret routing configuration examples. Never put raw API keys here; reference credential aliases/IDs from APIKeyManager. Actual quota limits depend on your account and provider plan.",
+  "profiles": {
+    "local_only_default": {
+      "primary_provider": "ollama",
+      "fallback_providers": [],
+      "max_provider_attempts": 1,
+      "max_total_attempts": 1,
+      "privacy_policy": {
+        "cloud_routing_enabled": false,
+        "local_only": true,
+        "allow_sensitive_claim_cloud": false,
+        "allow_synthetic_non_sensitive_cloud": false
+      },
+      "routes": {
+        "ollama": {
+          "provider": "ollama",
+          "enabled": true,
+          "model": "qwen3:8b",
+          "timeout_seconds": 45.0,
+          "max_key_attempts": 1
+        }
+      }
+    },
+    "gemini_primary_groq_ollama_fallback": {
+      "primary_provider": "gemini",
+      "fallback_providers": ["groq", "ollama"],
+      "max_provider_attempts": 3,
+      "max_total_attempts": 5,
+      "privacy_policy": {
+        "cloud_routing_enabled": true,
+        "local_only": false,
+        "allow_sensitive_claim_cloud": false,
+        "allow_synthetic_non_sensitive_cloud": true
+      },
+      "routes": {
+        "gemini": {
+          "provider": "gemini",
+          "enabled": true,
+          "model": "gemini-3.8-flash",
+          "credential_ids": ["gemini-primary", "gemini-secondary"],
+          "timeout_seconds": 45.0,
+          "max_key_attempts": 2
+        },
+        "groq": {
+          "provider": "groq",
+          "enabled": true,
+          "model": "openai/gpt-oss-120b",
+          "credential_ids": ["groq-primary", "groq-backup"],
+          "timeout_seconds": 45.0,
+          "max_key_attempts": 2
+        },
+        "ollama": {
+          "provider": "ollama",
+          "enabled": true,
+          "model": "qwen3:8b",
+          "timeout_seconds": 45.0,
+          "max_key_attempts": 1
+        }
+      }
+    },
+    "groq_primary_gemini_ollama_fallback": {
+      "primary_provider": "groq",
+      "fallback_providers": ["gemini", "ollama"],
+      "max_provider_attempts": 3,
+      "max_total_attempts": 5,
+      "privacy_policy": {
+        "cloud_routing_enabled": true,
+        "local_only": false,
+        "allow_sensitive_claim_cloud": false,
+        "allow_synthetic_non_sensitive_cloud": true
+      },
+      "routes": {
+        "groq": {
+          "provider": "groq",
+          "enabled": true,
+          "model": "openai/gpt-oss-120b",
+          "credential_ids": ["groq-primary", "groq-backup"],
+          "timeout_seconds": 45.0,
+          "max_key_attempts": 2
+        },
+        "gemini": {
+          "provider": "gemini",
+          "enabled": true,
+          "model": "gemini-3.8-flash",
+          "credential_ids": ["gemini-primary", "gemini-secondary"],
+          "timeout_seconds": 45.0,
+          "max_key_attempts": 2
+        },
+        "ollama": {
+          "provider": "ollama",
+          "enabled": true,
+          "model": "qwen3:8b",
+          "timeout_seconds": 45.0,
+          "max_key_attempts": 1
+        }
+      }
+    },
+    "cloud_disabled_with_local_fallback": {
+      "primary_provider": "gemini",
+      "fallback_providers": ["groq", "ollama"],
+      "max_provider_attempts": 3,
+      "max_total_attempts": 3,
+      "privacy_policy": {
+        "cloud_routing_enabled": false,
+        "local_only": true,
+        "allow_sensitive_claim_cloud": false,
+        "allow_synthetic_non_sensitive_cloud": false
+      },
+      "routes": {
+        "ollama": {
+          "provider": "ollama",
+          "enabled": true,
+          "model": "qwen3:8b"
+        }
+      }
+    }
+  },
+  "shared_quota_domain_reference": {
+    "note": "Credentials sharing gcp-project:* or groq-org:* cooldown together when QUOTA_EXHAUSTED is reported; exact quota thresholds depend on your provider account/plan.",
+    "credentials_doc": "docs/phase4/llm_credentials.example.json"
+  }
+}
