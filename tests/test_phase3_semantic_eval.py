@@ -1359,6 +1359,213 @@ class TestPhase3MetricsValidatorAndDatasetIntegrity(unittest.TestCase):
         hashes_after = {p: hashlib.sha256(p.read_bytes()).hexdigest() for p in protected_paths}
         self.assertEqual(hashes_before, hashes_after)
 
+    def test_bounded_max_cases_batches_unload_and_safeguards_preserved(self) -> None:
+        runner_mod = _load_phase3_runner_mod()
+
+        # All Mac hardware safeguard constants must remain unchanged.
+        self.assertEqual(runner_mod.MAC_PRELOAD_MIN_RAM_GB, 5.00)
+        self.assertEqual(runner_mod.MAC_RUNTIME_MIN_RAM_GB, 1.25)
+        self.assertEqual(runner_mod.MAC_MAX_SWAP_USED_GB, 10.00)
+        self.assertEqual(runner_mod.MAC_MAX_OLLAMA_TOTAL_RSS_GB, 7.00)
+        self.assertEqual(runner_mod.MAC_MIN_SYS_MEMORY_FREE_PCT, 15)
+        self.assertEqual(runner_mod.MAC_CRITICAL_VM_PRESSURE_LEVEL, 4)
+        self.assertEqual(runner_mod.MAC_MAX_RUNTIME_SWAP_GROWTH_GB, 2.00)
+        self.assertEqual(runner_mod.MAC_MIN_DISK_FREE_GB, 10.00)
+
+        cases_doc = json.loads((REPO_ROOT / "reports" / "phase3_semantic_evaluation" / "semantic_test_cases.json").read_text())
+        gt_doc = json.loads((REPO_ROOT / "reports" / "phase3_semantic_evaluation" / "ground_truth_calculations.json").read_text())
+        cases_3 = cases_doc["cases"][:3]
+        gt_by_id = {g["case_id"]: g for g in gt_doc["calculations"]}
+
+        class _FakeCfg:
+            model = "qwen3:8b"
+            base_url = "http://localhost:11434"
+            keep_alive = "15m"
+            num_ctx = 6144
+
+            def to_dict(self) -> dict[str, str]:
+                return {"model": "qwen3:8b"}
+
+        class _FakeCli:
+            def __init__(self) -> None:
+                self.config = _FakeCfg()
+
+            def get_call_logs(self) -> list[dict[str, object]]:
+                return []
+
+        class _FakeOrch:
+            client = _FakeCli()
+
+        healthy_snap = {
+            "ram_total_gb": 16.0,
+            "ram_available_gb": 6.2,
+            "ram_used_pct": 61.2,
+            "swap_total_gb": 3.0,
+            "swap_used_gb": 2.0,
+            "swap_free_gb": 1.0,
+            "sys_memory_free_pct": 75,
+            "vm_pressure_level": 1,
+            "disk_free_gb": 120.0,
+            "ollama_parent_rss_gb": 0.02,
+            "ollama_gui_rss_gb": 0.02,
+            "ollama_runner_rss_gb": 5.80,
+            "ollama_total_rss_gb": 5.84,
+            "ollama_ps_ok": True,
+            "runner_rss_identified": True,
+            "telemetry_errors": [],
+        }
+
+        seen_calls: list[str] = []
+
+        def _fake_exec(case_spec: dict[str, Any], **_: object) -> tuple[dict[str, Any], float]:
+            seen_calls.append(case_spec["case_id"])
+            return (
+                {
+                    "claim_id": case_spec["case_id"],
+                    "mode": "qwen_full_agent_pipeline",
+                    "planner_valid": True,
+                    "workflow_status": "PENDING_HUMAN_DECISION",
+                    "final_decision": None,
+                    "recommended_action": "RECOMMEND_APPROVAL",
+                    "provisional_payout": float(gt_by_id[case_spec["case_id"]]["expected_payout"]),
+                    "issue_categories": [],
+                    "deduction_explanations": [],
+                    "validation_failures": [],
+                    "supporting_evidence": {"ok": True},
+                    "task_outputs": {},
+                    "token_usage_summary": {"call_count": 5, "prompt_tokens_total": 1000, "eval_tokens_total": 200},
+                },
+                120.0,
+            )
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            tmp_dir = Path(tmpdir)
+            events: list[str] = []
+            orig_fsync = runner_mod.os.fsync
+
+            def _track_fsync(fd: int) -> None:
+                events.append("fsync")
+                orig_fsync(fd)
+
+            def _track_unload(*args: object, **kwargs: object) -> dict[str, object]:
+                events.append("unload")
+                return {"ok": True, "model": "qwen3:8b"}
+
+            # Batch 1: --max-cases 1 executes case 0, fsyncs before unloading, and sets Batch limit stop_reason.
+            with (
+                mock.patch.object(runner_mod, "PHASE3_DIR", tmp_dir),
+                mock.patch.object(runner_mod, "_build_monitored_orchestrator", return_value=(_FakeOrch(), None)),
+                mock.patch.object(runner_mod, "capture_mac_memory_snapshot", return_value=healthy_snap),
+                mock.patch.object(runner_mod, "load_qwen_for_baseline_b", return_value={"ok": True, "load_wall_ms": 1.0}),
+                mock.patch.object(runner_mod, "_run_orchestrated_track_case", side_effect=_fake_exec),
+                mock.patch.object(runner_mod.os, "fsync", side_effect=_track_fsync),
+                mock.patch("suraksha_claim_processor.glm_ocr_adapter.unload_ollama_model", side_effect=_track_unload),
+            ):
+                b1 = runner_mod.run_monitored_llm_track(
+                    slug="b_full",
+                    track_name="B_full_qwen_agent_pipeline",
+                    description="batch 1",
+                    mode="qwen_full_agent_pipeline",
+                    cases=cases_3,
+                    gt_by_id=gt_by_id,
+                    resume=True,
+                    max_cases=1,
+                )
+            self.assertEqual(seen_calls, [cases_3[0]["case_id"]])
+            self.assertEqual(events, ["fsync", "fsync", "unload"])
+            self.assertFalse(b1["complete"])
+            self.assertIn("Batch limit reached", b1["stop_reason"])
+            self.assertEqual(b1["batch_summary"]["executed_case_ids"], [cases_3[0]["case_id"]])
+            self.assertEqual(b1["batch_summary"]["next_case_id"], cases_3[1]["case_id"])
+            self.assertEqual(b1["batch_summary"]["remaining_cases_count"], 2)
+
+            # Batch 2: Pre-claim > 7.00 GB RSS stops before executing case 1, unloads, and keeps checkpoint intact.
+            over_rss = {**healthy_snap, "ollama_runner_rss_gb": 7.10, "ollama_total_rss_gb": 7.14}
+            snaps_breach = [healthy_snap, healthy_snap, over_rss, healthy_snap]
+            with (
+                mock.patch.object(runner_mod, "PHASE3_DIR", tmp_dir),
+                mock.patch.object(runner_mod, "_build_monitored_orchestrator", return_value=(_FakeOrch(), None)),
+                mock.patch.object(runner_mod, "capture_mac_memory_snapshot", side_effect=snaps_breach),
+                mock.patch.object(runner_mod, "load_qwen_for_baseline_b", return_value={"ok": True, "load_wall_ms": 1.0}),
+                mock.patch.object(runner_mod, "_run_orchestrated_track_case", side_effect=_fake_exec),
+                mock.patch("suraksha_claim_processor.glm_ocr_adapter.unload_ollama_model", return_value={"ok": True}) as m_unload,
+            ):
+                b2 = runner_mod.run_monitored_llm_track(
+                    slug="b_full",
+                    track_name="B_full_qwen_agent_pipeline",
+                    description="batch 2 hardware stop",
+                    mode="qwen_full_agent_pipeline",
+                    cases=cases_3,
+                    gt_by_id=gt_by_id,
+                    resume=True,
+                    max_cases=2,
+                )
+            self.assertTrue(m_unload.called)
+            self.assertEqual(seen_calls, [cases_3[0]["case_id"]])
+            self.assertIn("7.00 GB", b2["stop_reason"])
+
+            # Batch 3: Retry cleanly finishes remaining 2 cases with max_cases=2 -> complete=True, zero duplicates.
+            with (
+                mock.patch.object(runner_mod, "PHASE3_DIR", tmp_dir),
+                mock.patch.object(runner_mod, "_build_monitored_orchestrator", return_value=(_FakeOrch(), None)),
+                mock.patch.object(runner_mod, "capture_mac_memory_snapshot", return_value=healthy_snap),
+                mock.patch.object(runner_mod, "load_qwen_for_baseline_b", return_value={"ok": True, "load_wall_ms": 1.0}),
+                mock.patch.object(runner_mod, "_run_orchestrated_track_case", side_effect=_fake_exec),
+                mock.patch("suraksha_claim_processor.glm_ocr_adapter.unload_ollama_model", return_value={"ok": True}) as m_unload,
+            ):
+                b3 = runner_mod.run_monitored_llm_track(
+                    slug="b_full",
+                    track_name="B_full_qwen_agent_pipeline",
+                    description="batch 3 completion",
+                    mode="qwen_full_agent_pipeline",
+                    cases=cases_3,
+                    gt_by_id=gt_by_id,
+                    resume=True,
+                    max_cases=2,
+                )
+            self.assertTrue(m_unload.called)
+            self.assertTrue(b3["complete"])
+            self.assertIsNone(b3["stop_reason"])
+            self.assertEqual(seen_calls, [c["case_id"] for c in cases_3])
+            self.assertIsNone(b3["batch_summary"]["next_case_id"])
+            self.assertEqual(b3["batch_summary"]["remaining_cases_count"], 0)
+            ckpt_ids = [json.loads(l)["case_id"] for l in (tmp_dir / "track_b_full_checkpoint.jsonl").read_text().splitlines() if l.strip()]
+            self.assertEqual(ckpt_ids, [c["case_id"] for c in cases_3])
+
+            # Batch 4: Subsequent invocation skips loading Qwen when all cases are completed.
+            with (
+                mock.patch.object(runner_mod, "PHASE3_DIR", tmp_dir),
+                mock.patch.object(runner_mod, "_build_monitored_orchestrator", return_value=(_FakeOrch(), None)),
+                mock.patch.object(runner_mod, "capture_mac_memory_snapshot", return_value=healthy_snap),
+                mock.patch.object(runner_mod, "load_qwen_for_baseline_b") as m_load,
+            ):
+                b4 = runner_mod.run_monitored_llm_track(
+                    slug="b_full",
+                    track_name="B_full_qwen_agent_pipeline",
+                    description="already done",
+                    mode="qwen_full_agent_pipeline",
+                    cases=cases_3,
+                    gt_by_id=gt_by_id,
+                    resume=True,
+                    max_cases=1,
+                )
+            self.assertFalse(m_load.called)
+            self.assertTrue(b4["complete"])
+            self.assertEqual(b4["unload_after_track"]["skipped"], "all_cases_already_completed")
+
+        # Invalid --max-cases CLI options fail loudly.
+        for bad_args in (
+            ["--tracks", "B-full", "--execute-llm", "--max-cases", "0"],
+            ["--tracks", "A", "--max-cases", "2"],
+            ["--counterfactual-c-from-track-b", "--max-cases", "2"],
+        ):
+            res_bad = subprocess.run(
+                [sys.executable, str(REPO_ROOT / "scripts" / "run_phase3_semantic_eval.py"), *bad_args],
+                capture_output=True,
+                text=True,
+            )
+            self.assertNotEqual(res_bad.returncode, 0)
+
 
 if __name__ == "__main__":
     unittest.main()
