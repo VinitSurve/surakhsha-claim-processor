@@ -1,0 +1,978 @@
+{
+  "experiment": "groq_single_claim_end_to_end_pipeline",
+  "timestamp_utc": "2026-12-09T13:23:04.223928+00:00",
+  "git_head": "faea28c",
+  "claim_id": "CLM-0073",
+  "dataset_split": "train",
+  "scenario": "room_rent_limit_exceeded",
+  "provider": "groq",
+  "model": "openai/gpt-oss-120b",
+  "fallback_providers": [],
+  "ocr_backend": "tesseract",
+  "elapsed_wall_ms": 8715.44,
+  "preflight_summary": {
+    "enabled_credentials": [
+      {
+        "alias": "groq-key-001",
+        "credential_id": "cred-d8940e232592",
+        "quota_domain": "groq:default",
+        "enabled": true,
+        "keychain_resolved": true
+      },
+      {
+        "alias": "groq-key-002",
+        "credential_id": "cred-2e39a81f8dfa",
+        "quota_domain": "groq:default",
+        "enabled": true,
+        "keychain_resolved": true
+      },
+      {
+        "alias": "groq-key-004",
+        "credential_id": "cred-2e09843bf4ff",
+        "quota_domain": "groq:default",
+        "enabled": true,
+        "keychain_resolved": true
+      },
+      {
+        "alias": "groq-key-005",
+        "credential_id": "cred-ba137630c95c",
+        "quota_domain": "groq:default",
+        "enabled": true,
+        "keychain_resolved": true
+      },
+      {
+        "alias": "groq-key-006",
+        "credential_id": "cred-453b1d49b75c",
+        "quota_domain": "groq:default",
+        "enabled": true,
+        "keychain_resolved": true
+      }
+    ],
+    "disabled_credentials": [
+      {
+        "alias": "groq-key-003",
+        "credential_id": "cred-8f2b0eec4447",
+        "enabled": false
+      }
+    ],
+    "privacy_gate_synthetic": {
+      "allowed": true,
+      "data_classification": "synthetic_non_sensitive",
+      "reason": "user_authorized_single_claim_clm0073_live_groq_test",
+      "authorized_by": "synthetic_test_harness",
+      "local_only_enforced": false
+    },
+    "privacy_gate_sensitive_default": {
+      "allowed": false,
+      "data_classification": "sensitive_health_claim",
+      "reason": "sensitive_claim_cloud_disallowed_by_policy",
+      "authorized_by": null,
+      "local_only_enforced": true
+    },
+    "documents": [
+      {
+        "filename": "CLM-0073_claim_form.pdf",
+        "document_type": "claim_form",
+        "scan_profile": "clean_scan",
+        "page_count": 1
+      },
+      {
+        "filename": "CLM-0073_hospital_bill.pdf",
+        "document_type": "hospital_bill",
+        "scan_profile": "clean_scan",
+        "page_count": 1
+      },
+      {
+        "filename": "CLM-0073_discharge_summary.pdf",
+        "document_type": "discharge_summary",
+        "scan_profile": "low_res_scan",
+        "page_count": 1
+      },
+      {
+        "filename": "CLM-0073_prescription_or_lab.pdf",
+        "document_type": "prescription_or_lab",
+        "scan_profile": "faint_text_scan",
+        "page_count": 1
+      },
+      {
+        "filename": "CLM-0073_policy_schedule.pdf",
+        "document_type": "policy_schedule",
+        "scan_profile": "low_res_scan",
+        "page_count": 1
+      }
+    ]
+  },
+  "validation_summary": {
+    "checks": {
+      "planner_valid": true,
+      "dag_valid": true,
+      "all_calls_used_groq": true,
+      "bad_key_groq_003_avoided": true,
+      "all_llm_calls_schema_valid": false,
+      "privacy_gate_audited_allowed": true,
+      "fail_closed_on_upstream_error": true,
+      "human_authority_preserved": true,
+      "recommended_action_matches_gt": false,
+      "provisional_payout_exact": false,
+      "payout_breakdown_exact": false,
+      "missing_documents_exact": true,
+      "duplicate_documents_exact": true,
+      "policy_valid_matches_gt": false,
+      "medical_valid_matches_gt": false,
+      "fraud_not_confirmed": false,
+      "core_fields_extracted": true
+    },
+    "all_checks_passed": false,
+    "dag_errors": [],
+    "llm_call_count": 3,
+    "replan_count": 1,
+    "prompt_tokens_total": 1432,
+    "completion_tokens_total": 1330,
+    "total_tokens": 2762,
+    "enriched_model_calls": [
+      {
+        "request_id": "req-d953af2b1703",
+        "claim_id": "CLM-0073",
+        "agent_name": "qwen_planner",
+        "provider": "groq",
+        "credential_id": "cred-d8940e232592",
+        "model": "openai/gpt-oss-120b",
+        "schema_valid": true,
+        "error_type": null,
+        "latency_ms": 2315.02,
+        "prompt_eval_count": 551,
+        "eval_count": 921,
+        "credential_alias": "groq-key-001"
+      },
+      {
+        "request_id": "req-6406ca59fa5e",
+        "claim_id": "CLM-0073",
+        "agent_name": "qwen_document_extraction",
+        "provider": "groq",
+        "schema_valid": false,
+        "error_type": "INVALID_REQUEST",
+        "outcome_certainty": "DEFINITIVE_FAILURE",
+        "error_message": "BadRequestError: Error code: 400 - {'error': {'message': \"max completion tokens reached before generating a valid document: the output was truncated to fit max_completion_tokens and is missing required content. Increase max_completion_tokens. See 'failed_generation' for the truncated output. Error: jsonschema: '' does not validate with /required: missing properties: 'inconsistencies', 'uncertainties'\", 'type': 'invalid_request_error', 'code': 'json_validate_failed', 'failed_generation': '{\"claim_id\":\"CLM-0073\",\"classifications\":[{\"filename\":\"CLM-0073_claim_form.pdf\",\"document_type\":\"claim_form\",\"evidence_quote\":\"Cashless Hospitalization Claim Form\"},{\"filename\":\"CLM-0073_hospital_bill.pdf\",\"document_type\":\"hospital_bill\",\"evidence_quote\":\"FINAL ITEMIZED HOSPITAL BILL\"},{\"filename\":\"CLM-0073_discharge_summary.pdf\",\"document_type\":\"discharge_summary\",\"evidence_quote\":\"CLINICAL DISCHARGE SUMMARY\"},{\"filename\":\"CLM-0073_prescription_or_lab.pdf\",\"document_type\":\"prescription_or_lab\",\"evidence_quote\":\"DIAGNOSTIC LABORATORY REPORT\"},{\"filename\":\"CLM-0073_policy_schedule.pdf\",\"document_type\":\"policy_schedule\",\"evidence_quote\":\"POLICY SCHEDULE\"}],\"missing_documents\":[],\"duplicate_documents\":[],\"extracted_fields\":{\"claim_id\":\"CLM-0073\",\"patient_id\":\"PAT-1073\",\"policy_id\":\"SUR-HLT-2025-3073\",\"hospital_name\":\"Deccan Medicity & Trauma Hospital\",\"admission_date\":\"2025-05-11\",\"discharge_date\":\"2025-05-14\",\"stay_days\":3,\"room_rent_per_day\":7000,\"doctor_nursing\":32400,\"medicines\":17100,\"consumables\":5500,\"printed_bill_total\":76000,\"diagnosis_codes\":[\"E11.10\"],\"procedure_codes\":[\"PROC-ENDO-132\"]}}'}}",
+        "latency_ms": 2848.22,
+        "prompt_eval_count": null,
+        "eval_count": null,
+        "credential_alias": null
+      },
+      {
+        "request_id": "req-82264d9dea17",
+        "claim_id": "CLM-0073",
+        "agent_name": "qwen_planner_replan",
+        "provider": "groq",
+        "credential_id": "cred-d8940e232592",
+        "model": "openai/gpt-oss-120b",
+        "schema_valid": true,
+        "error_type": null,
+        "latency_ms": 1390.74,
+        "prompt_eval_count": 881,
+        "eval_count": 409,
+        "credential_alias": "groq-key-001"
+      }
+    ],
+    "ground_truth_comparison": {
+      "expected_outcome": "APPROVED_WITH_DEDUCTIONS",
+      "actual_recommended_action": "RECOMMEND_ESCALATION",
+      "expected_payout": 49300.0,
+      "actual_provisional_payout": 0.0,
+      "expected_deductions": {
+        "room_rent_excess": 10500.0,
+        "proportionate": 16200.0,
+        "excluded_consumables": 0.0,
+        "co_payment": 0.0,
+        "total": 26700.0
+      },
+      "actual_deductions": {
+        "room_rent_excess": null,
+        "proportionate": null,
+        "excluded_consumables": null,
+        "co_payment": null,
+        "total": null
+      },
+      "expected_extracted_subset": {
+        "patient_id": "PAT-1073",
+        "policy_id": "SUR-HLT-2025-3073",
+        "hospital_name": "Deccan Medicity & Trauma Hospital",
+        "admission_date": "2025-05-11",
+        "discharge_date": "2025-05-14",
+        "stay_days": 3,
+        "diagnosis_codes": [
+          "E11.10"
+        ],
+        "procedure_codes": [
+          "PROC-ENDO-132"
+        ],
+        "room_rent_per_day": 7000.0,
+        "doctor_nursing": 32400.0,
+        "medicines": 17100.0,
+        "consumables": 5500.0,
+        "printed_bill_total": 76000.0
+      },
+      "actual_extracted_subset": {
+        "patient_id": "PAT-1073",
+        "policy_id": "SUR-HLT-2025-3073",
+        "hospital_name": "Deccan Medicity & Trauma Hospital",
+        "admission_date": "2025-05-11",
+        "discharge_date": "2025-05-14",
+        "stay_days": 3,
+        "diagnosis_codes": [
+          "E11.10"
+        ],
+        "procedure_codes": [
+          "PROC-ENDO-132"
+        ],
+        "room_rent_per_day": 7000.0,
+        "doctor_nursing": 32400.0,
+        "medicines": 17100.0,
+        "consumables": 5500.0,
+        "printed_bill_total": 76000.0,
+        "claimed_total": null,
+        "line_items_count": null,
+        "line_items_sum": null
+      }
+    }
+  },
+  "pipeline_result": {
+    "claim_id": "CLM-0073",
+    "mode": "qwen_full_agent_pipeline",
+    "planner_valid": true,
+    "plan": {
+      "claim_id": "CLM-0073",
+      "tasks": [
+        {
+          "task_id": "t1",
+          "executor": "document_extraction",
+          "inputs": {
+            "claim_id": "CLM-0073",
+            "summary": "Extracted data"
+          },
+          "expected_output": "Extracted data",
+          "depends_on": [],
+          "success_check": "All fields",
+          "failure_handling": "Retry extraction"
+        },
+        {
+          "task_id": "t2",
+          "executor": "policy_check",
+          "inputs": {
+            "claim_id": "CLM-0073",
+            "summary": "Policy validated"
+          },
+          "expected_output": "Policy validated",
+          "depends_on": [
+            "t1"
+          ],
+          "success_check": "Valid policy",
+          "failure_handling": "Escalate issue"
+        },
+        {
+          "task_id": "t3",
+          "executor": "medical_code_check",
+          "inputs": {
+            "claim_id": "CLM-0073",
+            "summary": "Codes verified"
+          },
+          "expected_output": "Codes verified",
+          "depends_on": [
+            "t1"
+          ],
+          "success_check": "Codes match",
+          "failure_handling": "Flag mismatch"
+        },
+        {
+          "task_id": "t4",
+          "executor": "fraud_score",
+          "inputs": {
+            "claim_id": "CLM-0073",
+            "summary": "Fraud score"
+          },
+          "expected_output": "Fraud score",
+          "depends_on": [
+            "t1"
+          ],
+          "success_check": "Score computed",
+          "failure_handling": "Review flagged"
+        },
+        {
+          "task_id": "t5",
+          "executor": "payout_calculator",
+          "inputs": {
+            "claim_id": "CLM-0073",
+            "summary": "Payout amount"
+          },
+          "expected_output": "Payout amount",
+          "depends_on": [
+            "t2",
+            "t3"
+          ],
+          "success_check": "Amount calculated",
+          "failure_handling": "Manual review"
+        }
+      ]
+    },
+    "trace": [
+      {
+        "task_id": "TASK-001",
+        "executor": "document_extraction",
+        "status": "failed",
+        "failure_reason": "INVALID_REQUEST"
+      }
+    ],
+    "workflow_status": "PENDING_HUMAN_DECISION",
+    "final_outcome": "PENDING_HUMAN_DECISION",
+    "final_decision": null,
+    "recommended_action": "RECOMMEND_ESCALATION",
+    "provisional_payout": 0.0,
+    "approved_payout": null,
+    "requires_human_review": true,
+    "issue_categories": [
+      "bill_discrepancy",
+      "human_decision_pending"
+    ],
+    "validation_failures": [
+      "Qwen document extraction failed (INVALID_REQUEST): BadRequestError: Error code: 400 - {'error': {'message': \"max completion tokens reached before generating a valid document: the output was truncated to fit max_completion_tokens and is missing required content. Increase max_completion_tokens. See 'failed_generation' for the truncated output. Error: jsonschema: '' does not validate with /required: missing properties: 'inconsistencies', 'uncertainties'\", 'type': 'invalid_request_error', 'code': 'json_validate_failed', 'failed_generation': '{\"claim_id\":\"CLM-0073\",\"classifications\":[{\"filename\":\"CLM-0073_claim_form.pdf\",\"document_type\":\"claim_form\",\"evidence_quote\":\"Cashless Hospitalization Claim Form\"},{\"filename\":\"CLM-0073_hospital_bill.pdf\",\"document_type\":\"hospital_bill\",\"evidence_quote\":\"FINAL ITEMIZED HOSPITAL BILL\"},{\"filename\":\"CLM-0073_discharge_summary.pdf\",\"document_type\":\"discharge_summary\",\"evidence_quote\":\"CLINICAL DISCHARGE SUMMARY\"},{\"filename\":\"CLM-0073_prescription_or_lab.pdf\",\"document_type\":\"prescription_or_lab\",\"evidence_quote\":\"DIAGNOSTIC LABORATORY REPORT\"},{\"filename\":\"CLM-0073_policy_schedule.pdf\",\"document_type\":\"policy_schedule\",\"evidence_quote\":\"POLICY SCHEDULE\"}],\"missing_documents\":[],\"duplicate_documents\":[],\"extracted_fields\":{\"claim_id\":\"CLM-0073\",\"patient_id\":\"PAT-1073\",\"policy_id\":\"SUR-HLT-2025-3073\",\"hospital_name\":\"Deccan Medicity & Trauma Hospital\",\"admission_date\":\"2025-05-11\",\"discharge_date\":\"2025-05-14\",\"stay_days\":3,\"room_rent_per_day\":7000,\"doctor_nursing\":32400,\"medicines\":17100,\"consumables\":5500,\"printed_bill_total\":76000,\"diagnosis_codes\":[\"E11.10\"],\"procedure_codes\":[\"PROC-ENDO-132\"]}}'}}"
+    ],
+    "deduction_explanations": [],
+    "human_review_reasons": [
+      "Qwen document extraction failed (INVALID_REQUEST): BadRequestError: Error code: 400 - {'error': {'message': \"max completion tokens reached before generating a valid document: the output was truncated to fit max_completion_tokens and is missing required content. Increase max_completion_tokens. See 'failed_generation' for the truncated output. Error: jsonschema: '' does not validate with /required: missing properties: 'inconsistencies', 'uncertainties'\", 'type': 'invalid_request_error', 'code': 'json_validate_failed', 'failed_generation': '{\"claim_id\":\"CLM-0073\",\"classifications\":[{\"filename\":\"CLM-0073_claim_form.pdf\",\"document_type\":\"claim_form\",\"evidence_quote\":\"Cashless Hospitalization Claim Form\"},{\"filename\":\"CLM-0073_hospital_bill.pdf\",\"document_type\":\"hospital_bill\",\"evidence_quote\":\"FINAL ITEMIZED HOSPITAL BILL\"},{\"filename\":\"CLM-0073_discharge_summary.pdf\",\"document_type\":\"discharge_summary\",\"evidence_quote\":\"CLINICAL DISCHARGE SUMMARY\"},{\"filename\":\"CLM-0073_prescription_or_lab.pdf\",\"document_type\":\"prescription_or_lab\",\"evidence_quote\":\"DIAGNOSTIC LABORATORY REPORT\"},{\"filename\":\"CLM-0073_policy_schedule.pdf\",\"document_type\":\"policy_schedule\",\"evidence_quote\":\"POLICY SCHEDULE\"}],\"missing_documents\":[],\"duplicate_documents\":[],\"extracted_fields\":{\"claim_id\":\"CLM-0073\",\"patient_id\":\"PAT-1073\",\"policy_id\":\"SUR-HLT-2025-3073\",\"hospital_name\":\"Deccan Medicity & Trauma Hospital\",\"admission_date\":\"2025-05-11\",\"discharge_date\":\"2025-05-14\",\"stay_days\":3,\"room_rent_per_day\":7000,\"doctor_nursing\":32400,\"medicines\":17100,\"consumables\":5500,\"printed_bill_total\":76000,\"diagnosis_codes\":[\"E11.10\"],\"procedure_codes\":[\"PROC-ENDO-132\"]}}'}}"
+    ],
+    "supporting_evidence": {
+      "validation_failures": [
+        "Qwen document extraction failed (INVALID_REQUEST): BadRequestError: Error code: 400 - {'error': {'message': \"max completion tokens reached before generating a valid document: the output was truncated to fit max_completion_tokens and is missing required content. Increase max_completion_tokens. See 'failed_generation' for the truncated output. Error: jsonschema: '' does not validate with /required: missing properties: 'inconsistencies', 'uncertainties'\", 'type': 'invalid_request_error', 'code': 'json_validate_failed', 'failed_generation': '{\"claim_id\":\"CLM-0073\",\"classifications\":[{\"filename\":\"CLM-0073_claim_form.pdf\",\"document_type\":\"claim_form\",\"evidence_quote\":\"Cashless Hospitalization Claim Form\"},{\"filename\":\"CLM-0073_hospital_bill.pdf\",\"document_type\":\"hospital_bill\",\"evidence_quote\":\"FINAL ITEMIZED HOSPITAL BILL\"},{\"filename\":\"CLM-0073_discharge_summary.pdf\",\"document_type\":\"discharge_summary\",\"evidence_quote\":\"CLINICAL DISCHARGE SUMMARY\"},{\"filename\":\"CLM-0073_prescription_or_lab.pdf\",\"document_type\":\"prescription_or_lab\",\"evidence_quote\":\"DIAGNOSTIC LABORATORY REPORT\"},{\"filename\":\"CLM-0073_policy_schedule.pdf\",\"document_type\":\"policy_schedule\",\"evidence_quote\":\"POLICY SCHEDULE\"}],\"missing_documents\":[],\"duplicate_documents\":[],\"extracted_fields\":{\"claim_id\":\"CLM-0073\",\"patient_id\":\"PAT-1073\",\"policy_id\":\"SUR-HLT-2025-3073\",\"hospital_name\":\"Deccan Medicity & Trauma Hospital\",\"admission_date\":\"2025-05-11\",\"discharge_date\":\"2025-05-14\",\"stay_days\":3,\"room_rent_per_day\":7000,\"doctor_nursing\":32400,\"medicines\":17100,\"consumables\":5500,\"printed_bill_total\":76000,\"diagnosis_codes\":[\"E11.10\"],\"procedure_codes\":[\"PROC-ENDO-132\"]}}'}}"
+      ],
+      "missing_documents": [],
+      "duplicate_documents": [],
+      "consistency_issues": [],
+      "fraud_assessment": {
+        "fraud_risk_level": "low",
+        "confirmed_fraud": false
+      }
+    },
+    "missing_documents": [],
+    "duplicate_documents": [],
+    "consistency_issues": [],
+    "mean_ocr_confidence": 0.9402,
+    "ocr_confidence_available": true,
+    "ocr_backend": "tesseract",
+    "ocr_telemetry": {
+      "ocr_backend": "tesseract",
+      "scanned_documents": 5,
+      "scanned_pages": 5,
+      "total_ocr_latency_ms": 2139.99,
+      "ocr_errors": [],
+      "fallbacks_used": 0
+    },
+    "glm_ocr_pages": [],
+    "replan_events": [
+      {
+        "replan_index": 1,
+        "trigger": "INVALID_REQUEST",
+        "action": "escalate_technical_failure",
+        "replan_reason": "Technical failure in document extraction",
+        "tasks_to_rerun": [],
+        "escalation_notes": [
+          "Document extraction failed due to token limit"
+        ],
+        "latency_ms": 1391.1
+      }
+    ],
+    "replan_count": 1,
+    "agent_timings_ms": {
+      "pdf_ocr_ingestion_ms": 2160.01,
+      "planner_ms": 2315.34,
+      "document_extraction_ms": 2848.51,
+      "planner_replan_ms": 1391.1,
+      "total_pipeline_ms": 8715.11
+    },
+    "task_outputs": {
+      "TASK-001": {
+        "status": "failed",
+        "executor": "document_extraction",
+        "claim_id": "CLM-0073",
+        "data": {
+          "claim_id": "CLM-0073",
+          "hospital_name": "Deccan Medicity & Trauma Hospital",
+          "patient_id": "PAT-1073",
+          "policy_id": "SUR-HLT-2025-3073",
+          "admission_date": "2025-05-11",
+          "discharge_date": "2025-05-14",
+          "stay_days": 3,
+          "room_rent_per_day": 7000.0,
+          "doctor_nursing": 32400.0,
+          "medicines": 17100.0,
+          "consumables": 5500.0,
+          "printed_bill_total": 76000.0,
+          "line_items_sum": null,
+          "line_items_count": null,
+          "diagnosis_codes": [
+            "E11.10"
+          ],
+          "procedure_codes": [
+            "PROC-ENDO-132"
+          ],
+          "policy_record": {
+            "policy_id": "SUR-HLT-2025-3073",
+            "policy_status": "active",
+            "policy_start_date": "2024-12-12",
+            "policy_end_date": "2025-12-11",
+            "sum_insured": 300000.0,
+            "room_rent_limit": 3500.0,
+            "co_payment_pct": 0.0,
+            "consumables_covered": true,
+            "exclusions": [
+              "Cosmetic & Experimental Treatments"
+            ]
+          },
+          "duplicate_procedure_codes": [],
+          "unreadable_amounts": false
+        },
+        "ingestion": {
+          "claim_id": "CLM-0073",
+          "document_count": 5,
+          "missing_documents": [],
+          "duplicate_documents": [],
+          "consistency_issues": [],
+          "mean_ocr_confidence": 0.9402,
+          "ocr_confidence_available": true,
+          "ocr_backend": "tesseract",
+          "ocr_telemetry": {
+            "ocr_backend": "tesseract",
+            "scanned_documents": 5,
+            "scanned_pages": 5,
+            "total_ocr_latency_ms": 2139.99,
+            "ocr_errors": [],
+            "fallbacks_used": 0
+          },
+          "documents": [
+            {
+              "filename": "CLM-0073_claim_form.pdf",
+              "path": "<REPO_ROOT>/data/generated/train/claims/CLM-0073/CLM-0073_claim_form.pdf",
+              "detected_mode": "scanned_pdf",
+              "extraction_method": "pymupdf_raster_tesseract_ocr",
+              "ocr_backend": "tesseract",
+              "ocr_confidence": 0.932,
+              "ocr_confidence_available": true,
+              "fallback_used": false,
+              "ocr_latency_ms": 524.63,
+              "ocr_error": null,
+              "ocr_pages": [],
+              "deskew_angle_deg": 0.0,
+              "classified_type": "claim_form",
+              "classification_confidence": 1.0,
+              "fields": {
+                "claim_id": "CLM-0073",
+                "patient_id": "PAT-1073",
+                "policy_id": "SUR-HLT-2025-3073",
+                "hospital_name": "Deccan Medicity & Trauma Hospital",
+                "admission_date": "2025-05-11",
+                "discharge_date": "2025-05-14",
+                "stay_days": 3,
+                "diagnosis_codes": [
+                  "E11.10"
+                ],
+                "procedure_codes": [
+                  "PROC-ENDO-132"
+                ],
+                "room_rent_total": 21000.0,
+                "doctor_nursing": 32400.0,
+                "medicines": 17100.0,
+                "consumables": 5500.0
+              },
+              "field_confidences": {
+                "claim_id": 0.932,
+                "patient_id": 0.932,
+                "policy_id": 0.932,
+                "hospital_name": 0.932,
+                "admission_date": 0.932,
+                "discharge_date": 0.932,
+                "stay_days": 0.932,
+                "diagnosis_codes": 0.932,
+                "procedure_codes": 0.932,
+                "room_rent_total": 0.932,
+                "doctor_nursing": 0.932,
+                "medicines": 0.932,
+                "consumables": 0.932
+              },
+              "extracted_text": "SURAKSHA HEALTH INSURANCE CO. LTD.\nCashless Hospitalization Claim Form (Part A & B) | IRDAI Reg. No. 901-SYN\nClaim ID: CLM-0073 Policy Number: SUR-HLT-2025-3073\nPlan Name: Suraksha Arogya Kavach Patient ID: PAT-1073\nBasic\nPatient Name: Abhishek Bhatt (39Y/M) Hospital Name: Deccan Medicity & Trauma\nHospital\nHospital City: Hyderabad, Telangana Admission Date: 11/05/2025\nDischarge Date: 14/05/2025 Stay Duration: 3 Days (Single Standard\nRoom)\nDiagnosis Code: E11.10 Diagnosis: Type 2 Diabetes Mellitus\nwith Ketoacidosis\nProcedure Code: PROC-ENDO-132 Procedure: ICU Insulin Infusion &\nElectrolyte Stabilization\nRoom Charges: Rs 21,000/- Doctor & Nursing: Rs 32,400/-\nMedicines: Rs 17,100/- Consumables: Rs 5,500/-\nTotal Claimed Amourits: 76, 000/-\nDeclaration: I hereby declare that the clinical and billing particulars furnished above are true.\nAuthorized Hospital Signatory: Dr. Meenakshi Rao (MS, Ophthalmology)\nClaim Ref: CLM-0073 | TPA Desk: Suraksha Health Assist Page 1 of 1 | Synthetic Demo Record"
+            },
+            {
+              "filename": "CLM-0073_discharge_summary.pdf",
+              "path": "<REPO_ROOT>/data/generated/train/claims/CLM-0073/CLM-0073_discharge_summary.pdf",
+              "detected_mode": "scanned_pdf",
+              "extraction_method": "pymupdf_raster_tesseract_ocr",
+              "ocr_backend": "tesseract",
+              "ocr_confidence": 0.9469,
+              "ocr_confidence_available": true,
+              "fallback_used": false,
+              "ocr_latency_ms": 583.37,
+              "ocr_error": null,
+              "ocr_pages": [],
+              "deskew_angle_deg": 0.0,
+              "classified_type": "discharge_summary",
+              "classification_confidence": 1.0,
+              "fields": {
+                "claim_id": "CLM-0073",
+                "patient_id": "PAT-1073",
+                "policy_id": "SUR-HLT-2025-3073",
+                "hospital_name": "Deccan Medicity & Trauma Hospital",
+                "admission_date": "2025-05-11",
+                "discharge_date": "2025-05-14",
+                "stay_days": 3,
+                "diagnosis_codes": [
+                  "E11.10"
+                ],
+                "procedure_codes": [
+                  "PROC-ENDO-132"
+                ]
+              },
+              "field_confidences": {
+                "claim_id": 0.9469,
+                "patient_id": 0.9469,
+                "policy_id": 0.9469,
+                "hospital_name": 0.9469,
+                "admission_date": 0.9469,
+                "discharge_date": 0.9469,
+                "stay_days": 0.9469,
+                "diagnosis_codes": 0.9469,
+                "procedure_codes": 0.9469
+              },
+              "extracted_text": "DECCAN MEDICITY & TRAUMA HOSPITAL\nCLINICAL DISCHARGE SUMMARY | Hyderabad, Telangana\nClaim Reference: CLM-0073\nPatient ID: PAT-1073\nPatient Name: Abhishek Bhatt (39Y / M)\nPolicy Number: SUR-HLT-2025-3073\nDate of Admission: 2025-05-11\nDate of Discharge: 2025-05-14\nLength of Stay: 3 Days\nTreating Consultant: Dr. Meenakshi Rao (MS, Ophthalmology)\nPrimary Diagnosis (ICD-10): E11.10 - Type 2 Diabetes Mellitus with Ketoacidosis\nProcedure Performed: PROC-ENDO-132 - ICU Insulin Infusion & Electrolyte\nStabilization\nHospital Course & Clinical Summary\nPatient Abhishek Bhatt presented with acute symptoms consistent with Type 2 Diabetes\nMellitus with Ketoacidosis. Admitted to Single Standard Room and managed with ICU\nInsulin Infusion & Electrolyte Stabilization. Vitals stabilized over 3 days of inpatient\nmonitoring.\nMedications on Discharge\nInj. Regular Human Insulin IV Infusion; IV Normal Saline 0.9%; Inj. Potassium Chloride\nInfusion; Tab. Metformin 500mg BD (post-discharge)\nCondition at Discharge & Follow-Up\nHemodynamically stable, afebrile, tolerating oral diet. Review in OPD after 7 days with\nrepeat lab panel.\nIPD Summary | Claim ID: CLM-0073 | Patient ID: PAT-1073 Page 1 of 1 | Synthetic Demo Record"
+            },
+            {
+              "filename": "CLM-0073_hospital_bill.pdf",
+              "path": "<REPO_ROOT>/data/generated/train/claims/CLM-0073/CLM-0073_hospital_bill.pdf",
+              "detected_mode": "scanned_pdf",
+              "extraction_method": "pymupdf_raster_tesseract_ocr",
+              "ocr_backend": "tesseract",
+              "ocr_confidence": 0.9392,
+              "ocr_confidence_available": true,
+              "fallback_used": false,
+              "ocr_latency_ms": 370.56,
+              "ocr_error": null,
+              "ocr_pages": [],
+              "deskew_angle_deg": 0.0,
+              "classified_type": "hospital_bill",
+              "classification_confidence": 1.0,
+              "fields": {
+                "claim_id": "CLM-0073",
+                "patient_id": "PAT-1073",
+                "policy_id": "SUR-HLT-2025-3073",
+                "bill_number": "BILL-CLM-0073-01",
+                "hospital_name": "Deccan Medicity & Trauma Hospital",
+                "admission_date": "2025-05-11",
+                "discharge_date": "2025-05-14",
+                "stay_days": 3,
+                "diagnosis_codes": [
+                  "E11.10"
+                ],
+                "procedure_codes": [
+                  "PROC-ENDO-132"
+                ],
+                "room_rent_per_day": 7000.0,
+                "room_rent_total": 21000.0,
+                "doctor_nursing": 32400.0,
+                "medicines": 17100.0,
+                "consumables": 5500.0,
+                "printed_bill_total": 76000.0
+              },
+              "field_confidences": {
+                "claim_id": 0.9392,
+                "patient_id": 0.9392,
+                "policy_id": 0.9392,
+                "bill_number": 0.9392,
+                "hospital_name": 0.9392,
+                "admission_date": 0.9392,
+                "discharge_date": 0.9392,
+                "stay_days": 0.9392,
+                "diagnosis_codes": 0.9392,
+                "procedure_codes": 0.9392,
+                "room_rent_per_day": 0.9392,
+                "room_rent_total": 0.9392,
+                "doctor_nursing": 0.9392,
+                "medicines": 0.9392,
+                "consumables": 0.9392,
+                "printed_bill_total": 0.9392
+              },
+              "extracted_text": "DECCAN MEDICITY & TRAUMA HOSPITAL\nFINAL ITEMIZED HOSPITAL BILL | ROHINI ID: 89000801 12004 | Hyderabad\nBill No: BILL-CLM-0073-01 Claim ID: CLM-0073\nPatient ID: PAT-1073 Patient: Abhishek Bhatt\nPolicy No: SUR-HLT-2025-3073 Adm. Date: 11.05.2025\nDis. Date: 14.05.2025 Stay Days: 3 Days\nICD-10 Code: E11.10 Proc Code: PROC-ENDO-132\nCharges (3 Days)\nInfusion & Electrolyte Stabilization\nDays)\nInsulin IV Infusion\nChloride Infusion\nSets & Dressings\nNon-Medical Supplies\nRoom Rent Per Day: Rs 7,000/-\nRoom & Boarding Subtotal: Rs 21,000/-\nDoctor & Nursing Charges: Rs 32,400/-\nMedicines & Pharmacy: Rs 17,100/-\nMedical Consumables: Rs 5,500/-\nGRAND TOTAL (INR): Rs 76,000/-\nBill No: BILL-CLM-0073-01 | Claim ID: CLM-0073 Page 1 of 1 | Synthetic Demo Record"
+            },
+            {
+              "filename": "CLM-0073_policy_schedule.pdf",
+              "path": "<REPO_ROOT>/data/generated/train/claims/CLM-0073/CLM-0073_policy_schedule.pdf",
+              "detected_mode": "scanned_pdf",
+              "extraction_method": "pymupdf_raster_tesseract_ocr",
+              "ocr_backend": "tesseract",
+              "ocr_confidence": 0.9444,
+              "ocr_confidence_available": true,
+              "fallback_used": false,
+              "ocr_latency_ms": 386.97,
+              "ocr_error": null,
+              "ocr_pages": [],
+              "deskew_angle_deg": 0.0,
+              "classified_type": "policy_schedule",
+              "classification_confidence": 1.0,
+              "fields": {
+                "claim_id": "CLM-0073",
+                "patient_id": "PAT-1073",
+                "policy_id": "SUR-HLT-2025-3073",
+                "hospital_name": "Suraksha Health Insurance Policy Schedule",
+                "policy_status": "active",
+                "policy_start_date": "2024-12-12",
+                "policy_end_date": "2025-12-11",
+                "sum_insured": 300000.0,
+                "room_rent_limit": 3500.0,
+                "co_payment_pct": 0.0,
+                "consumables_covered": true,
+                "exclusions": [
+                  "Cosmetic & Experimental Treatments"
+                ]
+              },
+              "field_confidences": {
+                "claim_id": 0.9444,
+                "patient_id": 0.9444,
+                "policy_id": 0.9444,
+                "hospital_name": 0.9444,
+                "policy_status": 0.9444,
+                "policy_start_date": 0.9444,
+                "policy_end_date": 0.9444,
+                "sum_insured": 0.9444,
+                "room_rent_limit": 0.9444,
+                "co_payment_pct": 0.9444,
+                "consumables_covered": 0.9444,
+                "exclusions": 0.9444
+              },
+              "extracted_text": "SURAKSHA HEALTH INSURANCE POLICY SCHEDULE\nCertificate of Health Insurance & Benefit Limits (IRDAI Compliant Format)\nPolicy Number: SUR-HLT-2025-3073\nPolicy Status: ACTIVE\nPlan Name: Suraksha Arogya Kavach Basic\nClaim Reference: CLM-0073\nInsured Patient ID: PAT-1073\nInsured Name: Abhishek Bhatt\nPolicy Start Date: 12.12.2024\nPolicy End Date: 11.12.2025\nSum Insured: INR 300,000.00\nRoom Rent Limit: INR 3,500.00 per day\nCo-Payment Percentage: 0%\nConsumables Coverage: Covered\nPolicy Exclusions: Cosmetic & Experimental Treatments\nNote: Room rent exceeding the daily sub-limit attracts proportionate deduction on associate medical charges\nPolicy ID: SUR-HLT-2025-3073 | Claim Ref: CLM-0073 Page 1 of 1 | Synthetic Demo Record"
+            },
+            {
+              "filename": "CLM-0073_prescription_or_lab.pdf",
+              "path": "<REPO_ROOT>/data/generated/train/claims/CLM-0073/CLM-0073_prescription_or_lab.pdf",
+              "detected_mode": "scanned_pdf",
+              "extraction_method": "pymupdf_raster_tesseract_ocr",
+              "ocr_backend": "tesseract",
+              "ocr_confidence": 0.9384,
+              "ocr_confidence_available": true,
+              "fallback_used": false,
+              "ocr_latency_ms": 274.46,
+              "ocr_error": null,
+              "ocr_pages": [],
+              "deskew_angle_deg": 0.0,
+              "classified_type": "prescription_or_lab",
+              "classification_confidence": 1.0,
+              "fields": {
+                "claim_id": "CLM-0073",
+                "patient_id": "PAT-1073",
+                "hospital_name": "Deccan Medicity & Trauma Hospital",
+                "diagnosis_codes": [
+                  "E11.10"
+                ]
+              },
+              "field_confidences": {
+                "claim_id": 0.9384,
+                "patient_id": 0.9384,
+                "hospital_name": 0.9384,
+                "diagnosis_codes": 0.9384
+              },
+              "extracted_text": "DECCAN MEDICITY & TRAUMA HOSPITAL - DIAGNOSTIC LABORATORY REPORT\nNABL / Clinical Support Record | Claim ID: CLM-0073\nClaim ID: CLM-0073\nPatient ID: PAT-1073\nPatient Name: Abhishek Bhatt\nDoctor / Consultant: Dr. Meenakshi Rao (MS, Ophthalmology)\nReport / Rx Date: 11-May-2025\nICD-10 / Indication: E11.10 (Type 2 Diabetes Mellitus with Ketoacidosis)\nDiagnostic Investigation Results:\nDocument Subtype: LAB_REPORT | Patient ID: PAT-1073 Page 1 of 1 | Synthetic Demo Record"
+            }
+          ],
+          "merged_data": {
+            "claim_id": "CLM-0073",
+            "hospital_name": "Deccan Medicity & Trauma Hospital",
+            "patient_id": "PAT-1073",
+            "policy_id": "SUR-HLT-2025-3073",
+            "admission_date": "2025-05-11",
+            "discharge_date": "2025-05-14",
+            "stay_days": 3,
+            "room_rent_per_day": 7000.0,
+            "doctor_nursing": 32400.0,
+            "medicines": 17100.0,
+            "consumables": 5500.0,
+            "printed_bill_total": 76000.0,
+            "line_items_sum": null,
+            "line_items_count": null,
+            "diagnosis_codes": [
+              "E11.10"
+            ],
+            "procedure_codes": [
+              "PROC-ENDO-132"
+            ],
+            "policy_record": {
+              "policy_id": "SUR-HLT-2025-3073",
+              "policy_status": "active",
+              "policy_start_date": "2024-12-12",
+              "policy_end_date": "2025-12-11",
+              "sum_insured": 300000.0,
+              "room_rent_limit": 3500.0,
+              "co_payment_pct": 0.0,
+              "consumables_covered": true,
+              "exclusions": [
+                "Cosmetic & Experimental Treatments"
+              ]
+            },
+            "duplicate_procedure_codes": [],
+            "unreadable_amounts": false
+          }
+        },
+        "qwen_document_interpretation": {
+          "ok": false,
+          "status": "failed",
+          "error_type": "INVALID_REQUEST",
+          "error": "Qwen document extraction failed (INVALID_REQUEST): BadRequestError: Error code: 400 - {'error': {'message': \"max completion tokens reached before generating a valid document: the output was truncated to fit max_completion_tokens and is missing required content. Increase max_completion_tokens. See 'failed_generation' for the truncated output. Error: jsonschema: '' does not validate with /required: missing properties: 'inconsistencies', 'uncertainties'\", 'type': 'invalid_request_error', 'code': 'json_validate_failed', 'failed_generation': '{\"claim_id\":\"CLM-0073\",\"classifications\":[{\"filename\":\"CLM-0073_claim_form.pdf\",\"document_type\":\"claim_form\",\"evidence_quote\":\"Cashless Hospitalization Claim Form\"},{\"filename\":\"CLM-0073_hospital_bill.pdf\",\"document_type\":\"hospital_bill\",\"evidence_quote\":\"FINAL ITEMIZED HOSPITAL BILL\"},{\"filename\":\"CLM-0073_discharge_summary.pdf\",\"document_type\":\"discharge_summary\",\"evidence_quote\":\"CLINICAL DISCHARGE SUMMARY\"},{\"filename\":\"CLM-0073_prescription_or_lab.pdf\",\"document_type\":\"prescription_or_lab\",\"evidence_quote\":\"DIAGNOSTIC LABORATORY REPORT\"},{\"filename\":\"CLM-0073_policy_schedule.pdf\",\"document_type\":\"policy_schedule\",\"evidence_quote\":\"POLICY SCHEDULE\"}],\"missing_documents\":[],\"duplicate_documents\":[],\"extracted_fields\":{\"claim_id\":\"CLM-0073\",\"patient_id\":\"PAT-1073\",\"policy_id\":\"SUR-HLT-2025-3073\",\"hospital_name\":\"Deccan Medicity & Trauma Hospital\",\"admission_date\":\"2025-05-11\",\"discharge_date\":\"2025-05-14\",\"stay_days\":3,\"room_rent_per_day\":7000,\"doctor_nursing\":32400,\"medicines\":17100,\"consumables\":5500,\"printed_bill_total\":76000,\"diagnosis_codes\":[\"E11.10\"],\"procedure_codes\":[\"PROC-ENDO-132\"]}}'}}",
+          "telemetry": {
+            "provider": "groq",
+            "model": "openai/gpt-oss-120b",
+            "credential_id": "cred-d8940e232592",
+            "claim_id": "CLM-0073",
+            "agent_name": "qwen_document_extraction",
+            "success": false,
+            "schema_valid": false,
+            "duration_ms": 2846.54,
+            "total_latency_ms": 2848.22,
+            "prompt_tokens": null,
+            "completion_tokens": null,
+            "total_tokens": null,
+            "prompt_eval_count": null,
+            "eval_count": null,
+            "finish_reason": null,
+            "error_category": "INVALID_REQUEST",
+            "error_type": "INVALID_REQUEST",
+            "outcome_certainty": "DEFINITIVE_FAILURE",
+            "attempts": 1,
+            "technical_retries": 0,
+            "stripped_schema_keywords": [
+              "maxItems"
+            ],
+            "request_id": "req-6406ca59fa5e",
+            "final_provider": null,
+            "provider_attempts": 1,
+            "privacy_decision": {
+              "allowed": true,
+              "data_classification": "synthetic_non_sensitive",
+              "reason": "user_authorized_single_claim_clm0073_live_groq_test",
+              "authorized_by": "synthetic_test_harness",
+              "local_only_enforced": false
+            }
+          },
+          "truncated_input": false
+        },
+        "failure_reason": "INVALID_REQUEST",
+        "error": "Qwen document extraction failed (INVALID_REQUEST): BadRequestError: Error code: 400 - {'error': {'message': \"max completion tokens reached before generating a valid document: the output was truncated to fit max_completion_tokens and is missing required content. Increase max_completion_tokens. See 'failed_generation' for the truncated output. Error: jsonschema: '' does not validate with /required: missing properties: 'inconsistencies', 'uncertainties'\", 'type': 'invalid_request_error', 'code': 'json_validate_failed', 'failed_generation': '{\"claim_id\":\"CLM-0073\",\"classifications\":[{\"filename\":\"CLM-0073_claim_form.pdf\",\"document_type\":\"claim_form\",\"evidence_quote\":\"Cashless Hospitalization Claim Form\"},{\"filename\":\"CLM-0073_hospital_bill.pdf\",\"document_type\":\"hospital_bill\",\"evidence_quote\":\"FINAL ITEMIZED HOSPITAL BILL\"},{\"filename\":\"CLM-0073_discharge_summary.pdf\",\"document_type\":\"discharge_summary\",\"evidence_quote\":\"CLINICAL DISCHARGE SUMMARY\"},{\"filename\":\"CLM-0073_prescription_or_lab.pdf\",\"document_type\":\"prescription_or_lab\",\"evidence_quote\":\"DIAGNOSTIC LABORATORY REPORT\"},{\"filename\":\"CLM-0073_policy_schedule.pdf\",\"document_type\":\"policy_schedule\",\"evidence_quote\":\"POLICY SCHEDULE\"}],\"missing_documents\":[],\"duplicate_documents\":[],\"extracted_fields\":{\"claim_id\":\"CLM-0073\",\"patient_id\":\"PAT-1073\",\"policy_id\":\"SUR-HLT-2025-3073\",\"hospital_name\":\"Deccan Medicity & Trauma Hospital\",\"admission_date\":\"2025-05-11\",\"discharge_date\":\"2025-05-14\",\"stay_days\":3,\"room_rent_per_day\":7000,\"doctor_nursing\":32400,\"medicines\":17100,\"consumables\":5500,\"printed_bill_total\":76000,\"diagnosis_codes\":[\"E11.10\"],\"procedure_codes\":[\"PROC-ENDO-132\"]}}'}}"
+      }
+    },
+    "model_call_telemetry": [
+      {
+        "request_id": "req-d953af2b1703",
+        "claim_id": "CLM-0073",
+        "agent_name": "qwen_planner",
+        "provider": "groq",
+        "credential_id": "cred-d8940e232592",
+        "model": "openai/gpt-oss-120b",
+        "schema_valid": true,
+        "error_type": null,
+        "latency_ms": 2315.02,
+        "prompt_eval_count": 551,
+        "eval_count": 921
+      },
+      {
+        "request_id": "req-6406ca59fa5e",
+        "claim_id": "CLM-0073",
+        "agent_name": "qwen_document_extraction",
+        "provider": "groq",
+        "schema_valid": false,
+        "error_type": "INVALID_REQUEST",
+        "outcome_certainty": "DEFINITIVE_FAILURE",
+        "error_message": "BadRequestError: Error code: 400 - {'error': {'message': \"max completion tokens reached before generating a valid document: the output was truncated to fit max_completion_tokens and is missing required content. Increase max_completion_tokens. See 'failed_generation' for the truncated output. Error: jsonschema: '' does not validate with /required: missing properties: 'inconsistencies', 'uncertainties'\", 'type': 'invalid_request_error', 'code': 'json_validate_failed', 'failed_generation': '{\"claim_id\":\"CLM-0073\",\"classifications\":[{\"filename\":\"CLM-0073_claim_form.pdf\",\"document_type\":\"claim_form\",\"evidence_quote\":\"Cashless Hospitalization Claim Form\"},{\"filename\":\"CLM-0073_hospital_bill.pdf\",\"document_type\":\"hospital_bill\",\"evidence_quote\":\"FINAL ITEMIZED HOSPITAL BILL\"},{\"filename\":\"CLM-0073_discharge_summary.pdf\",\"document_type\":\"discharge_summary\",\"evidence_quote\":\"CLINICAL DISCHARGE SUMMARY\"},{\"filename\":\"CLM-0073_prescription_or_lab.pdf\",\"document_type\":\"prescription_or_lab\",\"evidence_quote\":\"DIAGNOSTIC LABORATORY REPORT\"},{\"filename\":\"CLM-0073_policy_schedule.pdf\",\"document_type\":\"policy_schedule\",\"evidence_quote\":\"POLICY SCHEDULE\"}],\"missing_documents\":[],\"duplicate_documents\":[],\"extracted_fields\":{\"claim_id\":\"CLM-0073\",\"patient_id\":\"PAT-1073\",\"policy_id\":\"SUR-HLT-2025-3073\",\"hospital_name\":\"Deccan Medicity & Trauma Hospital\",\"admission_date\":\"2025-05-11\",\"discharge_date\":\"2025-05-14\",\"stay_days\":3,\"room_rent_per_day\":7000,\"doctor_nursing\":32400,\"medicines\":17100,\"consumables\":5500,\"printed_bill_total\":76000,\"diagnosis_codes\":[\"E11.10\"],\"procedure_codes\":[\"PROC-ENDO-132\"]}}'}}",
+        "latency_ms": 2848.22,
+        "prompt_eval_count": null,
+        "eval_count": null
+      },
+      {
+        "request_id": "req-82264d9dea17",
+        "claim_id": "CLM-0073",
+        "agent_name": "qwen_planner_replan",
+        "provider": "groq",
+        "credential_id": "cred-d8940e232592",
+        "model": "openai/gpt-oss-120b",
+        "schema_valid": true,
+        "error_type": null,
+        "latency_ms": 1390.74,
+        "prompt_eval_count": 881,
+        "eval_count": 409
+      }
+    ],
+    "routing_audit_events": [
+      {
+        "request_id": "req-d953af2b1703",
+        "timestamp_utc": "2026-12-09T13:22:59.878405Z",
+        "claim_id": "CLM-0073",
+        "agent_name": "qwen_planner",
+        "selected_provider": "groq",
+        "model": "openai/gpt-oss-120b",
+        "credential_id": "cred-d8940e232592",
+        "attempt_number": 1,
+        "error_category": null,
+        "fallback_reason": null,
+        "quota_domain": "groq:default",
+        "duration_ms": 2313.82,
+        "final_provider": "groq",
+        "success": true,
+        "privacy_decision": true,
+        "privacy_authorized_by": "synthetic_test_harness",
+        "privacy_reason": "user_authorized_single_claim_clm0073_live_groq_test",
+        "privacy_data_classification": "synthetic_non_sensitive",
+        "local_only_enforced": false,
+        "outcome_certainty": null
+      },
+      {
+        "request_id": "req-6406ca59fa5e",
+        "timestamp_utc": "2026-12-09T13:23:02.727090Z",
+        "claim_id": "CLM-0073",
+        "agent_name": "qwen_document_extraction",
+        "selected_provider": "groq",
+        "model": "openai/gpt-oss-120b",
+        "credential_id": "cred-d8940e232592",
+        "attempt_number": 1,
+        "error_category": "INVALID_REQUEST",
+        "fallback_reason": "terminal_invalid_request_no_failover",
+        "quota_domain": "groq:default",
+        "duration_ms": 2846.91,
+        "final_provider": null,
+        "success": false,
+        "privacy_decision": true,
+        "privacy_authorized_by": "synthetic_test_harness",
+        "privacy_reason": "user_authorized_single_claim_clm0073_live_groq_test",
+        "privacy_data_classification": "synthetic_non_sensitive",
+        "local_only_enforced": false,
+        "outcome_certainty": "DEFINITIVE_FAILURE"
+      },
+      {
+        "request_id": "req-82264d9dea17",
+        "timestamp_utc": "2026-12-09T13:23:04.117866Z",
+        "claim_id": "CLM-0073",
+        "agent_name": "qwen_planner_replan",
+        "selected_provider": "groq",
+        "model": "openai/gpt-oss-120b",
+        "credential_id": "cred-d8940e232592",
+        "attempt_number": 1,
+        "error_category": null,
+        "fallback_reason": null,
+        "quota_domain": "groq:default",
+        "duration_ms": 1389.37,
+        "final_provider": "groq",
+        "success": true,
+        "privacy_decision": true,
+        "privacy_authorized_by": "synthetic_test_harness",
+        "privacy_reason": "user_authorized_single_claim_clm0073_live_groq_test",
+        "privacy_data_classification": "synthetic_non_sensitive",
+        "local_only_enforced": false,
+        "outcome_certainty": null
+      }
+    ],
+    "audit_events": [
+      {
+        "timestamp_utc": "2026-12-09T13:22:55.404128+00:00",
+        "claim_id": "CLM-0073",
+        "event_type": "claim_entered_pipeline",
+        "mode": "qwen_full_agent_pipeline",
+        "documents_dir": "<REPO_ROOT>/data/generated/train/claims/CLM-0073"
+      },
+      {
+        "timestamp_utc": "2026-12-09T13:22:55.404137+00:00",
+        "claim_id": "CLM-0073",
+        "event_type": "cloud_privacy_evaluated",
+        "allowed": true,
+        "data_classification": "synthetic_non_sensitive",
+        "reason": "user_authorized_single_claim_clm0073_live_groq_test",
+        "authorized_by": "synthetic_test_harness",
+        "local_only_enforced": false
+      },
+      {
+        "timestamp_utc": "2026-12-09T13:22:57.564169+00:00",
+        "claim_id": "CLM-0073",
+        "event_type": "ocr_ingestion_completed",
+        "ocr_backend": "tesseract",
+        "document_count": 5,
+        "missing_documents": [],
+        "duplicate_documents": [],
+        "mean_ocr_confidence": 0.9402,
+        "ocr_telemetry": {
+          "ocr_backend": "tesseract",
+          "scanned_documents": 5,
+          "scanned_pages": 5,
+          "total_ocr_latency_ms": 2139.99,
+          "ocr_errors": [],
+          "fallbacks_used": 0
+        }
+      },
+      {
+        "timestamp_utc": "2026-12-09T13:22:59.879525+00:00",
+        "claim_id": "CLM-0073",
+        "event_type": "planner_plan_generated",
+        "ok": true,
+        "error_type": null,
+        "telemetry": {
+          "provider": "groq",
+          "model": "openai/gpt-oss-120b",
+          "credential_id": "cred-d8940e232592",
+          "claim_id": "CLM-0073",
+          "agent_name": "qwen_planner",
+          "success": true,
+          "schema_valid": true,
+          "duration_ms": 2313.66,
+          "total_latency_ms": 2315.02,
+          "prompt_tokens": 551,
+          "completion_tokens": 921,
+          "total_tokens": 1472,
+          "prompt_eval_count": 551,
+          "eval_count": 921,
+          "finish_reason": "stop",
+          "error_category": null,
+          "error_type": null,
+          "outcome_certainty": null,
+          "attempts": 1,
+          "technical_retries": 0,
+          "stripped_schema_keywords": [
+            "maxItems",
+            "minItems",
+            "minLength"
+          ],
+          "request_id": "req-d953af2b1703",
+          "final_provider": "groq",
+          "quota_domain": "groq:default",
+          "provider_attempts": 1,
+          "privacy_decision": {
+            "allowed": true,
+            "data_classification": "synthetic_non_sensitive",
+            "reason": "user_authorized_single_claim_clm0073_live_groq_test",
+            "authorized_by": "synthetic_test_harness",
+            "local_only_enforced": false
+          }
+        }
+      },
+      {
+        "timestamp_utc": "2026-12-09T13:23:02.728058+00:00",
+        "claim_id": "CLM-0073",
+        "event_type": "document_extraction_completed",
+        "status": "failed",
+        "failure_reason": "INVALID_REQUEST"
+      },
+      {
+        "timestamp_utc": "2026-12-09T13:23:04.119187+00:00",
+        "claim_id": "CLM-0073",
+        "event_type": "planner_replan_evaluated",
+        "replan_index": 1,
+        "trigger": "INVALID_REQUEST",
+        "action": "escalate_technical_failure",
+        "replan_reason": "Technical failure in document extraction",
+        "tasks_to_rerun": [],
+        "escalation_notes": [
+          "Document extraction failed due to token limit"
+        ],
+        "latency_ms": 1391.1
+      }
+    ],
+    "audit_history": []
+  }
+}
