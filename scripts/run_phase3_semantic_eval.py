@@ -1752,9 +1752,13 @@ def run_monitored_llm_track(
     gt_by_id: dict[str, dict[str, Any]],
     wrap_track_c: bool = False,
     resume: bool = True,
+    max_cases: int | None = None,
 ) -> dict[str, Any]:
     """Run a single LLM track with incremental JSONL checkpointing and Mac M5 hardware guards."""
     from suraksha_claim_processor.glm_ocr_adapter import unload_ollama_model
+
+    if max_cases is not None and max_cases < 1:
+        raise ValueError("--max-cases must be >= 1.")
 
     ckpt_path = PHASE3_DIR / f"track_{slug}_checkpoint.jsonl"
     hw_path = PHASE3_DIR / f"track_{slug}_hardware_log.jsonl"
@@ -1771,7 +1775,6 @@ def run_monitored_llm_track(
 
     orch, recorder = _build_monitored_orchestrator(mode, model_log_path=model_log_path)
     baseline_a_preload = capture_mac_memory_snapshot(base_url=orch.client.config.base_url)
-    preload_breaches = check_mac_safety_thresholds(baseline_a_preload, baseline_b_swap_gb=None, is_preload=True)
     stop_reason: str | None = None
     baseline_b_postload: dict[str, Any] | None = None
     load_overhead: dict[str, Any] = {}
@@ -1779,8 +1782,14 @@ def run_monitored_llm_track(
     unload_res: dict[str, Any] = {"ok": True, "skipped": "model_not_loaded"}
     model_load_attempted = False
     warn_low_ram_streak = 0
+    executed_case_ids: list[str] = []
+    batch_latency_ms_sum = 0.0
+    batch_llm_calls = 0
 
-    if preload_breaches:
+    pending_before_run = sum(1 for c in cases if c["case_id"] not in completed_by_id)
+    if pending_before_run == 0:
+        unload_res = {"ok": True, "skipped": "all_cases_already_completed"}
+    elif (preload_breaches := check_mac_safety_thresholds(baseline_a_preload, baseline_b_swap_gb=None, is_preload=True)):
         stop_reason = f"Pre-load safety check failed (Baseline A): {'; '.join(preload_breaches)}"
     else:
         try:
@@ -1887,6 +1896,9 @@ def run_monitored_llm_track(
                         f_ckpt.flush()
                         os.fsync(f_ckpt.fileno())
                         completed_by_id[cid] = audit_row
+                        executed_case_ids.append(cid)
+                        batch_latency_ms_sum += float(lat_ms)
+                        batch_llm_calls += int((raw_res.get("token_usage_summary") or {}).get("call_count") or 0)
 
                         runtime_swap_growth = (
                             round(float(mem_after["swap_used_gb"]) - float(baseline_b_swap), 3)
@@ -1922,6 +1934,15 @@ def run_monitored_llm_track(
                         if post_breaches:
                             stop_reason = f"Hardware safety stop after {cid} ({idx}/{len(cases)}): {'; '.join(post_breaches)}"
                             break
+
+                        if max_cases is not None and len(executed_case_ids) >= max_cases:
+                            remaining_after = sum(1 for c in cases if c["case_id"] not in completed_by_id)
+                            if remaining_after > 0:
+                                stop_reason = (
+                                    f"Batch limit reached ({len(executed_case_ids)}/{max_cases} batch claims executed; "
+                                    f"{len(completed_by_id)}/{len(cases)} total completed)"
+                                )
+                            break
         except Exception as exc:
             stop_reason = f"Runtime exception during track execution (model unloaded and stopped safely): {type(exc).__name__}: {exc}"
         finally:
@@ -1934,6 +1955,7 @@ def run_monitored_llm_track(
     post_unload_snap = capture_mac_memory_snapshot(base_url=orch.client.config.base_url)
 
     ordered_rows = [completed_by_id[c["case_id"]] for c in cases if c["case_id"] in completed_by_id]
+    remaining_ids = [c["case_id"] for c in cases if c["case_id"] not in completed_by_id]
     ordered_records = [r["metric_record"] for r in ordered_rows]
     summary = _summarize_track_payload(track_name=track_name, description=description, records=ordered_records) if ordered_records else {}
 
@@ -1953,6 +1975,15 @@ def run_monitored_llm_track(
         "completed_cases": len(ordered_records),
         "complete": len(ordered_records) == len(cases) and stop_reason is None,
         "stop_reason": stop_reason,
+        "batch_summary": {
+            "max_cases": max_cases,
+            "executed_case_ids": executed_case_ids,
+            "executed_count": len(executed_case_ids),
+            "next_case_id": remaining_ids[0] if remaining_ids else None,
+            "remaining_cases_count": len(remaining_ids),
+            "batch_latency_ms_total": round(batch_latency_ms_sum, 2),
+            "batch_llm_calls_total": batch_llm_calls,
+        },
         "model_config": orch.client.config.to_dict(),
         "ollama_runtime_parity": _query_ollama_show(
             model=orch.client.config.model,
@@ -2626,12 +2657,21 @@ def main() -> None:
         default=None,
         help="Optional output filename/path for --smoke-test so host artifacts are never overwritten.",
     )
+    parser.add_argument(
+        "--max-cases",
+        type=int,
+        default=None,
+        help="Maximum number of uncompleted claims to execute in a bounded batch before unloading Qwen.",
+    )
     args = parser.parse_args()
 
+    if args.max_cases is not None and args.max_cases < 1:
+        raise ValueError("--max-cases must be >= 1.")
+
     if args.counterfactual_c_from_track_b:
-        if args.execute_llm or args.smoke_test or args.compare:
+        if args.execute_llm or args.smoke_test or args.compare or args.max_cases is not None:
             raise ValueError(
-                "--counterfactual-c-from-track-b is an offline replay over Track B checkpoints and cannot be combined with --execute-llm, --smoke-test, or --compare."
+                "--counterfactual-c-from-track-b is an offline replay over Track B checkpoints and cannot be combined with --execute-llm, --smoke-test, --compare, or --max-cases."
             )
         cf_out = run_counterfactual_c_from_track_b()
         print(
@@ -2649,11 +2689,15 @@ def main() -> None:
         return
 
     if args.compare:
+        if args.max_cases is not None:
+            raise ValueError("--max-cases cannot be combined with --compare.")
         comp = build_comparison_report()
         print(json.dumps({"tracks_compared": comp["tracks_compared"], "b_vs_c_delta_counts": {k: len(v) for k, v in comp["b_vs_c_delta"].items()}}, indent=2))
         return
 
     if args.smoke_test:
+        if args.max_cases is not None:
+            raise ValueError("--max-cases cannot be combined with --smoke-test.")
         if not args.execute_llm:
             _run_track_llm_guard()
         cases_doc = json.loads((PHASE3_DIR / "semantic_test_cases.json").read_text(encoding="utf-8"))
@@ -2680,6 +2724,8 @@ def main() -> None:
     gt_by_id = {g["case_id"]: g for g in gt_doc["calculations"]}
 
     if args.tracks == ["A"]:
+        if args.max_cases is not None:
+            raise ValueError("--max-cases is only supported for monitored LLM tracks B, B-full, and C.")
         track_a = evaluate_track_a(cases, gt_by_id)
         (PHASE3_DIR / "per_case_results.json").write_text(
             json.dumps(
@@ -2735,6 +2781,7 @@ def main() -> None:
         gt_by_id=gt_by_id,
         wrap_track_c=wrap_c,
         resume=not args.no_resume,
+        max_cases=args.max_cases,
     )
     print(json.dumps(out_metrics, indent=2))
 
