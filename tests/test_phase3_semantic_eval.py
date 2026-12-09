@@ -3,10 +3,17 @@
 from __future__ import annotations
 
 import ast
+import importlib.util
 import json
+import subprocess
+import sys
+import tempfile
+import threading
+import time
 import unittest
 from pathlib import Path
 from typing import Any
+from unittest import mock
 
 from suraksha_claim_processor.phase3_metrics import (
     FAILURE_CATEGORIES,
@@ -177,6 +184,17 @@ class TestPhase3IndependentOracleAndBoundaries(unittest.TestCase):
             self.assertEqual(res["expected_outcome"], "ESCALATE_HUMAN_REVIEW", msg=amb_cid)
             self.assertTrue(res["ambiguity_flags"], msg=f"{amb_cid} must set ambiguity_flags")
             self.assertEqual(res["expected_payout"], 0.0, msg=amb_cid)
+
+
+def _load_phase3_runner_mod() -> Any:
+    spec = importlib.util.spec_from_file_location(
+        "run_phase3_semantic_eval",
+        REPO_ROOT / "scripts" / "run_phase3_semantic_eval.py",
+    )
+    assert spec and spec.loader
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
 
 
 class TestPhase3MetricsValidatorAndDatasetIntegrity(unittest.TestCase):
@@ -577,19 +595,7 @@ class TestPhase3MetricsValidatorAndDatasetIntegrity(unittest.TestCase):
         self.assertTrue(c_res["requires_human_officer_signoff"])
 
     def test_memory_instrumentation_baselines_and_resume_safety(self) -> None:
-        import importlib.util
-        import subprocess
-        import sys
-        import tempfile
-        from unittest import mock
-
-        spec = importlib.util.spec_from_file_location(
-            "run_phase3_semantic_eval",
-            REPO_ROOT / "scripts" / "run_phase3_semantic_eval.py",
-        )
-        assert spec and spec.loader
-        runner_mod = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(runner_mod)
+        runner_mod = _load_phase3_runner_mod()
 
         # 1. Process classification avoids double-counting, separates parent/GUI/runner, excludes shells
         gib = 1024**3
@@ -641,20 +647,74 @@ class TestPhase3MetricsValidatorAndDatasetIntegrity(unittest.TestCase):
         self.assertIsNone(rss_no_runner["ollama_runner_rss_gb"])
         self.assertAlmostEqual(rss_no_runner["ollama_parent_rss_gb"], 0.02, places=2)
 
-        # 2. Hard limits & Baseline B runtime swap growth checks
+        # 2. Hard limits, pre-load 5.0 GB minimum, telemetry completeness, consecutive warn streak, & Baseline B swap growth
         healthy_snap = {
-            "ram_available_gb": 2.1,
-            "swap_used_gb": 8.4,
+            "ram_available_gb": 5.5,
+            "swap_used_gb": 8.0,
             "sys_memory_free_pct": 25,
             "vm_pressure_level": 1,
             "disk_free_gb": 100.0,
+            "ollama_total_rss_gb": 4.85,
+            "ollama_ps_ok": True,
+            "runner_rss_identified": True,
+            "telemetry_errors": [],
         }
-        self.assertEqual(runner_mod.check_mac_safety_thresholds(healthy_snap, baseline_b_swap_gb=8.0), [])
-        bad_runtime = {**healthy_snap, "swap_used_gb": 10.1}
-        breaches = runner_mod.check_mac_safety_thresholds(bad_runtime, baseline_b_swap_gb=8.0)
-        self.assertTrue(any("runtime_swap_growth=" in b for b in breaches))
-        unsafe_load = {**healthy_snap, "swap_used_gb": 11.6}
-        self.assertTrue(any("11.50 GB" in b for b in runner_mod.check_mac_safety_thresholds(unsafe_load, baseline_b_swap_gb=None)))
+        self.assertEqual(runner_mod.check_mac_safety_thresholds(healthy_snap, baseline_b_swap_gb=8.0, is_preload=True), [])
+        self.assertEqual(runner_mod.check_mac_safety_thresholds({**healthy_snap, "ram_available_gb": 2.1}, baseline_b_swap_gb=8.0), [])
+
+        # Pre-load requires >= 5.00 GB RAM
+        low_preload = {**healthy_snap, "ram_available_gb": 4.95}
+        self.assertTrue(
+            any("5.00 GB" in b for b in runner_mod.check_mac_safety_thresholds(low_preload, baseline_b_swap_gb=None, is_preload=True))
+        )
+        # Runtime hard stops: < 1.25 GB RAM, > 10.00 GB swap, > 6.50 GB Ollama RSS, > 2.00 GB growth, < 15% free, level >= 4, < 10 GB disk
+        self.assertTrue(
+            any("1.25 GB" in b for b in runner_mod.check_mac_safety_thresholds({**healthy_snap, "ram_available_gb": 1.24}, baseline_b_swap_gb=8.0))
+        )
+        self.assertTrue(
+            any("runtime_swap_growth=" in b for b in runner_mod.check_mac_safety_thresholds({**healthy_snap, "ram_available_gb": 2.1, "swap_used_gb": 10.05}, baseline_b_swap_gb=8.0))
+        )
+        self.assertTrue(
+            any("10.00 GB" in b for b in runner_mod.check_mac_safety_thresholds({**healthy_snap, "ram_available_gb": 2.1, "swap_used_gb": 10.1}, baseline_b_swap_gb=None))
+        )
+        self.assertTrue(
+            any("6.50 GB" in b for b in runner_mod.check_mac_safety_thresholds({**healthy_snap, "ram_available_gb": 2.1, "ollama_total_rss_gb": 6.55}, baseline_b_swap_gb=8.0))
+        )
+        self.assertTrue(
+            any("< 15%" in b for b in runner_mod.check_mac_safety_thresholds({**healthy_snap, "ram_available_gb": 2.1, "sys_memory_free_pct": 14}, baseline_b_swap_gb=8.0))
+        )
+        self.assertTrue(
+            any("vm_pressure_level=4" in b for b in runner_mod.check_mac_safety_thresholds({**healthy_snap, "ram_available_gb": 2.1, "vm_pressure_level": 4}, baseline_b_swap_gb=8.0))
+        )
+        self.assertTrue(
+            any("10.00 GB" in b and "disk_free_gb" in b for b in runner_mod.check_mac_safety_thresholds({**healthy_snap, "ram_available_gb": 2.1, "disk_free_gb": 9.9}, baseline_b_swap_gb=8.0))
+        )
+
+        # Failed telemetry must stop cleanly rather than silently continuing
+        for bad_telemetry in (
+            {**healthy_snap, "telemetry_errors": ["sysctl failed"]},
+            {**healthy_snap, "vm_pressure_level": None},
+            {**healthy_snap, "sys_memory_free_pct": None},
+            {**healthy_snap, "ollama_ps_ok": False},
+            {**healthy_snap, "runner_rss_identified": False},
+        ):
+            t_breaches = runner_mod.check_mac_safety_thresholds(bad_telemetry, baseline_b_swap_gb=8.0)
+            self.assertTrue(any("telemetry_failure:" in b for b in t_breaches), f"Expected telemetry_failure in {t_breaches}")
+
+        # Consecutive level-2 pressure + < 1.50 GB RAM check
+        warn_snap = {**healthy_snap, "vm_pressure_level": 2, "ram_available_gb": 1.45}
+        streak = runner_mod.update_pressure_warn_streak(warn_snap, 0)
+        self.assertEqual(streak, 1)
+        self.assertEqual(runner_mod.check_mac_safety_thresholds(warn_snap, baseline_b_swap_gb=8.0, pressure_warn_low_ram_streak=streak), [])
+        streak = runner_mod.update_pressure_warn_streak(warn_snap, streak)
+        self.assertEqual(streak, 2)
+        self.assertTrue(
+            any(
+                "2 consecutive claim checks" in b
+                for b in runner_mod.check_mac_safety_thresholds(warn_snap, baseline_b_swap_gb=8.0, pressure_warn_low_ram_streak=streak)
+            )
+        )
+        self.assertEqual(runner_mod.update_pressure_warn_streak({**healthy_snap, "ram_available_gb": 2.0}, streak), 0)
 
         # 3. Smoke-test and multi-track CLI guards still block cleanly
         g_smoke = subprocess.run(
@@ -679,31 +739,32 @@ class TestPhase3MetricsValidatorAndDatasetIntegrity(unittest.TestCase):
         cases_doc = json.loads((REPO_ROOT / "reports" / "phase3_semantic_evaluation" / "semantic_test_cases.json").read_text())
         gt_doc = json.loads((REPO_ROOT / "reports" / "phase3_semantic_evaluation" / "ground_truth_calculations.json").read_text())
         cases_2 = cases_doc["cases"][:2]  # C-7781 and CLM-0180
+        cases_3 = cases_doc["cases"][:3]
         gt_by_id = {g["case_id"]: g for g in gt_doc["calculations"]}
+
+        class _FakeCfg:
+            model = "qwen3:8b"
+            base_url = "http://localhost:11434"
+            keep_alive = "15m"
+            num_ctx = 6144
+
+            def to_dict(self) -> dict[str, str]:
+                return {"model": "qwen3:8b"}
+
+        class _FakeCli:
+            def __init__(self) -> None:
+                self.config = _FakeCfg()
+
+            def get_call_logs(self) -> list[dict[str, object]]:
+                return []
+
+        class _FakeOrchRes:
+            client = _FakeCli()
 
         with tempfile.TemporaryDirectory() as tmpdir:
             tmp_dir = Path(tmpdir)
             (tmp_dir / "track_b_checkpoint.jsonl").write_text(ckpt_path.read_text(encoding="utf-8"), encoding="utf-8")
             seen_calls: list[str] = []
-
-            class _FakeCfg:
-                model = "qwen3:8b"
-                base_url = "http://localhost:11434"
-                keep_alive = "15m"
-                num_ctx = 6144
-
-                def to_dict(self) -> dict[str, str]:
-                    return {"model": "qwen3:8b"}
-
-            class _FakeCli:
-                def __init__(self) -> None:
-                    self.config = _FakeCfg()
-
-                def get_call_logs(self) -> list[dict[str, object]]:
-                    return []
-
-            class _FakeOrchRes:
-                client = _FakeCli()
 
             def _fake_exec(case_spec: dict[str, Any], **_: object) -> tuple[dict[str, Any], float]:
                 seen_calls.append(case_spec["case_id"])
@@ -728,10 +789,10 @@ class TestPhase3MetricsValidatorAndDatasetIntegrity(unittest.TestCase):
             with (
                 mock.patch.object(runner_mod, "PHASE3_DIR", tmp_dir),
                 mock.patch.object(runner_mod, "_build_monitored_orchestrator", return_value=(_FakeOrchRes(), None)),
-                mock.patch.object(runner_mod, "capture_mac_memory_snapshot", return_value={**healthy_snap, "ram_total_gb": 16.0, "ram_used_pct": 85.0, "swap_total_gb": 10.0, "swap_free_gb": 1.6, "ollama_parent_rss_gb": 0.02, "ollama_gui_rss_gb": 0.03, "ollama_runner_rss_gb": 4.8, "ollama_total_rss_gb": 4.85, "runner_rss_identified": True}),
+                mock.patch.object(runner_mod, "capture_mac_memory_snapshot", return_value={**healthy_snap, "ram_total_gb": 16.0, "ram_used_pct": 65.0, "swap_total_gb": 10.0, "swap_free_gb": 2.0, "ollama_parent_rss_gb": 0.02, "ollama_gui_rss_gb": 0.03, "ollama_runner_rss_gb": 4.8}),
                 mock.patch.object(runner_mod, "load_qwen_for_baseline_b", return_value={"ok": True, "load_wall_ms": 1.0}),
                 mock.patch.object(runner_mod, "_run_orchestrated_track_case", side_effect=_fake_exec),
-                mock.patch("suraksha_claim_processor.glm_ocr_adapter.unload_ollama_model", return_value={"ok": True}),
+                mock.patch("suraksha_claim_processor.glm_ocr_adapter.unload_ollama_model", return_value={"ok": True}) as m_unload,
             ):
                 runner_mod.run_monitored_llm_track(
                     slug="b",
@@ -743,8 +804,270 @@ class TestPhase3MetricsValidatorAndDatasetIntegrity(unittest.TestCase):
                     resume=True,
                 )
             self.assertEqual(seen_calls, ["CLM-0180"])
+            self.assertTrue(m_unload.called)
             resumed_rows = [json.loads(l) for l in (tmp_dir / "track_b_checkpoint.jsonl").read_text().splitlines() if l.strip()]
             self.assertEqual([r["case_id"] for r in resumed_rows], ["C-7781", "CLM-0180"])
+
+        # 5. Pre-load < 5.0 GB blocks loading Qwen; consecutive pressure-2 & runtime exceptions still unload Qwen
+        with tempfile.TemporaryDirectory() as tmpdir:
+            tmp_dir = Path(tmpdir)
+            preload_low = {**healthy_snap, "ram_available_gb": 4.2}
+            with (
+                mock.patch.object(runner_mod, "PHASE3_DIR", tmp_dir),
+                mock.patch.object(runner_mod, "_build_monitored_orchestrator", return_value=(_FakeOrchRes(), None)),
+                mock.patch.object(runner_mod, "capture_mac_memory_snapshot", return_value=preload_low),
+                mock.patch.object(runner_mod, "load_qwen_for_baseline_b") as m_load,
+                mock.patch("suraksha_claim_processor.glm_ocr_adapter.unload_ollama_model", return_value={"ok": True}) as m_unload,
+            ):
+                blocked = runner_mod.run_monitored_llm_track(
+                    slug="b_blocked",
+                    track_name="B_qwen_planner_deterministic_executors",
+                    description="preload stop test",
+                    mode="qwen_planner_deterministic_executors",
+                    cases=cases_2,
+                    gt_by_id=gt_by_id,
+                    resume=False,
+                )
+            self.assertFalse(m_load.called)
+            self.assertFalse(m_unload.called)
+            self.assertIn("5.00 GB", blocked["stop_reason"])
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            tmp_dir = Path(tmpdir)
+            warn_after = {**healthy_snap, "vm_pressure_level": 2, "ram_available_gb": 1.40}
+            snaps = [healthy_snap, healthy_snap, healthy_snap, warn_after, warn_after, healthy_snap]
+            seen_warn: list[str] = []
+
+            def _exec_ok(case_spec: dict[str, Any], **_: object) -> tuple[dict[str, Any], float]:
+                seen_warn.append(case_spec["case_id"])
+                return (
+                    {
+                        "claim_id": case_spec["case_id"],
+                        "mode": "qwen_planner_deterministic_executors",
+                        "planner_valid": True,
+                        "workflow_status": "PENDING_HUMAN_DECISION",
+                        "final_decision": None,
+                        "recommended_action": "RECOMMEND_APPROVAL",
+                        "provisional_payout": float(gt_by_id[case_spec["case_id"]]["expected_payout"]),
+                        "issue_categories": [],
+                        "deduction_explanations": [],
+                        "validation_failures": [],
+                        "supporting_evidence": {"ok": True},
+                        "task_outputs": {},
+                    },
+                    5.0,
+                )
+
+            with (
+                mock.patch.object(runner_mod, "PHASE3_DIR", tmp_dir),
+                mock.patch.object(runner_mod, "_build_monitored_orchestrator", return_value=(_FakeOrchRes(), None)),
+                mock.patch.object(runner_mod, "capture_mac_memory_snapshot", side_effect=snaps),
+                mock.patch.object(runner_mod, "load_qwen_for_baseline_b", return_value={"ok": True, "load_wall_ms": 1.0}),
+                mock.patch.object(runner_mod, "_run_orchestrated_track_case", side_effect=_exec_ok),
+                mock.patch("suraksha_claim_processor.glm_ocr_adapter.unload_ollama_model", return_value={"ok": True}) as m_unload,
+            ):
+                stopped = runner_mod.run_monitored_llm_track(
+                    slug="b_streak",
+                    track_name="B_qwen_planner_deterministic_executors",
+                    description="streak stop test",
+                    mode="qwen_planner_deterministic_executors",
+                    cases=cases_3,
+                    gt_by_id=gt_by_id,
+                    resume=False,
+                )
+            self.assertEqual(seen_warn, ["C-7781"])
+            self.assertTrue(m_unload.called)
+            self.assertIn("2 consecutive claim checks", stopped["stop_reason"])
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            tmp_dir = Path(tmpdir)
+            with (
+                mock.patch.object(runner_mod, "PHASE3_DIR", tmp_dir),
+                mock.patch.object(runner_mod, "_build_monitored_orchestrator", return_value=(_FakeOrchRes(), None)),
+                mock.patch.object(runner_mod, "capture_mac_memory_snapshot", return_value=healthy_snap),
+                mock.patch.object(runner_mod, "load_qwen_for_baseline_b", return_value={"ok": True, "load_wall_ms": 1.0}),
+                mock.patch.object(runner_mod, "_run_orchestrated_track_case", side_effect=RuntimeError("simulated_crash")),
+                mock.patch("suraksha_claim_processor.glm_ocr_adapter.unload_ollama_model", return_value={"ok": True}) as m_unload,
+            ):
+                crashed = runner_mod.run_monitored_llm_track(
+                    slug="b_crash",
+                    track_name="B_qwen_planner_deterministic_executors",
+                    description="exception unload test",
+                    mode="qwen_planner_deterministic_executors",
+                    cases=cases_2,
+                    gt_by_id=gt_by_id,
+                    resume=False,
+                )
+            self.assertTrue(m_unload.called)
+            self.assertIn("simulated_crash", crashed["stop_reason"])
+
+        # Real capture_mac_memory_snapshot records telemetry_errors cleanly when sysctl / /api/ps fail
+        with (
+            mock.patch.object(runner_mod, "_query_ollama_ps_status", return_value=([], "ollama_ps_failed: connection refused")),
+            mock.patch.object(subprocess, "check_output", side_effect=OSError("sysctl unavailable")),
+        ):
+            failed_snap = runner_mod.capture_mac_memory_snapshot()
+        self.assertFalse(failed_snap["ollama_ps_ok"])
+        self.assertTrue(any("ollama_ps_failed" in e for e in failed_snap["telemetry_errors"]))
+        failed_breaches = runner_mod.check_mac_safety_thresholds(failed_snap, baseline_b_swap_gb=8.0)
+        self.assertTrue(any("telemetry_failure:" in b for b in failed_breaches))
+
+    def test_b_full_sequential_execution_parity_and_track_b_preserved(self) -> None:
+        runner_mod = _load_phase3_runner_mod()
+        cases_doc = json.loads((REPO_ROOT / "reports" / "phase3_semantic_evaluation" / "semantic_test_cases.json").read_text())
+        cases_by_id = {c["case_id"]: c for c in cases_doc["cases"]}
+
+        from suraksha_claim_processor.document_executor import DocumentExtractionExecutor
+        from suraksha_claim_processor.executors import (
+            FraudScoreExecutor,
+            MedicalCodeCheckExecutor,
+            PayoutCalculatorExecutor,
+            PolicyCheckExecutor,
+        )
+        from suraksha_claim_processor.planner import Planner
+        import suraksha_claim_processor.orchestrator as orch_mod
+
+        lock = threading.Lock()
+
+        def _make_structured_orch(sleep_s: float = 0.0) -> Any:
+            class _FakePlanner:
+                def create_plan(self, cid: str, **_: object) -> dict[str, object]:
+                    return {"ok": True, "plan": Planner().create_plan(cid)}
+
+            class _FakeQwenDoc:
+                def execute(self, *_: object, **__: object) -> dict[str, object]:
+                    return {"ok": True, "hallucinations_detected": []}
+
+            class _TrackedAgents:
+                def __init__(self) -> None:
+                    self.active = 0
+                    self.max_active = 0
+                    self.call_order: list[str] = []
+
+                def track(self, label: str, payload: dict[str, object]) -> dict[str, object]:
+                    with lock:
+                        self.call_order.append(label)
+                        self.active += 1
+                        self.max_active = max(self.max_active, self.active)
+                    try:
+                        if sleep_s > 0:
+                            time.sleep(sleep_s)
+                        return payload
+                    finally:
+                        with lock:
+                            self.active -= 1
+
+            tracker = _TrackedAgents()
+
+            class _Pol:
+                def execute(self, *_: object, **__: object) -> dict[str, object]:
+                    return tracker.track(
+                        "policy",
+                        {
+                            "ok": True,
+                            "status": "success",
+                            "valid": True,
+                            "policy_status": "active",
+                            "sum_insured": 500000.0,
+                            "room_rent_limit": 5000.0,
+                            "co_payment_pct": 10.0,
+                            "consumables_covered": False,
+                            "issue_categories": [],
+                            "conflicts_detected": [],
+                            "hallucinations_detected": [],
+                            "reasons": [],
+                        },
+                    )
+
+            class _Med:
+                def execute(self, *_: object, **__: object) -> dict[str, object]:
+                    return tracker.track(
+                        "medical",
+                        {"ok": True, "status": "success", "valid": True, "hallucinations_detected": [], "issue_categories": [], "reasons": []},
+                    )
+
+            class _Fraud:
+                def execute(self, *_: object, **__: object) -> dict[str, object]:
+                    return tracker.track(
+                        "fraud",
+                        {"ok": True, "status": "success", "fraud_risk_level": "low", "indicators": [], "issue_categories": []},
+                    )
+
+            class _Orch:
+                def __init__(self) -> None:
+                    self.qwen_planner = _FakePlanner()
+                    self.det_doc = DocumentExtractionExecutor()
+                    self.det_policy = PolicyCheckExecutor()
+                    self.det_med = MedicalCodeCheckExecutor()
+                    self.det_fraud = FraudScoreExecutor()
+                    self.det_payout = PayoutCalculatorExecutor()
+                    self.qwen_doc = _FakeQwenDoc()
+                    self.qwen_policy = _Pol()
+                    self.qwen_med = _Med()
+                    self.qwen_fraud = _Fraud()
+                    self.tracker = tracker
+
+            return _Orch()
+
+        # 1. Structured case: B-full runs Policy -> Medical -> Fraud with max concurrency 1
+        #    and matches parallel ThreadPoolExecutor(max_workers=3) outputs identically.
+        seq_orch = _make_structured_orch(sleep_s=0.02)
+        seq_res, _ = runner_mod.run_track_b_full_case(cases_by_id["EVAL-P3-004"], orchestrator=seq_orch)
+        self.assertEqual(seq_orch.tracker.max_active, 1)
+        self.assertEqual(seq_orch.tracker.call_order, ["policy", "medical", "fraud"])
+        self.assertIn("sequential_1_worker", seq_res["fallback_audit"]["parallel_agent_scheduling"])
+
+        # Reference parallel execution (without max_workers=1) gives identical semantic outputs
+        par_orch = _make_structured_orch(sleep_s=0.0)
+        from concurrent.futures import ThreadPoolExecutor as RealTPE
+
+        with mock.patch("concurrent.futures.ThreadPoolExecutor", side_effect=lambda *a, **kw: RealTPE(max_workers=3)):
+            par_res, _ = runner_mod.run_track_b_full_case(cases_by_id["EVAL-P3-004"], orchestrator=par_orch)
+        for key in ("recommended_action", "provisional_payout", "workflow_status", "issue_categories", "deduction_explanations", "validation_failures"):
+            self.assertEqual(seq_res[key], par_res[key])
+        for tid in ("TASK-001", "TASK-002", "TASK-003", "TASK-004", "TASK-005"):
+            self.assertEqual(seq_res["task_outputs"][tid], par_res["task_outputs"][tid])
+
+        # 2. PDF-backed case: B-full wraps AgentOrchestrator.process_claim with max_workers=1
+        #    while Track B preserves original max_workers=3 and restores orchestrator.ThreadPoolExecutor cleanly.
+        orig_tpe = orch_mod.ThreadPoolExecutor
+        observed_workers: list[tuple[str, int | None]] = []
+
+        class _RecordingTPE(orig_tpe):
+            def __init__(self, max_workers: int | None = None, *args: object, **kwargs: object) -> None:
+                observed_workers.append(("init", max_workers))
+                super().__init__(max_workers=max_workers, *args, **kwargs)
+
+        class _FakePdfOrch:
+            def process_claim(self, cid: str, docs_dir: Path) -> dict[str, object]:
+                with orch_mod.ThreadPoolExecutor(max_workers=3) as pool:
+                    fut_a = pool.submit(lambda: "ok_pol")
+                    fut_b = pool.submit(lambda: "ok_med")
+                    fut_c = pool.submit(lambda: "ok_frd")
+                    vals = [fut_a.result(), fut_b.result(), fut_c.result()]
+                return {
+                    "claim_id": cid,
+                    "workflow_status": "PENDING_HUMAN_DECISION",
+                    "final_decision": None,
+                    "recommended_action": "RECOMMEND_APPROVAL_WITH_DEDUCTIONS",
+                    "provisional_payout": 63000.0,
+                    "issue_categories": [],
+                    "deduction_explanations": vals,
+                    "validation_failures": [],
+                    "supporting_evidence": {},
+                    "task_outputs": {},
+                }
+
+        with mock.patch.object(orch_mod, "ThreadPoolExecutor", _RecordingTPE):
+            bf_pdf, _ = runner_mod.run_track_b_full_case(cases_by_id["C-7781"], orchestrator=_FakePdfOrch())
+            tb_pdf, _ = runner_mod.run_track_b_case(cases_by_id["C-7781"], orchestrator=_FakePdfOrch())
+            self.assertIs(orch_mod.ThreadPoolExecutor, _RecordingTPE)
+
+        self.assertIs(orch_mod.ThreadPoolExecutor, orig_tpe)
+        self.assertEqual(observed_workers, [("init", 1), ("init", 3)])
+        self.assertEqual(bf_pdf["provisional_payout"], tb_pdf["provisional_payout"])
+        self.assertEqual(bf_pdf["deduction_explanations"], tb_pdf["deduction_explanations"])
+        self.assertIn("sequential_1_worker", bf_pdf["fallback_audit"]["parallel_agent_scheduling"])
 
 
 if __name__ == "__main__":
