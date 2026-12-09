@@ -757,7 +757,16 @@ class RoutedLLMClient:
             excluded_cids: set[str] = set()
             stop_all = False
 
-            for _ in range(route.max_key_attempts):
+            if route.max_key_attempts is not None:
+                key_budget = route.max_key_attempts
+            else:
+                enabled_creds = self.key_manager.list_credentials(provider, include_disabled=False)
+                if allowed_ids is not None:
+                    allowed_id_set = set(allowed_ids)
+                    enabled_creds = [c for c in enabled_creds if c.credential_id in allowed_id_set]
+                key_budget = max(1, len(enabled_creds))
+
+            for _ in range(key_budget):
                 if total_attempts >= self.config.max_total_attempts:
                     break
                 try:

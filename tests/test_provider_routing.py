@@ -921,6 +921,111 @@ class TestProviderRegistryAndRouting(unittest.TestCase):
         with self.assertRaises(CredentialError):
             RouterConfig.from_dict(bad)
 
+    def test_default_max_key_attempts_uses_all_enabled_keys_and_tracks_quota_separately(self) -> None:
+        clock = _FakeClock()
+        store = InMemorySecretStore()
+        km = APIKeyManager(secret_store=store)
+        health = KeyHealthTracker(clock=clock)
+        quotas = QuotaDomainTracker(clock=clock)
+
+        # Register 4 enabled auto-style keys + 1 disabled key (no manual max_key_attempts override)
+        keys = [
+            km.register_credential(
+                provider="gemini",
+                alias=f"gemini-key-{i:03d}",
+                secret_reference=f"memory://g-{i}",
+                quota_domain=f"gcp-project:proj-{i}",
+                priority=100,
+                secret_value=f"AIzaFakeAutoKeySecret00000{i}",
+            )
+            for i in range(1, 5)
+        ]
+        km.register_credential(
+            provider="gemini",
+            alias="gemini-key-005",
+            secret_reference="memory://g-5",
+            quota_domain="gcp-project:proj-5",
+            enabled=False,
+            priority=100,
+            secret_value="AIzaFakeAutoKeySecret000005",
+        )
+
+        called: list[str] = []
+        outcomes = {
+            keys[0].credential_id: _err_resp(ProviderErrorCategory.AUTH_ERROR.value, "invalid key 1"),
+            keys[1].credential_id: _err_resp(ProviderErrorCategory.AUTH_ERROR.value, "invalid key 2"),
+            keys[2].credential_id: _err_resp(ProviderErrorCategory.AUTH_ERROR.value, "invalid key 3"),
+            keys[3].credential_id: _ok_resp(_valid_plan("SYNTH-4K"), model="gemini-3.8-flash"),
+        }
+        reg = ProviderRegistry()
+        reg.register(
+            "gemini",
+            adapter_factory=lambda *, credential_id, **_: _ScriptedAdapter(
+                "gemini",
+                lambda **__: called.append(credential_id) or outcomes[credential_id],
+            ),
+        )
+        client = RoutedLLMClient(
+            registry=reg,
+            config=RouterConfig(
+                primary_provider="gemini",
+                routes={"gemini": ProviderRouteConfig(provider="gemini")},
+                privacy_policy=self._make_cloud_enabled_policy(),
+            ),
+            key_manager=km,
+            health_tracker=health,
+            quota_tracker=quotas,
+            default_privacy_context=PrivacyRequestContext.synthetic_test_request(),
+            clock=clock,
+        )
+        self.assertIsNone(client.config.get_route("gemini").max_key_attempts)
+
+        res = client.chat_json(
+            claim_id="SYNTH-4K",
+            agent_name="planner",
+            system_prompt="s",
+            user_prompt="u",
+            schema=PLANNER_PLAN_SCHEMA,
+        )
+        self.assertTrue(res["ok"])
+        self.assertEqual(called, [k.credential_id for k in keys])
+        self.assertEqual(res["telemetry"]["credential_id"], keys[3].credential_id)
+
+        # Shared quota-domain tracking remains separate from individual keys
+        called.clear()
+        shared_k1 = km.register_credential(
+            provider="gemini",
+            alias="gemini-key-006",
+            secret_reference="memory://g-6",
+            quota_domain="gcp-project:shared-billing",
+            priority=50,
+            secret_value="AIzaFakeAutoKeySecret000006",
+        )
+        shared_k2 = km.register_credential(
+            provider="gemini",
+            alias="gemini-key-007",
+            secret_reference="memory://g-7",
+            quota_domain="gcp-project:shared-billing",
+            priority=60,
+            secret_value="AIzaFakeAutoKeySecret000007",
+        )
+        outcomes[shared_k1.credential_id] = _err_resp(ProviderErrorCategory.QUOTA_EXHAUSTED.value, "quota exceeded")
+        outcomes[shared_k2.credential_id] = _ok_resp(_valid_plan("SYNTH-SHOULD-NOT-RUN"))
+        # Disable keys[3] so only shared_k1, shared_k2 remain eligible
+        km.disable_credential(keys[3].credential_id)
+
+        res_q = client.chat_json(
+            claim_id="SYNTH-QDOM",
+            agent_name="planner",
+            system_prompt="s",
+            user_prompt="u",
+            schema=PLANNER_PLAN_SCHEMA,
+        )
+        self.assertFalse(res_q["ok"])
+        # shared_k2 was never called because quota_domain "gcp-project:shared-billing" was marked exhausted on shared_k1
+        self.assertEqual(called, [shared_k1.credential_id])
+        self.assertFalse(quotas.is_domain_eligible("gcp-project:shared-billing"))
+
 
 if __name__ == "__main__":
     unittest.main()

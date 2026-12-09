@@ -33,7 +33,7 @@ class ProviderRouteConfig:
     model: str | None = None
     credential_ids: tuple[str, ...] = ()
     timeout_seconds: float | None = None
-    max_key_attempts: int = 2
+    max_key_attempts: int | None = None
 
     def __post_init__(self) -> None:
         norm = validate_routed_provider_name(self.provider)
@@ -44,8 +44,9 @@ class ProviderRouteConfig:
             raise ValueError("ProviderRouteConfig.model cannot be blank.")
         if self.timeout_seconds is not None and float(self.timeout_seconds) <= 0:
             raise ValueError("ProviderRouteConfig.timeout_seconds must be > 0.")
-        if isinstance(self.max_key_attempts, bool) or self.max_key_attempts < 1:
-            raise ValueError("ProviderRouteConfig.max_key_attempts must be >= 1.")
+        if self.max_key_attempts is not None:
+            if isinstance(self.max_key_attempts, bool) or self.max_key_attempts < 1:
+                raise ValueError("ProviderRouteConfig.max_key_attempts must be >= 1 when specified.")
 
         cleaned_ids: list[str] = []
         for cid in self.credential_ids:
@@ -113,13 +114,14 @@ class RouterConfig:
         for prov_key, raw_cfg in raw_routes.items():
             if not isinstance(raw_cfg, Mapping):
                 raise ValueError(f"Route entry for {prov_key!r} must be a mapping.")
+            raw_max_key = raw_cfg.get("max_key_attempts")
             parsed_routes[str(prov_key)] = ProviderRouteConfig(
                 provider=str(raw_cfg.get("provider", prov_key)),
                 enabled=bool(raw_cfg.get("enabled", True)),
                 model=raw_cfg.get("model"),
                 credential_ids=tuple(raw_cfg.get("credential_ids") or ()),
                 timeout_seconds=raw_cfg.get("timeout_seconds"),
-                max_key_attempts=int(raw_cfg.get("max_key_attempts", 2)),
+                max_key_attempts=int(raw_max_key) if raw_max_key is not None else None,
             )
 
         return cls(
