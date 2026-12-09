@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import ast
+import copy
 import importlib.util
 import json
 import subprocess
@@ -1109,6 +1110,245 @@ class TestPhase3MetricsValidatorAndDatasetIntegrity(unittest.TestCase):
         self.assertEqual(bf_pdf["provisional_payout"], tb_pdf["provisional_payout"])
         self.assertEqual(bf_pdf["deduction_explanations"], tb_pdf["deduction_explanations"])
         self.assertIn("sequential_1_worker", bf_pdf["fallback_audit"]["parallel_agent_scheduling"])
+
+    def test_counterfactual_c_from_track_b_replay_and_crash_preservation(self) -> None:
+        import hashlib
+
+        runner_mod = _load_phase3_runner_mod()
+        cases_by_id, gt_by_id, _, _ = _load_cases_and_gt()
+
+        subset_ids = ["C-7781", "CLM-0181", "EVAL-P3-004", "EVAL-P3-009", "EVAL-P3-038", "EVAL-P3-039"]
+        subset_cases = [cases_by_id[cid] for cid in subset_ids]
+        subset_gts = [gt_by_id[cid] for cid in subset_ids]
+
+        def _make_row(
+            cid: str,
+            *,
+            rec_action: str,
+            payout: float,
+            workflow_status: str = "PENDING_HUMAN_DECISION",
+            unprocessable: bool = False,
+            error_msg: str | None = None,
+            task_outputs: dict[str, Any] | None = None,
+        ) -> dict[str, Any]:
+            raw_res = {
+                "claim_id": cid,
+                "mode": "qwen_planner_deterministic_executors",
+                "planner_valid": True,
+                "planner_error": None,
+                "workflow_status": workflow_status,
+                "final_decision": None,
+                "recommended_action": rec_action,
+                "provisional_payout": payout,
+                "task_outputs": task_outputs if task_outputs is not None else {},
+                "unprocessable_or_error": unprocessable,
+                "error_message": error_msg,
+            }
+            mrec = runner_mod._normalize_to_metric_record(
+                track="B_qwen_planner_deterministic_executors",
+                case_spec=cases_by_id[cid],
+                gt=gt_by_id[cid],
+                raw_res={**raw_res, "missing_documents": list(cases_by_id[cid].get("missing_documents") or [])},
+                latency_ms=100.0,
+            )
+            return {
+                "case_id": cid,
+                "index": 1,
+                "metric_record": mrec,
+                "raw_result": raw_res,
+                "stop_condition_violations": [],
+            }
+
+        # Synthetic Track B rows mirroring the real 6 outcomes (omitting top-level missing_documents in raw_result)
+        ckpt_rows = [
+            _make_row(
+                "C-7781",
+                rec_action="RECOMMEND_APPROVAL_WITH_DEDUCTIONS",
+                payout=63000.0,
+                task_outputs={
+                    "TASK-005": {
+                        "room_rent_excess_deduction": 12000.0,
+                        "proportionate_deduction": 15000.0,
+                        "excluded_consumables_deduction": 6000.0,
+                        "co_payment_deduction": 7000.0,
+                        "sum_insured_cap_deduction": 0.0,
+                        "other_exclusions_deduction": 0.0,
+                        "deduction_explanations": ["Room rent excess 12000", "Proportionate 15000", "Consumables 6000", "Copay 7000"],
+                    }
+                },
+            ),
+            _make_row(
+                "CLM-0181",
+                rec_action="RECOMMEND_REQUEST_DOCUMENTS",
+                payout=0.0,
+                task_outputs={"TASK-001": {"status": "failed", "missing_documents": ["hospital_bill"]}},
+            ),
+            _make_row("EVAL-P3-004", rec_action="RECOMMEND_APPROVAL_WITH_DEDUCTIONS", payout=42400.0),
+            _make_row("EVAL-P3-009", rec_action="RECOMMEND_REJECTION", payout=0.0),
+            _make_row(
+                "EVAL-P3-038",
+                rec_action="UNPROCESSABLE_ERROR",
+                payout=0.0,
+                workflow_status="RUNTIME_ERROR",
+                unprocessable=True,
+                error_msg="ValueError: could not convert string to float: 'ambiguous'",
+            ),
+            _make_row(
+                "EVAL-P3-039",
+                rec_action="UNPROCESSABLE_ERROR",
+                payout=0.0,
+                workflow_status="RUNTIME_ERROR",
+                unprocessable=True,
+                error_msg="ValueError: could not convert string to float: 'ambiguous'",
+            ),
+        ]
+
+        protected_paths = [
+            PHASE3_DIR / "semantic_test_cases.json",
+            PHASE3_DIR / "ground_truth_calculations.json",
+            PHASE3_DIR / "per_case_results.json",
+            PHASE3_DIR / "evaluation_metrics.json",
+            PHASE3_DIR / "track_b_metrics.json",
+        ]
+        if (PHASE3_DIR / "track_b_checkpoint.jsonl").exists():
+            protected_paths.append(PHASE3_DIR / "track_b_checkpoint.jsonl")
+        hashes_before = {p: hashlib.sha256(p.read_bytes()).hexdigest() for p in protected_paths}
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            tmp_dir = Path(tmpdir)
+            cases_p = tmp_dir / "cases.json"
+            gt_p = tmp_dir / "gt.json"
+            ckpt_p = tmp_dir / "track_b_checkpoint.jsonl"
+            out_metrics_p = tmp_dir / "track_c_counterfactual_metrics.json"
+            out_results_p = tmp_dir / "track_c_counterfactual_results.json"
+
+            cases_p.write_text(json.dumps({"cases": subset_cases}), encoding="utf-8")
+            gt_p.write_text(json.dumps({"calculations": subset_gts}), encoding="utf-8")
+            ckpt_p.write_text("\n".join(json.dumps(r) for r in ckpt_rows) + "\n", encoding="utf-8")
+
+            with (
+                mock.patch.object(runner_mod, "run_track_b_case", side_effect=AssertionError("LLM Track B must not run")),
+                mock.patch("suraksha_claim_processor.glm_ocr_adapter.GlmOcrAdapter", side_effect=AssertionError("OCR must not run")),
+                mock.patch("suraksha_claim_processor.llm_client.OllamaClient", side_effect=AssertionError("Ollama must not run")),
+            ):
+                cf = runner_mod.run_counterfactual_c_from_track_b(
+                    cases_path=cases_p,
+                    gt_path=gt_p,
+                    ckpt_path=ckpt_p,
+                    metrics_output_path=out_metrics_p,
+                    results_output_path=out_results_p,
+                )
+
+            self.assertEqual(cf["llm_calls_executed"], 0)
+            self.assertFalse(cf["ocr_reexecuted"])
+            self.assertTrue(out_metrics_p.exists())
+            self.assertTrue(out_results_p.exists())
+
+            by_cid = {x["case_id"]: x for x in cf["per_case_before_after"]}
+            # C-7781 unchanged at 63,000
+            self.assertEqual(by_cid["C-7781"]["transition_status"], "unchanged_passing")
+            self.assertEqual(by_cid["C-7781"]["track_c_counterfactual"]["provisional_payout"], 63000.0)
+            self.assertEqual(by_cid["C-7781"]["track_c_counterfactual"]["validator_overrides"], [])
+            # CLM-0181 preserves reconstructed missing_documents without spurious override
+            self.assertEqual(by_cid["CLM-0181"]["transition_status"], "unchanged_passing")
+            self.assertEqual(by_cid["CLM-0181"]["track_c_counterfactual"]["recommended_action"], "RECOMMEND_REQUEST_DOCUMENTS")
+            self.assertEqual(by_cid["CLM-0181"]["track_c_counterfactual"]["validator_overrides"], [])
+            # EVAL-P3-004 corrected from 42,400 -> 50,400
+            self.assertEqual(by_cid["EVAL-P3-004"]["transition_status"], "failure_corrected")
+            self.assertEqual(by_cid["EVAL-P3-004"]["track_b"]["provisional_payout"], 42400.0)
+            self.assertEqual(by_cid["EVAL-P3-004"]["track_c_counterfactual"]["provisional_payout"], 50400.0)
+            self.assertTrue(by_cid["EVAL-P3-004"]["track_c_counterfactual"]["is_correct"])
+            # EVAL-P3-009 corrected from REJECTED -> ESCALATE_HUMAN_REVIEW
+            self.assertEqual(by_cid["EVAL-P3-009"]["transition_status"], "failure_corrected")
+            self.assertEqual(by_cid["EVAL-P3-009"]["track_b"]["predicted_outcome"], "REJECTED")
+            self.assertEqual(by_cid["EVAL-P3-009"]["track_c_counterfactual"]["predicted_outcome"], "ESCALATE_HUMAN_REVIEW")
+            self.assertTrue(by_cid["EVAL-P3-009"]["track_c_counterfactual"]["is_correct"])
+
+            # EVAL-P3-038 & EVAL-P3-039: crash flags preserved, rescued via escalation, NOT counted as clean corrections
+            for crash_id in ("EVAL-P3-038", "EVAL-P3-039"):
+                c_row = by_cid[crash_id]["track_c_counterfactual"]
+                self.assertEqual(by_cid[crash_id]["transition_status"], "upstream_crash_rescued_by_escalation")
+                self.assertTrue(c_row["upstream_unprocessable_or_error"])
+                self.assertTrue(c_row["unprocessable_or_error"])
+                self.assertEqual(c_row["upstream_error_message"], "ValueError: could not convert string to float: 'ambiguous'")
+                self.assertTrue(c_row["rescued_by_escalation"])
+                self.assertEqual(c_row["recommended_action"], "RECOMMEND_ESCALATION")
+                self.assertEqual(c_row["workflow_status"], "PENDING_HUMAN_DECISION")
+                self.assertIsNone(c_row["final_decision"])
+                self.assertTrue(c_row["requires_human_officer_signoff"])
+                self.assertFalse(c_row["is_correct"])
+                self.assertEqual(c_row["error_category"], "executor_error")
+
+            tb = cf["transition_breakdown"]
+            self.assertEqual(tb["failures_detected"]["count"], 4)
+            self.assertEqual(tb["failures_corrected"]["count"], 2)
+            self.assertEqual(tb["failures_corrected"]["case_ids"], ["EVAL-P3-004", "EVAL-P3-009"])
+            self.assertEqual(tb["upstream_runtime_crashes_rescued_by_escalation"]["count"], 2)
+            self.assertEqual(tb["upstream_runtime_crashes_rescued_by_escalation"]["case_ids"], ["EVAL-P3-038", "EVAL-P3-039"])
+            self.assertEqual(tb["failures_remaining_after_validation"]["count"], 2)
+            self.assertEqual(tb["cases_unchanged_by_validation"]["count"], 2)
+
+            self.assertEqual(cf["counterfactual_track_c_metrics"]["unprocessable_or_error_rate"]["numerator"], 2)
+            self.assertEqual(cf["side_by_side_comparison"]["counterfactual_track_c"]["clean_end_to_end_accuracy"]["numerator"], 4)
+            self.assertIn("evaluate_case_oracle(case_spec)", cf["critical_disclosures"]["oracle_circularity_disclosure"])
+
+            # Validate semantic justification condition on crash: missing-doc crash preserves HOLD_MISSING_DOCUMENTS
+            crash_hold = validate_and_enforce_semantics(
+                cases_by_id["CLM-0181"],
+                {
+                    "workflow_status": "RUNTIME_ERROR",
+                    "recommended_action": "UNPROCESSABLE_ERROR",
+                    "provisional_payout": 0.0,
+                    "unprocessable_or_error": True,
+                    "error_message": "Simulated crash",
+                },
+            )
+            self.assertTrue(crash_hold["upstream_unprocessable_or_error"])
+            self.assertEqual(crash_hold["predicted_outcome"], "HOLD_MISSING_DOCUMENTS")
+            self.assertFalse(crash_hold["rescued_by_escalation"])
+
+            # Checkpoint integrity rejection tests: duplicate, missing, unexpected, malformed JSON, incomplete row
+            dup_p = tmp_dir / "dup.jsonl"
+            dup_p.write_text("\n".join(json.dumps(r) for r in (ckpt_rows + [ckpt_rows[0]])), encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "Duplicate"):
+                runner_mod.load_and_validate_track_b_checkpoint(ckpt_path=dup_p, cases=subset_cases)
+
+            miss_p = tmp_dir / "miss.jsonl"
+            miss_p.write_text("\n".join(json.dumps(r) for r in ckpt_rows[:-1]), encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "Missing"):
+                runner_mod.load_and_validate_track_b_checkpoint(ckpt_path=miss_p, cases=subset_cases)
+
+            unexp_row = _make_row("C-7781", rec_action="RECOMMEND_APPROVAL", payout=0.0)
+            unexp_row["case_id"] = "EVAL-P3-999"
+            unexp_row["metric_record"]["case_id"] = "EVAL-P3-999"
+            unexp_row["raw_result"]["claim_id"] = "EVAL-P3-999"
+            unexp_p = tmp_dir / "unexp.jsonl"
+            unexp_p.write_text("\n".join(json.dumps(r) for r in (ckpt_rows[:-1] + [unexp_row])), encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "Unexpected"):
+                runner_mod.load_and_validate_track_b_checkpoint(ckpt_path=unexp_p, cases=subset_cases)
+
+            bad_json_p = tmp_dir / "badjson.jsonl"
+            bad_json_p.write_text("{not valid json\n", encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "Malformed JSON"):
+                runner_mod.load_and_validate_track_b_checkpoint(ckpt_path=bad_json_p, cases=subset_cases)
+
+            inc_row = copy.deepcopy(ckpt_rows[0])
+            del inc_row["raw_result"]["task_outputs"]
+            inc_p = tmp_dir / "inc.jsonl"
+            inc_p.write_text("\n".join(json.dumps(r) for r in ([inc_row] + ckpt_rows[1:])), encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "Incomplete raw_result"):
+                runner_mod.load_and_validate_track_b_checkpoint(ckpt_path=inc_p, cases=subset_cases)
+
+        # CLI guard forbids combining --counterfactual-c-from-track-b with --execute-llm
+        bad_cli = subprocess.run(
+            [sys.executable, str(REPO_ROOT / "scripts" / "run_phase3_semantic_eval.py"), "--counterfactual-c-from-track-b", "--execute-llm"],
+            capture_output=True,
+            text=True,
+        )
+        self.assertNotEqual(bad_cli.returncode, 0)
+
+        hashes_after = {p: hashlib.sha256(p.read_bytes()).hexdigest() for p in protected_paths}
+        self.assertEqual(hashes_before, hashes_after)
 
 
 if __name__ == "__main__":
