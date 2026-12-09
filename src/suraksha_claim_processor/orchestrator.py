@@ -13,6 +13,7 @@ authority (``PENDING_HUMAN_DECISION``).
 from __future__ import annotations
 
 import contextlib
+import contextvars
 import datetime as dt
 import time
 from concurrent.futures import ThreadPoolExecutor
@@ -503,9 +504,11 @@ class AgentOrchestrator:
             return r, round((time.perf_counter() - t0) * 1000.0, 2)
 
         with ThreadPoolExecutor(max_workers=3) as pool:
-            f_pol = pool.submit(_run_policy)
-            f_med = pool.submit(_run_med)
-            f_frd = pool.submit(_run_fraud)
+            # Copy current thread's ContextVars independently per worker so scoped privacy context
+            # propagates cleanly without falling back to RoutedLLMClient.default_privacy_context.
+            f_pol = pool.submit(contextvars.copy_context().run, _run_policy)
+            f_med = pool.submit(contextvars.copy_context().run, _run_med)
+            f_frd = pool.submit(contextvars.copy_context().run, _run_fraud)
             pol_out, pol_ms = f_pol.result()
             med_out, med_ms = f_med.result()
             fraud_out, fraud_ms = f_frd.result()
