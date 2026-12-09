@@ -7,7 +7,7 @@ import time
 import uuid
 from contextlib import contextmanager
 from dataclasses import dataclass
-from typing import Callable, Iterator
+from typing import Callable, Iterable, Iterator
 
 from suraksha_claim_processor.llm.credentials.errors import (
     CredentialError,
@@ -143,16 +143,25 @@ class CredentialReservationManager:
         provider: str,
         *,
         max_in_flight_per_credential: int | None = None,
+        allowed_credential_ids: Iterable[str] | None = None,
+        exclude_credential_ids: Iterable[str] | None = None,
     ) -> Iterator[ActiveReservation]:
         """Atomically select & reserve one eligible credential, releasing lock before yielding."""
         norm_provider = normalize_provider(provider)
         limit = self._max_in_flight if max_in_flight_per_credential is None else int(max_in_flight_per_credential)
         if limit < 1:
             raise CredentialError("max_in_flight_per_credential must be >= 1.")
+        allowed_set = set(allowed_credential_ids) if allowed_credential_ids is not None else None
+        excluded_set = set(exclude_credential_ids) if exclude_credential_ids is not None else set()
 
         lease: CredentialLease | None = None
         with self._lock:
-            candidates = self._key_manager.list_credentials(norm_provider, include_disabled=True)
+            candidates = [
+                meta
+                for meta in self._key_manager.list_credentials(norm_provider, include_disabled=True)
+                if (allowed_set is None or meta.credential_id in allowed_set)
+                and meta.credential_id not in excluded_set
+            ]
             eligible: list[tuple[tuple[int, int, int, str, str], CredentialMetadata]] = []
             counts = {"disabled": 0, "quarantined": 0, "cooldown": 0, "quota_blocked": 0, "busy": 0}
 
