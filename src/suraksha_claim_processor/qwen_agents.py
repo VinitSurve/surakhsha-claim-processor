@@ -71,12 +71,15 @@ class QwenPlannerAgent:
     ) -> dict[str, Any]:
         sys_prompt = (
             "You are the Suraksha Cashless Health Insurance Planner Agent. "
-            "Create a valid 5-task DAG execution plan using ONLY these exact executor names: "
+            "Create a valid 5-task DAG execution plan using exact task_id values TASK-001 through TASK-005 "
+            "and ONLY these exact executor names: "
             "document_extraction, policy_check, medical_code_check, fraud_score, payout_calculator. "
-            "Rules: (1) policy_check, medical_code_check, and fraud_score depend on document_extraction; "
-            "(2) payout_calculator MUST depend on policy_check and medical_code_check; "
-            "(3) NEVER approve or reject a claim — all workflows end at human decision; "
-            "(4) Keep plan_rationale, expected_output, success_check, and failure_handling ultra-brief (2-4 words each)."
+            "Rules: (1) TASK-001 (document_extraction) uses depends_on=[]; "
+            "(2) TASK-002 (policy_check), TASK-003 (medical_code_check), and TASK-004 (fraud_score) "
+            'MUST set depends_on to the exact task_id ["TASK-001"] (never executor names); '
+            '(3) TASK-005 (payout_calculator) MUST set depends_on to the exact task_ids ["TASK-002", "TASK-003"]; '
+            "(4) NEVER approve or reject a claim — all workflows end at human decision; "
+            "(5) Keep plan_rationale, expected_output, success_check, and failure_handling ultra-brief (2-4 words each)."
         )
         usr_prompt = json.dumps(
             {

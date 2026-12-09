@@ -1026,6 +1026,97 @@ class TestProviderRegistryAndRouting(unittest.TestCase):
         self.assertEqual(called, [shared_k1.credential_id])
         self.assertFalse(quotas.is_domain_eligible("gcp-project:shared-billing"))
 
+    def test_provider_error_preserved_alongside_subsequent_reservation_error(self) -> None:
+        store = InMemorySecretStore()
+        km = APIKeyManager(secret_store=store)
+        health = KeyHealthTracker()
+        quotas = QuotaDomainTracker()
+        k1 = km.register_credential(
+            provider="groq",
+            alias="groq-key-001",
+            secret_reference="memory://groq-err-1",
+            quota_domain="groq:default",
+            priority=10,
+        )
+        km.register_credential(
+            provider="groq",
+            alias="groq-key-002",
+            secret_reference="memory://groq-err-2",
+            quota_domain="groq:default",
+            priority=20,
+        )
+        km.register_credential(
+            provider="groq",
+            alias="groq-key-003",
+            secret_reference="memory://groq-err-3",
+            quota_domain="groq:default",
+            priority=30,
+        )
+        km.disable_credential(km.list_credentials("groq", include_disabled=True)[-1].credential_id)
+
+        reg = ProviderRegistry()
+        reg.register(
+            "groq",
+            adapter_factory=lambda *, credential_id, **_: _ScriptedAdapter(
+                "groq",
+                [
+                    _err_resp(
+                        ProviderErrorCategory.QUOTA_EXHAUSTED.value,
+                        "RateLimitError: Free tier TPM 8000 exceeded on groq-key-001",
+                    )
+                ],
+            ),
+        )
+        client = RoutedLLMClient(
+            registry=reg,
+            config=RouterConfig(
+                primary_provider="groq",
+                fallback_providers=(),
+                routes={"groq": ProviderRouteConfig(provider="groq", max_key_attempts=None)},
+                privacy_policy=self._make_cloud_enabled_policy(),
+            ),
+            key_manager=km,
+            health_tracker=health,
+            quota_tracker=quotas,
+            default_privacy_context=PrivacyRequestContext.synthetic_test_request(),
+        )
+
+        # Case 1: Attempt #1 runs against groq-key-001 and hits QUOTA_EXHAUSTED, blocking sibling keys
+        res1 = client.chat_json(
+            claim_id="CLM-0014",
+            agent_name="qwen_document_extraction",
+            system_prompt="s",
+            user_prompt="u",
+            schema=PLANNER_PLAN_SCHEMA,
+        )
+        self.assertFalse(res1["ok"])
+        self.assertEqual(res1["error_type"], ProviderErrorCategory.QUOTA_EXHAUSTED.value)
+        self.assertIn("Free tier TPM 8000 exceeded", res1["error_message"])
+        self.assertEqual(res1["telemetry"]["provider_error_type"], ProviderErrorCategory.QUOTA_EXHAUSTED.value)
+        self.assertIn("Free tier TPM 8000 exceeded", res1["telemetry"]["provider_error_message"])
+        self.assertEqual(res1["telemetry"]["reservation_error_type"], ProviderErrorCategory.QUOTA_EXHAUSTED.value)
+        self.assertIn("No eligible credentials available", res1["telemetry"]["reservation_error_message"])
+        log1 = client.get_call_logs()[-1]
+        self.assertIn("Free tier TPM 8000 exceeded", log1["error_message"])
+        self.assertIn("Free tier TPM 8000 exceeded", log1["provider_error_message"])
+        self.assertIn("No eligible credentials available", log1["reservation_error_message"])
+
+        # Case 2: Subsequent request with zero eligible keys before any attempt retains reservation error cleanly
+        res2 = client.chat_json(
+            claim_id="CLM-0014-NEXT",
+            agent_name="qwen_planner_replan",
+            system_prompt="s",
+            user_prompt="u",
+            schema=PLANNER_PLAN_SCHEMA,
+        )
+        self.assertFalse(res2["ok"])
+        self.assertEqual(res2["error_type"], ProviderErrorCategory.QUOTA_EXHAUSTED.value)
+        self.assertIsNone(res2["telemetry"]["provider_error_type"])
+        self.assertIsNone(res2["telemetry"]["provider_error_message"])
+        self.assertIn("No eligible credentials available", res2["error_message"])
+        self.assertIn("No eligible credentials available", res2["telemetry"]["reservation_error_message"])
+        self.assertEqual(k1.provider, "groq")
+
 
 if __name__ == "__main__":
     unittest.main()

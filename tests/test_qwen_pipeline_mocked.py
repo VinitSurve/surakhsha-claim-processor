@@ -741,6 +741,29 @@ class TestQwenReliabilityAndSafetyMocked(unittest.TestCase):
         self.assertEqual(out["status"], "failed")
         self.assertTrue(any("Negative doctor_nursing" in h for h in out["hallucinations_detected"]))
 
+    def test_planner_prompt_requires_task_id_dependencies_and_rejects_executor_names(self):
+        from suraksha_claim_processor.qwen_agents import QwenPlannerAgent
+
+        captured: dict[str, Any] = {}
+
+        def exec_name_dep_transport(url: str, payload: dict[str, Any], timeout: float) -> dict[str, Any]:
+            captured["messages"] = payload.get("messages", [])
+            bad_plan = json.loads(_valid_plan_json("CLM-0005"))
+            bad_plan["tasks"][1]["depends_on"] = ["document_extraction"]
+            return _ollama_ok(json.dumps(bad_plan))
+
+        client = OllamaClient(OllamaConfig(), transport=exec_name_dep_transport)
+        planner = QwenPlannerAgent(client)
+        res = planner.create_plan("CLM-0005", available_files=["bill.pdf"])
+
+        sys_msg = next(m["content"] for m in captured["messages"] if m["role"] == "system")
+        self.assertIn('exact task_id ["TASK-001"]', sys_msg)
+        self.assertIn("never executor names", sys_msg)
+        self.assertIn('exact task_ids ["TASK-002", "TASK-003"]', sys_msg)
+        self.assertFalse(res["ok"])
+        self.assertEqual(res["error_type"], "invalid_execution_plan")
+        self.assertIn("Unknown dependency: document_extraction", res["error_message"])
+
 
 if __name__ == "__main__":
     unittest.main()

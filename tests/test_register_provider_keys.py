@@ -68,10 +68,10 @@ class TestRegisterProviderKeysCLI(unittest.TestCase):
     def test_simplified_interactive_auto_aliases_and_zero_secret_leaks(self) -> None:
         fake_sec = _FakeSecurityBinary()
         store = CompositeSecretStore({"keychain": MacOSKeychainSecretStore(runner=fake_sec)})
-        gem_1 = "AIzaSyFakeGeminiKeyOneForOfflineTest001"
-        groq_1 = "gsk_FakeGroqKeyOneForOfflineTest00000001"
-        gem_2 = "AIzaSyFakeGeminiKeyTwoForOfflineTest002"
-        gem_3 = "AIzaSyFakeGeminiKeyThreeForOfflineTest3"
+        gem_1 = "synthetic-gemini-fixture-001"
+        groq_1 = "synthetic-groq-fixture-001"
+        gem_2 = "synthetic-gemini-fixture-002"
+        gem_3 = "synthetic-gemini-fixture-003"
         all_secrets = [gem_1, groq_1, gem_2, gem_3]
 
         with tempfile.TemporaryDirectory() as tmp:
@@ -182,8 +182,8 @@ class TestRegisterProviderKeysCLI(unittest.TestCase):
 
     def test_auto_increment_skips_preexisting_keychain_and_redacts_errors(self) -> None:
         fake_sec = _FakeSecurityBinary()
-        fake_sec.items[("suraksha.llm.gemini", "gemini-key-001")] = "AIzaSyPreexistingKeyOne000000001"
-        fake_sec.items[("suraksha.llm.gemini", "gemini-key-002")] = "AIzaSyPreexistingKeyTwo000000002"
+        fake_sec.items[("suraksha.llm.gemini", "gemini-key-001")] = "synthetic-preexisting-gemini-001"
+        fake_sec.items[("suraksha.llm.gemini", "gemini-key-002")] = "synthetic-preexisting-gemini-002"
         store = CompositeSecretStore({"keychain": MacOSKeychainSecretStore(runner=fake_sec)})
 
         with tempfile.TemporaryDirectory() as tmp:
@@ -197,7 +197,7 @@ class TestRegisterProviderKeysCLI(unittest.TestCase):
 
             # Empty secret skips cleanly; next valid registration skips occupied 001 & 002 -> gemini-key-003
             inputs = iter(["gemini", "y", "gemini", "n"])
-            secrets = iter(["", "AIzaSyFreshKeyThree0000000000003"])
+            secrets = iter(["", "synthetic-new-gemini-003"])
             out = io.StringIO()
             created = reg_cli.register_interactive(
                 mgr,
@@ -207,12 +207,12 @@ class TestRegisterProviderKeysCLI(unittest.TestCase):
                 out=out,
             )
             self.assertEqual([c["alias"] for c in created], ["gemini-key-003"])
-            self.assertEqual(fake_sec.items[("suraksha.llm.gemini", "gemini-key-001")], "AIzaSyPreexistingKeyOne000000001")
-            self.assertEqual(fake_sec.items[("suraksha.llm.gemini", "gemini-key-002")], "AIzaSyPreexistingKeyTwo000000002")
+            self.assertEqual(fake_sec.items[("suraksha.llm.gemini", "gemini-key-001")], "synthetic-preexisting-gemini-001")
+            self.assertEqual(fake_sec.items[("suraksha.llm.gemini", "gemini-key-002")], "synthetic-preexisting-gemini-002")
 
             # Keychain store error never prints secret
             fake_sec.fail_next_add = True
-            fail_secret = "gsk_SecretThatMustStayHiddenOnError999"
+            fail_secret = "synthetic-failing-groq-fixture-999"
             inputs_err = iter(["groq", "n"])
             out_err = io.StringIO()
             res_err = reg_cli.register_interactive(
@@ -229,7 +229,7 @@ class TestRegisterProviderKeysCLI(unittest.TestCase):
     def test_cli_rejects_secret_flag_and_main_subcommands_work_with_auto_aliases(self) -> None:
         parser = reg_cli.build_parser()
         with self.assertRaises(SystemExit):
-            parser.parse_args(["--secret", "AIzaShouldBeRejected"])
+            parser.parse_args(["--secret", "synthetic-rejected-cli-secret"])
 
         with tempfile.TemporaryDirectory() as tmp:
             meta_path = Path(tmp) / "creds.json"

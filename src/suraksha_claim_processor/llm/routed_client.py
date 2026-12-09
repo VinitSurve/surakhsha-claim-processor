@@ -568,6 +568,10 @@ class RoutedLLMClient:
         total_attempts = 0
         last_error_type = "PROVIDER_UNAVAILABLE"
         last_error_msg = "No eligible providers succeeded."
+        provider_error_type: str | None = None
+        provider_error_msg: str | None = None
+        reservation_error_type: str | None = None
+        reservation_error_msg: str | None = None
         last_provider: str | None = None
         last_outcome_certainty: str | None = None
         last_resp_telemetry: dict[str, Any] = {}
@@ -653,6 +657,8 @@ class RoutedLLMClient:
                 last_provider = "ollama"
                 last_error_type = err_cat.value
                 last_error_msg = err_msg
+                provider_error_type = err_cat.value
+                provider_error_msg = err_msg
                 last_resp_telemetry = dict((resp or {}).get("telemetry") or {})
                 certainty = (
                     OutcomeCertainty.DEFINITIVE_FAILURE
@@ -743,6 +749,8 @@ class RoutedLLMClient:
                 last_provider = provider
                 last_error_type = err_cat.value
                 last_error_msg = err_msg
+                provider_error_type = err_cat.value
+                provider_error_msg = err_msg
                 last_outcome_certainty = certainty.value
                 last_resp_telemetry = dict(resp.get("telemetry") or {})
                 if decision.mark_route_invalid_model:
@@ -856,6 +864,8 @@ class RoutedLLMClient:
                         last_provider = provider
                         last_error_type = err_cat.value
                         last_error_msg = err_msg
+                        provider_error_type = err_cat.value
+                        provider_error_msg = err_msg
                         last_outcome_certainty = certainty.value
                         last_resp_telemetry = dict(resp.get("telemetry") or {})
                         if decision.mark_route_invalid_model:
@@ -868,11 +878,14 @@ class RoutedLLMClient:
                             break
                 except CredentialReservationError as exc:
                     res_cat = self._classify_reservation_exhaustion(str(exc))
+                    res_msg = sanitize_error_message(str(exc))
+                    reservation_error_type = res_cat.value
+                    reservation_error_msg = res_msg
                     last_provider = provider
-                    if not excluded_cids:
+                    if provider_error_msg is None:
                         last_error_type = res_cat.value
+                        last_error_msg = res_msg
                         last_outcome_certainty = OutcomeCertainty.DEFINITIVE_FAILURE.value
-                    last_error_msg = sanitize_error_message(str(exc))
                     self._audit.record(
                         request_id=request_id,
                         claim_id=claim_id,
@@ -912,6 +925,10 @@ class RoutedLLMClient:
             "total_latency_ms": total_ms,
             "error_category": last_error_type,
             "error_type": last_error_type,
+            "provider_error_type": provider_error_type,
+            "provider_error_message": provider_error_msg,
+            "reservation_error_type": reservation_error_type,
+            "reservation_error_message": reservation_error_msg,
             "outcome_certainty": last_outcome_certainty,
             "privacy_decision": privacy.to_dict(),
             "prompt_tokens": last_resp_telemetry.get("prompt_tokens"),
@@ -928,6 +945,10 @@ class RoutedLLMClient:
                 "provider": last_provider,
                 "schema_valid": False,
                 "error_type": last_error_type,
+                "provider_error_type": provider_error_type,
+                "provider_error_message": provider_error_msg,
+                "reservation_error_type": reservation_error_type,
+                "reservation_error_message": reservation_error_msg,
                 "outcome_certainty": last_outcome_certainty,
                 "error_message": last_error_msg,
                 "latency_ms": total_ms,
