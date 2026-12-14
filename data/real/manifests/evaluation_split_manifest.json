@@ -1,0 +1,47 @@
+{
+  "generated_at_utc": "2026-12-14T14:59:59.697789+00:00",
+  "source_partitions": {
+    "us_cms_medicare": {
+      "classification": "REAL_DEIDENTIFIED",
+      "total_claims": 1000,
+      "splits": {
+        "development": {
+          "path": "data/real/processed/us_cms_medicare/splits/development.jsonl",
+          "claim_count": 700,
+          "unique_feature_groups": 664,
+          "missing_procedure_count": 347,
+          "sha256": "ebff9f14f902398d7c25785d8562378f1ee29d80111ebc38309846558520c47b"
+        },
+        "validation": {
+          "path": "data/real/processed/us_cms_medicare/splits/validation.jsonl",
+          "claim_count": 150,
+          "unique_feature_groups": 138,
+          "missing_procedure_count": 88,
+          "sha256": "1bb8757f9bb3a222426a2b27ae4bba3b2e71cd4c512934d68d77c6a511e2cf64"
+        },
+        "held_out_test": {
+          "path": "data/real/processed/us_cms_medicare/splits/held_out_test.jsonl",
+          "claim_count": 150,
+          "unique_feature_groups": 138,
+          "missing_procedure_count": 77,
+          "sha256": "dbea414dbd139684b59eae9e234ef87b998209a1de61dcfb2691c60324aeae60"
+        }
+      }
+    },
+    "indian_irdai": {
+      "classification": "UNAVAILABLE_HTTP_404",
+      "total_claims": 0,
+      "splits": {}
+    }
+  },
+  "leakage_controls": {
+    "deduplicated_by_claim_id_before_split": true,
+    "beneficiary_grouping_possible": false,
+    "beneficiary_grouping_explanation": "CMS removed BENE_ID prior to releasing 2008 BSA Inpatient Claims PUF so claims belonging to the same beneficiary cannot be linked (a mandatory HIPAA safeguard disclosed by CMS). Across the full 588,415-claim / 352,267-beneficiary PUF, beneficiaries average ~1.67 inpatient stays in 2008.",
+    "feature_tuple_grouping_applied": true,
+    "feature_tuple_overlap_across_splits": 0,
+    "claim_id_overlap_across_splits": 0,
+    "synthetic_claim_overlap": 0,
+    "held_out_test_isolated": true
+  }
+}

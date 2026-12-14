@@ -1,0 +1,53 @@
+{
+  "generated_at_utc": "2026-12-14T14:59:59.697895+00:00",
+  "total_verified_real_claims": 1000,
+  "total_synthetic_claims_retained_separately": 251,
+  "field_availability_counts": {
+    "drg_quintile_average_medicare_payment_usd": 1000,
+    "base_drg_and_ms_drg_mapping": 1000,
+    "icd9_primary_procedure_2digit_present": 488,
+    "icd9_primary_procedure_legitimately_missing": 512,
+    "length_of_stay_bucket": 1000,
+    "beneficiary_sex_and_age_bucket": 1000,
+    "exact_claim_billed_amount": 0,
+    "exact_allowed_amount": 0,
+    "exact_individual_insurer_payment": 0,
+    "patient_responsibility_deductible_or_copay": 0,
+    "policy_terms_limits_or_exclusions": 0,
+    "icd10_diagnosis_codes": 0,
+    "supporting_documents_or_pdfs": 0,
+    "final_adjudication_outcome_or_denials": 0,
+    "fraud_ground_truth_labels": 0
+  },
+  "executor_suitability_counts": {
+    "document_extraction": {
+      "evaluable_records": 0,
+      "status": "NOT_EVALUABLE",
+      "reason": "No PDFs, scanned hospital bills, prescriptions, or discharge summaries exist in CMS BSA."
+    },
+    "policy_check": {
+      "evaluable_records": 0,
+      "status": "NOT_EVALUABLE",
+      "reason": "No policy ID, coverage dates, sum insured, room-rent limits, co-pay %, or exclusions exist."
+    },
+    "medical_code_check": {
+      "evaluable_records": 0,
+      "native_suraksha_icd10_evaluable": 0,
+      "us_ms_drg_and_icd9_present": 1000,
+      "icd9_procedure_present": 488,
+      "status": "NOT_EVALUABLE_NATIVE_ICD10_CROSSWALK_GAP",
+      "reason": "CMS 2008 uses US MS-DRG groups (311 Base DRGs, 100% present) and 2-digit ICD-9-CM Vol 3 procedures (~48.8% present), whereas Suraksha validates ICD-10 and custom India PROC-* codes."
+    },
+    "fraud_score": {
+      "evaluable_records": 0,
+      "status": "NOT_EVALUABLE",
+      "reason": "No fraud labels, duplicate-bill packages, or itemized billing totals exist."
+    },
+    "payout_calculator": {
+      "evaluable_records": 0,
+      "drg_quintile_benchmark_present": 1000,
+      "status": "NOT_EVALUABLE",
+      "reason": "Cannot evaluate Suraksha INR itemized payout rules without billed charges, allowed amounts, room rent, co-pay, or sum insured. Only USD Base-DRG quintile average Medicare payments exist."
+    }
+  }
+}

@@ -1,0 +1,175 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://suraksha.local/schemas/real_claim.schema.json",
+  "title": "Suraksha Real-World Claim Verification Record",
+  "description": "Strict provenance-preserving schema for verified real-world claims under data/real/processed/. Preserves missing source fields as null instead of fabricating values.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "claim_id",
+    "dataset_partition",
+    "provenance_classification",
+    "is_synthetic",
+    "reporting_year",
+    "currency",
+    "source_provenance",
+    "raw_cms_fields",
+    "decoded_cms_reference",
+    "feature_group_key",
+    "feature_tuple",
+    "suraksha_compatibility",
+    "executor_evaluability",
+    "evaluation_split"
+  ],
+  "properties": {
+    "schema_version": { "type": "string", "const": "1.0-real" },
+    "claim_id": { "type": "string", "pattern": "^IP-[0-9A-F]{16}$" },
+    "dataset_partition": { "type": "string", "enum": ["us_cms_medicare"] },
+    "provenance_classification": { "type": "string", "const": "REAL_DEIDENTIFIED" },
+    "is_synthetic": { "type": "boolean", "const": false },
+    "reporting_year": { "type": "integer", "const": 2008 },
+    "currency": { "type": "string", "const": "USD" },
+    "evaluation_split": { "type": "string", "enum": ["development", "validation", "held_out_test"] },
+    "feature_group_key": { "type": "string", "pattern": "^[0-9a-f]{16}$" },
+    "feature_tuple": { "type": "string", "minLength": 5 },
+    "source_provenance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "source_id",
+        "publisher",
+        "dataset_title",
+        "source_url",
+        "source_file",
+        "source_file_sha256",
+        "source_row_number",
+        "original_record_id",
+        "selection_method"
+      ],
+      "properties": {
+        "source_id": { "type": "string", "const": "CMS_2008_BSA_INPATIENT" },
+        "publisher": { "type": "string", "minLength": 1 },
+        "dataset_title": { "type": "string", "minLength": 1 },
+        "source_url": { "type": "string", "minLength": 1 },
+        "source_file": { "type": "string", "minLength": 1 },
+        "source_file_sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+        "source_row_number": { "type": "integer", "minimum": 1 },
+        "original_record_id": { "type": "string", "pattern": "^IP-[0-9A-F]{16}$" },
+        "selection_method": { "type": "string", "minLength": 1 }
+      }
+    },
+    "raw_cms_fields": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "IP_CLM_ID",
+        "BENE_SEX_IDENT_CD",
+        "BENE_AGE_CAT_CD",
+        "IP_CLM_BASE_DRG_CD",
+        "IP_CLM_ICD9_PRCDR_CD",
+        "IP_CLM_DAYS_CD",
+        "IP_DRG_QUINT_PMT_AVG",
+        "IP_DRG_QUINT_PMT_CD"
+      ],
+      "properties": {
+        "IP_CLM_ID": { "type": "string", "pattern": "^IP-[0-9A-F]{16}$" },
+        "BENE_SEX_IDENT_CD": { "type": "integer", "enum": [1, 2] },
+        "BENE_AGE_CAT_CD": { "type": "integer", "enum": [1, 2, 3, 4, 5, 6] },
+        "IP_CLM_BASE_DRG_CD": { "type": "integer", "minimum": 1, "maximum": 311 },
+        "IP_CLM_ICD9_PRCDR_CD": { "type": ["string", "null"] },
+        "IP_CLM_DAYS_CD": { "type": "integer", "enum": [1, 2, 3, 4] },
+        "IP_DRG_QUINT_PMT_AVG": { "type": "integer", "minimum": 0 },
+        "IP_DRG_QUINT_PMT_CD": { "type": "integer", "enum": [1, 2, 3, 4, 5] }
+      }
+    },
+    "decoded_cms_reference": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "beneficiary_sex",
+        "beneficiary_age_category",
+        "base_drg_description",
+        "included_ms_drg_codes",
+        "icd9_primary_procedure_code_2digit",
+        "icd9_primary_procedure_description",
+        "primary_procedure_present",
+        "length_of_stay_category",
+        "drg_quintile_payment_tier",
+        "drg_quintile_average_medicare_payment_usd"
+      ],
+      "properties": {
+        "beneficiary_sex": { "type": "string", "enum": ["Male", "Female"] },
+        "beneficiary_age_category": { "type": "string" },
+        "base_drg_description": { "type": "string", "minLength": 1 },
+        "included_ms_drg_codes": { "type": "array", "items": { "type": "string" } },
+        "icd9_primary_procedure_code_2digit": { "type": ["string", "null"] },
+        "icd9_primary_procedure_description": { "type": ["string", "null"] },
+        "primary_procedure_present": { "type": "boolean" },
+        "length_of_stay_category": { "type": "string", "enum": ["1 day", "2-4 days", "5-7 days", "8 or more days"] },
+        "drg_quintile_payment_tier": { "type": "integer", "enum": [1, 2, 3, 4, 5] },
+        "drg_quintile_average_medicare_payment_usd": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "suraksha_compatibility": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "billed_amount",
+        "allowed_amount",
+        "individual_insurer_payment",
+        "drg_quintile_avg_payment_usd",
+        "patient_responsibility",
+        "deductible",
+        "copayment",
+        "policy_id",
+        "sum_insured",
+        "room_rent_limit",
+        "co_payment_pct",
+        "consumables_covered",
+        "icd10_diagnosis_codes",
+        "supporting_documents",
+        "fraud_ground_truth",
+        "adjudication_decision_outcome",
+        "missing_policy_terms_reason"
+      ],
+      "properties": {
+        "billed_amount": { "type": "null" },
+        "allowed_amount": { "type": "null" },
+        "individual_insurer_payment": { "type": "null" },
+        "drg_quintile_avg_payment_usd": { "type": "integer", "minimum": 0 },
+        "patient_responsibility": { "type": "null" },
+        "deductible": { "type": "null" },
+        "copayment": { "type": "null" },
+        "policy_id": { "type": "null" },
+        "sum_insured": { "type": "null" },
+        "room_rent_limit": { "type": "null" },
+        "co_payment_pct": { "type": "null" },
+        "consumables_covered": { "type": "null" },
+        "icd10_diagnosis_codes": { "type": "null" },
+        "supporting_documents": { "type": "array", "maxItems": 0 },
+        "fraud_ground_truth": { "type": "null" },
+        "adjudication_decision_outcome": { "type": "null" },
+        "missing_policy_terms_reason": { "type": "string", "minLength": 1 }
+      }
+    },
+    "executor_evaluability": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "document_extraction",
+        "policy_check",
+        "medical_code_check",
+        "fraud_score",
+        "payout_calculator"
+      ],
+      "properties": {
+        "document_extraction": { "type": "string", "const": "NOT_EVALUABLE" },
+        "policy_check": { "type": "string", "const": "NOT_EVALUABLE" },
+        "medical_code_check": { "type": "string", "const": "PARTIAL_US_DRG_ICD9_ONLY" },
+        "fraud_score": { "type": "string", "const": "NOT_EVALUABLE" },
+        "payout_calculator": { "type": "string", "const": "NOT_EVALUABLE" }
+      }
+    }
+  }
+}

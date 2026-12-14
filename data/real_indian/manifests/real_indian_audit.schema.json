@@ -1,0 +1,118 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://suraksha-claim-processor.local/schemas/real_indian_audit.schema.json",
+  "title": "Suraksha Real Indian Health Insurance Claim Acquisition Audit Manifest",
+  "type": "object",
+  "required": [
+    "manifest_version",
+    "generated_at_utc",
+    "dataset_separation",
+    "acquisition_summary",
+    "provenance_and_governance",
+    "manifests"
+  ],
+  "properties": {
+    "manifest_version": {
+      "type": "string"
+    },
+    "generated_at_utc": {
+      "type": "string"
+    },
+    "project": {
+      "type": "string"
+    },
+    "dataset_separation": {
+      "type": "object",
+      "required": [
+        "existing_us_cms_dataset",
+        "existing_synthetic_dataset",
+        "indian_real_data_audit_root"
+      ],
+      "properties": {
+        "existing_us_cms_dataset": {
+          "type": "string"
+        },
+        "existing_us_cms_pointer": {
+          "type": "string"
+        },
+        "existing_synthetic_dataset": {
+          "type": "string"
+        },
+        "indian_real_data_audit_root": {
+          "type": "string"
+        }
+      }
+    },
+    "acquisition_summary": {
+      "type": "object",
+      "required": [
+        "genuine_indian_structured_claims_acquired",
+        "genuine_indian_cashless_document_packages_acquired",
+        "genuine_indian_ombudsman_award_volumes_verified_http_200",
+        "genuine_indian_ombudsman_unique_cases_audited_locally",
+        "official_reference_artifacts_downloaded",
+        "synthetics_or_fabricated_records_included"
+      ],
+      "properties": {
+        "genuine_indian_structured_claims_acquired": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "genuine_indian_cashless_document_packages_acquired": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "genuine_indian_ombudsman_award_volumes_verified_http_200": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "genuine_indian_ombudsman_unique_cases_audited_locally": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "official_reference_artifacts_downloaded": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "total_reference_bytes": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "synthetics_or_fabricated_records_included": {
+          "type": "integer",
+          "const": 0
+        }
+      }
+    },
+    "provenance_and_governance": {
+      "type": "object",
+      "required": [
+        "no_synthetic_mixing",
+        "no_security_or_waf_bypass",
+        "no_external_requests_submitted",
+        "source_code_src_modified"
+      ],
+      "properties": {
+        "no_synthetic_mixing": {
+          "type": "boolean",
+          "const": true
+        },
+        "no_security_or_waf_bypass": {
+          "type": "boolean",
+          "const": true
+        },
+        "no_external_requests_submitted": {
+          "type": "boolean",
+          "const": true
+        },
+        "source_code_src_modified": {
+          "type": "boolean",
+          "const": false
+        }
+      }
+    },
+    "manifests": {
+      "type": "object"
+    }
+  }
+}

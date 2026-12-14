@@ -1,0 +1,302 @@
+{
+  "generated_at_utc": "2026-12-14T15:23:38.871159+00:00",
+  "total_fields_mapped": 37,
+  "fields": [
+    {
+      "category": "Claim",
+      "suraksha_field": "claim_id",
+      "suraksha_requirement": "Required string (ingestion & pipeline key)",
+      "iib_irdai_f15": "DIRECT (F-15c Dict 150025 Claim Number)",
+      "nha_pmjay_nhcx": "DIRECT (NHCX Claim.identifier / PM-JAY case_id)",
+      "cio_ombudsman_books": "DIRECT (CIO Case No., post-dispute)"
+    },
+    {
+      "category": "Claim",
+      "suraksha_field": "policy_id",
+      "suraksha_requirement": "Required string (^SUR-HLT-\\d{4}-\\d{3,6}$ in PolicyCheckExecutor)",
+      "iib_irdai_f15": "DIRECT (F-15a / F-15c Dict 150004 Policy Number)",
+      "nha_pmjay_nhcx": "PARTIAL (Coverage.subscriberId / ABHA PM-JAY ID)",
+      "cio_ombudsman_books": "ABSENT (Only policy type named in prose)"
+    },
+    {
+      "category": "Claim",
+      "suraksha_field": "insurer_id",
+      "suraksha_requirement": "Optional metadata / issuer verification",
+      "iib_irdai_f15": "DIRECT (F-15c Dict 150002 Insurer Code & 150001 TPA Code)",
+      "nha_pmjay_nhcx": "DIRECT (Organization / payer_code)",
+      "cio_ombudsman_books": "DIRECT (Respondent Insurer named in heading)"
+    },
+    {
+      "category": "Claim",
+      "suraksha_field": "claim_type",
+      "suraksha_requirement": "Cashless vs Reimbursement workflow mode",
+      "iib_irdai_f15": "DIRECT (Payment Type: Cashless / Reimbursement / Cashless+Reimb / Benefit)",
+      "nha_pmjay_nhcx": "DIRECT (PM-JAY cashless only / NHCX Claim.use)",
+      "cio_ombudsman_books": "PARTIAL (Cashless mentioned ~16% of audited blocks; mostly reimbursement)"
+    },
+    {
+      "category": "Claim",
+      "suraksha_field": "admission_date",
+      "suraksha_requirement": "Optional / date consistency check",
+      "iib_irdai_f15": "DIRECT (F-15c Date of Admission)",
+      "nha_pmjay_nhcx": "DIRECT (NHCX Claim.billablePeriod.start)",
+      "cio_ombudsman_books": "PARTIAL (Mentioned inconsistently in prose ~35%)"
+    },
+    {
+      "category": "Claim",
+      "suraksha_field": "discharge_date",
+      "suraksha_requirement": "Optional / date consistency check",
+      "iib_irdai_f15": "DIRECT (F-15c Date of Discharge)",
+      "nha_pmjay_nhcx": "DIRECT (NHCX Claim.billablePeriod.end)",
+      "cio_ombudsman_books": "PARTIAL (Mentioned inconsistently in prose)"
+    },
+    {
+      "category": "Claim",
+      "suraksha_field": "stay_days",
+      "suraksha_requirement": "Required int (>0 in DocumentExtraction & PayoutCalculator)",
+      "iib_irdai_f15": "DERIVED (discharge_date - admission_date; LOS band reported in IIB CST)",
+      "nha_pmjay_nhcx": "DERIVED (billablePeriod.end - start)",
+      "cio_ombudsman_books": "ABSENT_OR_PROSE (Rarely extractable reliably)"
+    },
+    {
+      "category": "Policy",
+      "suraksha_field": "policy_status",
+      "suraksha_requirement": "Required (must be active)",
+      "iib_irdai_f15": "DERIVED_FROM_F15A (Policy period & cancellation status)",
+      "nha_pmjay_nhcx": "PARTIAL (Coverage.status active in NHCX)",
+      "cio_ombudsman_books": "PARTIAL (Inferred if active; disputed if lapsed)"
+    },
+    {
+      "category": "Policy",
+      "suraksha_field": "policy_start_date",
+      "suraksha_requirement": "Required (policy period check)",
+      "iib_irdai_f15": "DIRECT (F-15a Policy Start / Inception Date)",
+      "nha_pmjay_nhcx": "DIRECT (Coverage.period.start)",
+      "cio_ombudsman_books": "PARTIAL (Policy inception year sometimes cited for PED)"
+    },
+    {
+      "category": "Policy",
+      "suraksha_field": "policy_end_date",
+      "suraksha_requirement": "Required (policy period check)",
+      "iib_irdai_f15": "DIRECT (F-15a Policy Expiry Date)",
+      "nha_pmjay_nhcx": "DIRECT (Coverage.period.end)",
+      "cio_ombudsman_books": "ABSENT"
+    },
+    {
+      "category": "Policy",
+      "suraksha_field": "sum_insured",
+      "suraksha_requirement": "Required INR float (PayoutCalculator cap)",
+      "iib_irdai_f15": "DIRECT (F-15a / F-15b Sum Insured)",
+      "nha_pmjay_nhcx": "FIXED_SCHEME_CAP (PM-JAY Rs. 5,00,000 family floater; Coverage.costToBeneficiary)",
+      "cio_ombudsman_books": "PARTIAL (Cited only when exhaustion/bonus disputed)"
+    },
+    {
+      "category": "Policy",
+      "suraksha_field": "room_rent_limit",
+      "suraksha_requirement": "Required INR/day cap (triggers proportionate deduction)",
+      "iib_irdai_f15": "ABSENT_UNSTRUCTURED (Not standardized as INR/day cap in F-15a/b/c)",
+      "nha_pmjay_nhcx": "NOT_APPLICABLE_OR_FIXED_WARD (PM-JAY package inclusive; NHCX InsurancePlan)",
+      "cio_ombudsman_books": "PARTIAL (Cited in prose on Clause 1.2(c) disputes only)"
+    },
+    {
+      "category": "Policy",
+      "suraksha_field": "co_payment_pct",
+      "suraksha_requirement": "Required pct (0-100 applied after sub-limits)",
+      "iib_irdai_f15": "ABSENT_OR_PRODUCT_LEVEL (Not standard numeric % field across F-15a/b/c)",
+      "nha_pmjay_nhcx": "NOT_APPLICABLE_IN_PMJAY (Zero copay under PM-JAY; NHCX CostToBeneficiary)",
+      "cio_ombudsman_books": "ABSENT_OR_RARE (Mentioned only if senior-citizen copay disputed)"
+    },
+    {
+      "category": "Policy",
+      "suraksha_field": "consumables_covered",
+      "suraksha_requirement": "Required bool (controls full consumables deduction)",
+      "iib_irdai_f15": "ABSENT (Requires rider/policy schedule Schedule text)",
+      "nha_pmjay_nhcx": "INCLUDED_IN_HBP_PACKAGE (PM-JAY packages bundle consumables)",
+      "cio_ombudsman_books": "ABSENT (Rare non-payable dispute mentions)"
+    },
+    {
+      "category": "Policy",
+      "suraksha_field": "exclusions",
+      "suraksha_requirement": "Required list of policy exclusion strings",
+      "iib_irdai_f15": "ABSENT (Only reduction/rejection reason code Dict 150047 post-hoc)",
+      "nha_pmjay_nhcx": "FIXED_HBP_EXCLUSIONS (Scheme-wide HBP inclusion/exclusion list)",
+      "cio_ombudsman_books": "PARTIAL (Clause numbers e.g. 4.1 PED, 4.8, 4.10 cited on repudiations)"
+    },
+    {
+      "category": "Policy",
+      "suraksha_field": "waiting_periods",
+      "suraksha_requirement": "Implicit check in Policy/PED reasoning",
+      "iib_irdai_f15": "DIRECT_IN_F15B (Waiting period & PED declared per Fact Book p. 3)",
+      "nha_pmjay_nhcx": "NONE_IN_PMJAY (No PED waiting period in PM-JAY)",
+      "cio_ombudsman_books": "PARTIAL (~40% mention 30-day/PED waiting period disputes)"
+    },
+    {
+      "category": "Medical",
+      "suraksha_field": "diagnosis_codes",
+      "suraksha_requirement": "Required list (mapped vs VALID_ICD10_CODES)",
+      "iib_irdai_f15": "DIRECT (F-15c Dict 150027/150057 ICD-10; caveat: insurer omissions noted in Fact Book p. 23)",
+      "nha_pmjay_nhcx": "DIRECT (NHCX Condition.code ICD-10 / SNOMED-CT)",
+      "cio_ombudsman_books": "ABSENT (Raw ICD code hit ~0.2%; text diagnosis only)"
+    },
+    {
+      "category": "Medical",
+      "suraksha_field": "procedure_codes",
+      "suraksha_requirement": "Required list (mapped vs VALID_PROCEDURE_CODES)",
+      "iib_irdai_f15": "PARTIAL (Surgery flag / text; non-uniform procedure coding vs ICD-10-PCS/HBP)",
+      "nha_pmjay_nhcx": "DIRECT (PM-JAY HBP 2022 1,949 procedure codes; NHCX Procedure.code)",
+      "cio_ombudsman_books": "ABSENT (Text treatment descriptions only)"
+    },
+    {
+      "category": "Medical",
+      "suraksha_field": "clinical_notes",
+      "suraksha_requirement": "Required for medical coherence & fraud checks",
+      "iib_irdai_f15": "ABSENT (Structured table rows only)",
+      "nha_pmjay_nhcx": "PARTIAL_OR_FHIR_TEXT (NHCX Composition/ClinicalImpression; real SGPGI ICDS-R restricted)",
+      "cio_ombudsman_books": "PARTIAL (Short factual clinical summary in prose)"
+    },
+    {
+      "category": "Medical",
+      "suraksha_field": "discharge_summary",
+      "suraksha_requirement": "Required document & narrative check",
+      "iib_irdai_f15": "ABSENT (No document text or PDF)",
+      "nha_pmjay_nhcx": "STRUCTURAL_SPEC_ONLY (NRCeS DischargeSummaryRecord FHIR profile; no public claims)",
+      "cio_ombudsman_books": "ABSENT (Only brief narrative excerpt if cited)"
+    },
+    {
+      "category": "Financial",
+      "suraksha_field": "room_rent_per_day",
+      "suraksha_requirement": "Required INR/day (proportionate deduction math)",
+      "iib_irdai_f15": "ABSENT (F-15c Dict 150036 gives aggregate Room & Nursing Charges Claimed, not daily rate)",
+      "nha_pmjay_nhcx": "ABSENT_IN_HBP (Bundled package rate; itemized only if NHCX Claim.item populated)",
+      "cio_ombudsman_books": "ABSENT (Except ~1.5% narrative mentions)"
+    },
+    {
+      "category": "Financial",
+      "suraksha_field": "doctor_nursing",
+      "suraksha_requirement": "Required INR total (subject to proportionate cut)",
+      "iib_irdai_f15": "PARTIAL (F-15c splits Surgery/Professional Dict 150037/150121 vs Room+Nursing 150036)",
+      "nha_pmjay_nhcx": "PARTIAL (NHCX Claim.item categories; PM-JAY uses lump-sum package rate)",
+      "cio_ombudsman_books": "ABSENT_OR_DISPUTED_ONLY (Individual deducted head sometimes cited)"
+    },
+    {
+      "category": "Financial",
+      "suraksha_field": "medicines",
+      "suraksha_requirement": "Required INR total (pharmacy)",
+      "iib_irdai_f15": "DIRECT_OR_GROUPED (F-15c medicine/pharmacy charge subhead)",
+      "nha_pmjay_nhcx": "PARTIAL (NHCX Claim.item; PM-JAY bundled)",
+      "cio_ombudsman_books": "ABSENT_OR_DISPUTED_ONLY"
+    },
+    {
+      "category": "Financial",
+      "suraksha_field": "consumables",
+      "suraksha_requirement": "Required INR total (excluded if consumables_covered=False)",
+      "iib_irdai_f15": "ABSENT_OR_MERGED (Merged inside non-medical/other subheads; Fraud >30% rule needs line items)",
+      "nha_pmjay_nhcx": "BUNDLED_IN_PMJAY (Not separately billed under HBP)",
+      "cio_ombudsman_books": "ABSENT"
+    },
+    {
+      "category": "Financial",
+      "suraksha_field": "printed_bill_total",
+      "suraksha_requirement": "Required INR total (bill reconciliation fraud check)",
+      "iib_irdai_f15": "PARTIAL (Dict 150035 Total Amount Claimed may reflect claimed total vs raw hospital bill)",
+      "nha_pmjay_nhcx": "PARTIAL (NHCX Claim.total)",
+      "cio_ombudsman_books": "PARTIAL (~66% mention Rs. claimed or incurred bill total in prose)"
+    },
+    {
+      "category": "Financial",
+      "suraksha_field": "claimed_amount",
+      "suraksha_requirement": "Comparison vs computed payout",
+      "iib_irdai_f15": "DIRECT (F-15c Dict 150035 Total Amount Claimed)",
+      "nha_pmjay_nhcx": "DIRECT (HBP claimed / NHCX Claim.total)",
+      "cio_ombudsman_books": "PARTIAL (~66% mention Rs. claimed)"
+    },
+    {
+      "category": "Financial",
+      "suraksha_field": "deducted_amount",
+      "suraksha_requirement": "Independent oracle/payout check",
+      "iib_irdai_f15": "DERIVED (Total Claimed - Total Paid; negative anomalies flagged in CST)",
+      "nha_pmjay_nhcx": "DERIVED (Claim.total - ClaimResponse.total)",
+      "cio_ombudsman_books": "PARTIAL (~28% mention deduction/partial settlement)"
+    },
+    {
+      "category": "Financial",
+      "suraksha_field": "settled_amount",
+      "suraksha_requirement": "Ground-truth benchmark payout target",
+      "iib_irdai_f15": "DIRECT (F-15c Dict 150044/150046 Total Claim Paid)",
+      "nha_pmjay_nhcx": "DIRECT (NHCX ClaimResponse.total / PM-JAY authorized amount)",
+      "cio_ombudsman_books": "PARTIAL (Partial settled or awarded amount cited in disputes)"
+    },
+    {
+      "category": "Financial",
+      "suraksha_field": "rejection_or_reduction_reason",
+      "suraksha_requirement": "Adjudication / explainability validation",
+      "iib_irdai_f15": "DIRECT (F-15c Dict 150047 Reason Code + 150049 TPA Remarks)",
+      "nha_pmjay_nhcx": "DIRECT (NHCX ClaimResponse.adjudication / error / disposition)",
+      "cio_ombudsman_books": "DIRECT (Core legal focus of every Ombudsman award)"
+    },
+    {
+      "category": "Document",
+      "suraksha_field": "claim_form.pdf",
+      "suraksha_requirement": "Mandatory 1 of 5 required PDFs (ingestion.py)",
+      "iib_irdai_f15": "ABSENT",
+      "nha_pmjay_nhcx": "STRUCTURAL_SPEC_ONLY (No public completed forms)",
+      "cio_ombudsman_books": "ABSENT"
+    },
+    {
+      "category": "Document",
+      "suraksha_field": "hospital_bill.pdf",
+      "suraksha_requirement": "Mandatory 1 of 5 required PDFs (ingestion.py)",
+      "iib_irdai_f15": "ABSENT",
+      "nha_pmjay_nhcx": "STRUCTURAL_SPEC_ONLY (FHIR Claim.item / DocumentReference)",
+      "cio_ombudsman_books": "ABSENT"
+    },
+    {
+      "category": "Document",
+      "suraksha_field": "discharge_summary.pdf",
+      "suraksha_requirement": "Mandatory 1 of 5 required PDFs (ingestion.py)",
+      "iib_irdai_f15": "ABSENT",
+      "nha_pmjay_nhcx": "STRUCTURAL_SPEC_ONLY (FHIR DischargeSummaryRecord)",
+      "cio_ombudsman_books": "ABSENT (SGPGI ICDS-R discharge texts are IRB-restricted)"
+    },
+    {
+      "category": "Document",
+      "suraksha_field": "prescription_or_lab.pdf",
+      "suraksha_requirement": "Mandatory 1 of 5 required PDFs (ingestion.py)",
+      "iib_irdai_f15": "ABSENT",
+      "nha_pmjay_nhcx": "STRUCTURAL_SPEC_ONLY (FHIR DiagnosticReport / MedicationRequest)",
+      "cio_ombudsman_books": "ABSENT"
+    },
+    {
+      "category": "Document",
+      "suraksha_field": "policy_schedule.pdf",
+      "suraksha_requirement": "Mandatory 1 of 5 required PDFs (ingestion.py)",
+      "iib_irdai_f15": "ABSENT",
+      "nha_pmjay_nhcx": "ABSENT (PM-JAY scheme rules; public blank policy wordings exist separately)",
+      "cio_ombudsman_books": "ABSENT"
+    },
+    {
+      "category": "Document",
+      "suraksha_field": "query_letters",
+      "suraksha_requirement": "Missing-document / replanning trigger evidence",
+      "iib_irdai_f15": "ABSENT",
+      "nha_pmjay_nhcx": "PARTIAL (NHCX /v1/communication/request schema only)",
+      "cio_ombudsman_books": "PARTIAL (Document deficiency disputes described in prose)"
+    },
+    {
+      "category": "Document",
+      "suraksha_field": "settlement_letters",
+      "suraksha_requirement": "Payout & deduction verification document",
+      "iib_irdai_f15": "ABSENT",
+      "nha_pmjay_nhcx": "PARTIAL (NHCX ClaimResponse / paymentnotice schema only)",
+      "cio_ombudsman_books": "PARTIAL (Ombudsman summary references settlement sheet/DV)"
+    },
+    {
+      "category": "Document",
+      "suraksha_field": "bill_item_text",
+      "suraksha_requirement": "OCR / duplicate line-item fraud check",
+      "iib_irdai_f15": "ABSENT",
+      "nha_pmjay_nhcx": "PARTIAL (HF shaluyadav/newdataset JSON only rejected: no images/license/claim metadata)",
+      "cio_ombudsman_books": "ABSENT"
+    }
+  ]
+}

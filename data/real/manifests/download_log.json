@@ -1,0 +1,334 @@
+{
+  "acquired_at_utc": "2026-12-14T14:55:48.106430+00:00",
+  "irdai": {
+    "portal": {
+      "ok": true,
+      "url": "https://irdaindia.org/sampledata.html",
+      "final_url": "https://irdaindia.org/sampledata.html",
+      "http_status": 200,
+      "content_type": "text/html",
+      "downloaded_at_utc": "2026-12-14T14:55:48.106704+00:00",
+      "local_path": "data/real/raw/irdai/sampledata.html",
+      "size_bytes": 8328,
+      "sha256": "405dbda01cb117e76485a8f558960902c034cb97993848908c2ee933623aaf2c"
+    },
+    "files": [
+      {
+        "ok": false,
+        "url": "https://irdaindia.org/motor_health/F15A_1.zip",
+        "http_status": 404,
+        "error": "HTTPError: 404 Not Found",
+        "attempted_at_utc": "2026-12-14T14:55:48.438964+00:00",
+        "code": "F15A_1",
+        "title": "Health Policy Data - Part I (F15A_1)"
+      },
+      {
+        "ok": false,
+        "url": "https://irdaindia.org/motor_health/F15A_2.zip",
+        "http_status": 404,
+        "error": "HTTPError: 404 Not Found",
+        "attempted_at_utc": "2026-12-14T14:55:49.041922+00:00",
+        "code": "F15A_2",
+        "title": "Health Policy Data - Part II (F15A_2)"
+      },
+      {
+        "ok": false,
+        "url": "https://irdaindia.org/motor_health/F15B_1.zip",
+        "http_status": 404,
+        "error": "HTTPError: 404 Not Found",
+        "attempted_at_utc": "2026-12-14T14:55:49.365081+00:00",
+        "code": "F15B_1",
+        "title": "Health Member Data - Part I (F15B_1)"
+      },
+      {
+        "ok": false,
+        "url": "https://irdaindia.org/motor_health/F15B_2.zip",
+        "http_status": 404,
+        "error": "HTTPError: 404 Not Found",
+        "attempted_at_utc": "2026-12-14T14:55:50.067543+00:00",
+        "code": "F15B_2",
+        "title": "Health Member Data - Part II (F15B_2)"
+      },
+      {
+        "ok": false,
+        "url": "https://irdaindia.org/motor_health/F15C_1.zip",
+        "http_status": 404,
+        "error": "HTTPError: 404 Not Found",
+        "attempted_at_utc": "2026-12-14T14:55:50.379952+00:00",
+        "code": "F15C_1",
+        "title": "Health Claims Data - Part I (F15C_1)"
+      },
+      {
+        "ok": false,
+        "url": "https://irdaindia.org/motor_health/F15C_2.zip",
+        "http_status": 404,
+        "error": "HTTPError: 404 Not Found",
+        "attempted_at_utc": "2026-12-14T14:55:50.966093+00:00",
+        "code": "F15C_2",
+        "title": "Health Claims Data - Part II (F15C_2)"
+      }
+    ]
+  },
+  "cms": {
+    "overview_page": {
+      "ok": true,
+      "url": "https://www.cms.gov/data-research/statistics-trends-and-reports/basic-stand-alone-medicare-claims-public-use-files",
+      "final_url": "https://www.cms.gov/data-research/statistics-trends-and-reports/basic-stand-alone-medicare-claims-public-use-files",
+      "http_status": 200,
+      "content_type": "text/html; charset=utf-8",
+      "downloaded_at_utc": "2026-12-14T14:55:51.546111+00:00",
+      "local_path": "data/real/raw/cms/docs/bsa_overview.html",
+      "size_bytes": 196351,
+      "sha256": "768cc2b85b732306947a1b7590949743abdd4d234cfc8eab4d4eacd0f0408a7a"
+    },
+    "artifacts": [
+      {
+        "ok": true,
+        "url": "https://www.cms.gov/research-statistics-data-and-systems/downloadable-public-use-files/bsapufs/downloads/2008_bsa_inpatient_claims_puf.zip",
+        "final_url": "https://www.cms.gov/research-statistics-data-and-systems/downloadable-public-use-files/bsapufs/downloads/2008_bsa_inpatient_claims_puf.zip",
+        "http_status": 200,
+        "content_type": "application/zip",
+        "downloaded_at_utc": "2026-12-14T14:55:51.676377+00:00",
+        "local_path": "data/real/raw/cms/inpatient_2008/2008_bsa_inpatient_claims_puf.zip",
+        "size_bytes": 8848030,
+        "sha256": "503acaafe6439fe0d2ebf653256268a4ec66e89b78daadcef37950dac122284c",
+        "group": "inpatient_2008",
+        "kind": "data_zip",
+        "title": "CMS 2008 BSA Inpatient Claims PUF (CSV Archive)"
+      },
+      {
+        "ok": true,
+        "url": "https://www.cms.gov/research-statistics-data-and-systems/downloadable-public-use-files/bsapufs/downloads/2008_bsa_inpatient_claims_puf_datadic_cbpdf.pdf",
+        "final_url": "https://www.cms.gov/research-statistics-data-and-systems/downloadable-public-use-files/bsapufs/downloads/2008_bsa_inpatient_claims_puf_datadic_cbpdf.pdf",
+        "http_status": 200,
+        "content_type": "application/pdf",
+        "downloaded_at_utc": "2026-12-14T14:55:53.801247+00:00",
+        "local_path": "data/real/raw/cms/inpatient_2008/2008_bsa_inpatient_claims_puf_datadic_cb.pdf",
+        "size_bytes": 503240,
+        "sha256": "7a0440fd53a4a1964360b686e1b2f48a035b2b4ad908525253481b55acb2f057",
+        "group": "inpatient_2008",
+        "kind": "data_dictionary_pdf",
+        "title": "Data Dictionary and Codebook for 2008 BSA Inpatient Claims PUF"
+      },
+      {
+        "ok": true,
+        "url": "https://www.cms.gov/research-statistics-data-and-systems/downloadable-public-use-files/bsapufs/downloads/2008_bsa_inpatient_claims_puf_gendocpdf",
+        "final_url": "https://www.cms.gov/research-statistics-data-and-systems/downloadable-public-use-files/bsapufs/downloads/2008_bsa_inpatient_claims_puf_gendocpdf",
+        "http_status": 200,
+        "content_type": "application/pdf",
+        "downloaded_at_utc": "2026-12-14T14:55:54.441969+00:00",
+        "local_path": "data/real/raw/cms/inpatient_2008/2008_bsa_inpatient_claims_puf_gendoc.pdf",
+        "size_bytes": 617598,
+        "sha256": "158247f38dd105f737d6f690a790f3fc7de2f7d79673bccd5dfbfeb457c89d1b",
+        "group": "inpatient_2008",
+        "kind": "general_doc_pdf",
+        "title": "Data Users Document (General Documentation) for 2008 BSA Inpatient Claims PUF"
+      },
+      {
+        "ok": true,
+        "url": "https://www.cms.gov/research-statistics-data-and-systems/downloadable-public-use-files/bsapufs/downloads/2008_bsa_inpatient_claims_puf_faqpdf.pdf",
+        "final_url": "https://www.cms.gov/research-statistics-data-and-systems/downloadable-public-use-files/bsapufs/downloads/2008_bsa_inpatient_claims_puf_faqpdf.pdf",
+        "http_status": 200,
+        "content_type": "application/pdf",
+        "downloaded_at_utc": "2026-12-14T14:55:54.835996+00:00",
+        "local_path": "data/real/raw/cms/inpatient_2008/2008_bsa_inpatient_claims_puf_faq.pdf",
+        "size_bytes": 126654,
+        "sha256": "103c33ec916cdbb9a2da1ac0066ec3cf05ca979cb2b345ae2ce2d6acfbc0c9b0",
+        "group": "inpatient_2008",
+        "kind": "faq_pdf",
+        "title": "Frequently Asked Questions for 2008 BSA Inpatient Claims PUF"
+      },
+      {
+        "ok": true,
+        "url": "https://www.cms.gov/research-statistics-data-and-systems/downloadable-public-use-files/bsapufs/downloads/2008_bsa_inpatient_claims_puf_dugzip.zip",
+        "final_url": "https://www.cms.gov/research-statistics-data-and-systems/downloadable-public-use-files/bsapufs/downloads/2008_bsa_inpatient_claims_puf_dugzip.zip",
+        "http_status": 200,
+        "content_type": "application/zip",
+        "downloaded_at_utc": "2026-12-14T14:55:55.143471+00:00",
+        "local_path": "data/real/raw/cms/inpatient_2008/2008_bsa_inpatient_claims_puf_dugzip.zip",
+        "size_bytes": 7431,
+        "sha256": "4218f062a9798002d7f80024f772395bb95b6b3a469423da8e811567e21a9057",
+        "group": "inpatient_2008",
+        "kind": "sas_dug_zip",
+        "title": "SAS Data Users Guide for 2008 BSA Inpatient Claims PUF"
+      },
+      {
+        "ok": true,
+        "url": "https://www.cms.gov/research-statistics-data-and-systems/downloadable-public-use-files/bsapufs/downloads/2008_enrollment_and_user_ratespdf",
+        "final_url": "https://www.cms.gov/research-statistics-data-and-systems/downloadable-public-use-files/bsapufs/downloads/2008_enrollment_and_user_ratespdf",
+        "http_status": 200,
+        "content_type": "application/pdf",
+        "downloaded_at_utc": "2026-12-14T14:55:55.495921+00:00",
+        "local_path": "data/real/raw/cms/docs/2008_enrollment_and_user_rates.pdf",
+        "size_bytes": 171201,
+        "sha256": "f3e1ffb92d105d018760673fc8ee21d7927364b5bf54feea8f9f1df1cd8b8828",
+        "group": "docs",
+        "kind": "enrollment_pdf",
+        "title": "2008 Medicare Enrollment and User Rates"
+      },
+      {
+        "ok": true,
+        "url": "https://www.cms.gov/research-statistics-data-and-systems/downloadable-public-use-files/bsapufs/downloads/2010_bsa_outpatient_puf.zip",
+        "final_url": "https://www.cms.gov/research-statistics-data-and-systems/downloadable-public-use-files/bsapufs/downloads/2010_bsa_outpatient_puf.zip",
+        "http_status": 200,
+        "content_type": "application/zip",
+        "downloaded_at_utc": "2026-12-14T14:55:55.841923+00:00",
+        "local_path": "data/real/raw/cms/outpatient_2010/2010_bsa_outpatient_puf.zip",
+        "size_bytes": 5204836,
+        "sha256": "54ff33ed7326f3b5ae3410cb3069bed3362e1c92acd030821b667a8048da4211",
+        "group": "outpatient_2010",
+        "kind": "data_zip",
+        "title": "CMS 2010 BSA Outpatient Procedures PUF (CSV Archive)"
+      },
+      {
+        "ok": true,
+        "url": "https://www.cms.gov/research-statistics-data-and-systems/downloadable-public-use-files/bsapufs/downloads/2010_bsa_outpatient_dd_cb.pdf",
+        "final_url": "https://www.cms.gov/research-statistics-data-and-systems/downloadable-public-use-files/bsapufs/downloads/2010_bsa_outpatient_dd_cb.pdf",
+        "http_status": 200,
+        "content_type": "application/pdf",
+        "downloaded_at_utc": "2026-12-14T14:55:57.245737+00:00",
+        "local_path": "data/real/raw/cms/outpatient_2010/2010_bsa_outpatient_dd_cb.pdf",
+        "size_bytes": 177350,
+        "sha256": "7daf28796e9c20bc357db68ce17166937973cf7347f56f328f3142c1cba8e362",
+        "group": "outpatient_2010",
+        "kind": "data_dictionary_pdf",
+        "title": "Data Dictionary and Codebooks for 2010 BSA Outpatient Procedures PUF"
+      },
+      {
+        "ok": true,
+        "url": "https://www.cms.gov/research-statistics-data-and-systems/downloadable-public-use-files/bsapufs/downloads/2010_bsa_outpatient_gendoc.pdf",
+        "final_url": "https://www.cms.gov/research-statistics-data-and-systems/downloadable-public-use-files/bsapufs/downloads/2010_bsa_outpatient_gendoc.pdf",
+        "http_status": 200,
+        "content_type": "application/pdf",
+        "downloaded_at_utc": "2026-12-14T14:55:57.555104+00:00",
+        "local_path": "data/real/raw/cms/outpatient_2010/2010_bsa_outpatient_gendoc.pdf",
+        "size_bytes": 9833388,
+        "sha256": "5efc6b9db67631336809454e7ecbe36b6e91851011806c16f312ccd8dd053443",
+        "group": "outpatient_2010",
+        "kind": "general_doc_pdf",
+        "title": "Data Users Document for 2010 BSA Outpatient Procedures PUF"
+      },
+      {
+        "ok": true,
+        "url": "https://www.cms.gov/research-statistics-data-and-systems/downloadable-public-use-files/bsapufs/downloads/2010_carrier_puf.zip",
+        "final_url": "https://www.cms.gov/research-statistics-data-and-systems/downloadable-public-use-files/bsapufs/downloads/2010_carrier_puf.zip",
+        "http_status": 200,
+        "content_type": "application/zip",
+        "downloaded_at_utc": "2026-12-14T14:55:59.141378+00:00",
+        "local_path": "data/real/raw/cms/carrier_2010/2010_carrier_puf.zip",
+        "size_bytes": 12240130,
+        "sha256": "ce69f5c0632ec4a05693917d5bbedb11ad318c437ceace8f9b3c1a15f2aa9279",
+        "group": "carrier_2010",
+        "kind": "data_zip",
+        "title": "CMS 2010 BSA Carrier Line Items PUF (CSV Archive)"
+      },
+      {
+        "ok": true,
+        "url": "https://www.cms.gov/research-statistics-data-and-systems/downloadable-public-use-files/bsapufs/downloads/2010_carrier_data_dictionary.pdf",
+        "final_url": "https://www.cms.gov/research-statistics-data-and-systems/downloadable-public-use-files/bsapufs/downloads/2010_carrier_data_dictionary.pdf",
+        "http_status": 200,
+        "content_type": "application/pdf",
+        "downloaded_at_utc": "2026-12-14T14:56:01.255505+00:00",
+        "local_path": "data/real/raw/cms/carrier_2010/2010_carrier_data_dictionary.pdf",
+        "size_bytes": 200548,
+        "sha256": "1a437ddddc945b14a73f1f00986c87def4819a185f12b00accc969109e2fac01",
+        "group": "carrier_2010",
+        "kind": "data_dictionary_pdf",
+        "title": "Data Dictionary and Codebook for 2010 BSA Carrier Line Items PUF"
+      },
+      {
+        "ok": true,
+        "url": "https://www.cms.gov/research-statistics-data-and-systems/downloadable-public-use-files/bsapufs/downloads/2010_carrier_gendoc.pdf",
+        "final_url": "https://www.cms.gov/research-statistics-data-and-systems/downloadable-public-use-files/bsapufs/downloads/2010_carrier_gendoc.pdf",
+        "http_status": 200,
+        "content_type": "application/pdf",
+        "downloaded_at_utc": "2026-12-14T14:56:01.599268+00:00",
+        "local_path": "data/real/raw/cms/carrier_2010/2010_carrier_gendoc.pdf",
+        "size_bytes": 4824778,
+        "sha256": "167c113ce70ea434c4f875cfb48365b4cbf217a061a7e6e2e9e20576d117d220",
+        "group": "carrier_2010",
+        "kind": "general_doc_pdf",
+        "title": "Data Users Document for 2010 BSA Carrier Line Items PUF"
+      },
+      {
+        "ok": true,
+        "url": "https://www.cms.gov/research-statistics-data-and-systems/downloadable-public-use-files/bsapufs/downloads/2010_dme_puf.zip",
+        "final_url": "https://www.cms.gov/research-statistics-data-and-systems/downloadable-public-use-files/bsapufs/downloads/2010_dme_puf.zip",
+        "http_status": 200,
+        "content_type": "application/zip",
+        "downloaded_at_utc": "2026-12-14T14:56:02.455253+00:00",
+        "local_path": "data/real/raw/cms/dme_2010/2010_dme_puf.zip",
+        "size_bytes": 569716,
+        "sha256": "64dad37af6dc3d4b16ad9d83de8acc3c77ea15e26b2770e6127d20f8ed696e25",
+        "group": "dme_2010",
+        "kind": "data_zip",
+        "title": "CMS 2010 BSA DME Line Items PUF (CSV Archive)"
+      },
+      {
+        "ok": true,
+        "url": "https://www.cms.gov/research-statistics-data-and-systems/downloadable-public-use-files/bsapufs/downloads/2010_dme_datadictionary.pdf",
+        "final_url": "https://www.cms.gov/research-statistics-data-and-systems/downloadable-public-use-files/bsapufs/downloads/2010_dme_datadictionary.pdf",
+        "http_status": 200,
+        "content_type": "application/pdf",
+        "downloaded_at_utc": "2026-12-14T14:56:02.958056+00:00",
+        "local_path": "data/real/raw/cms/dme_2010/2010_dme_datadictionary.pdf",
+        "size_bytes": 166197,
+        "sha256": "f126f9c7b168c6e515daa0af69384e6796a5ab638f7251cabd6c3bff0f2e4213",
+        "group": "dme_2010",
+        "kind": "data_dictionary_pdf",
+        "title": "Data Dictionary and Codebook for 2010 BSA DME Line Items PUF"
+      },
+      {
+        "ok": true,
+        "url": "https://www.cms.gov/research-statistics-data-and-systems/downloadable-public-use-files/bsapufs/downloads/2010_dme_gendoc.pdf",
+        "final_url": "https://www.cms.gov/research-statistics-data-and-systems/downloadable-public-use-files/bsapufs/downloads/2010_dme_gendoc.pdf",
+        "http_status": 200,
+        "content_type": "application/pdf",
+        "downloaded_at_utc": "2026-12-14T14:56:03.324971+00:00",
+        "local_path": "data/real/raw/cms/dme_2010/2010_dme_gendoc.pdf",
+        "size_bytes": 1218057,
+        "sha256": "1100ba9083ebf6dc403ad09464b1a6960103a1e40aeb5f60a75cf196f63e56e6",
+        "group": "dme_2010",
+        "kind": "general_doc_pdf",
+        "title": "Data Users Document for 2010 BSA DME Line Items PUF"
+      }
+    ],
+    "extracted_files": [
+      {
+        "archive": "data/real/raw/cms/inpatient_2008/2008_bsa_inpatient_claims_puf.zip",
+        "member_name": "2008_BSA_Inpatient_Claims_PUF.csv",
+        "local_path": "data/real/raw/cms/inpatient_2008/extracted/2008_BSA_Inpatient_Claims_PUF.csv",
+        "size_bytes": 23519561,
+        "sha256": "eb8cccbcff50113142433718e97a4234001a34eb5a57cd36db9230e14eadb6ff"
+      },
+      {
+        "archive": "data/real/raw/cms/inpatient_2008/2008_bsa_inpatient_claims_puf_dugzip.zip",
+        "member_name": "BSA_Inpatient_Claims_PUF_2008.sas",
+        "local_path": "data/real/raw/cms/inpatient_2008/extracted/BSA_Inpatient_Claims_PUF_2008.sas",
+        "size_bytes": 22514,
+        "sha256": "b3339de83b36085dff8f4c79647f8d8cde7366ad647ae3c1f8707565a61e46a7"
+      },
+      {
+        "archive": "data/real/raw/cms/outpatient_2010/2010_bsa_outpatient_puf.zip",
+        "member_name": "2010_BSA_Outpatient_PUF.csv",
+        "local_path": "data/real/raw/cms/outpatient_2010/extracted/2010_BSA_Outpatient_PUF.csv",
+        "size_bytes": 31013899,
+        "sha256": "d6ee6216b9deb76ddfa0150fc685e72b292cec2d934d7244017568e55b712079"
+      },
+      {
+        "archive": "data/real/raw/cms/carrier_2010/2010_carrier_puf.zip",
+        "member_name": "2010_BSA_Carrier_PUF.csv",
+        "local_path": "data/real/raw/cms/carrier_2010/extracted/2010_BSA_Carrier_PUF.csv",
+        "size_bytes": 93227233,
+        "sha256": "923810243278103455c9408fedcf9981a1234f4f9f216902a877977bfc02e7f6"
+      },
+      {
+        "archive": "data/real/raw/cms/dme_2010/2010_dme_puf.zip",
+        "member_name": "2010_BSA_DME_PUF.csv",
+        "local_path": "data/real/raw/cms/dme_2010/extracted/2010_BSA_DME_PUF.csv",
+        "size_bytes": 3222581,
+        "sha256": "0f9adcb0bb1d20f1cebeeeebc5e58436759a4b1fc9f6d703ff36e77936d5e476"
+      }
+    ]
+  }
+}

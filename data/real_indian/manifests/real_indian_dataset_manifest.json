@@ -1,0 +1,48 @@
+{
+  "manifest_version": "1.0.0",
+  "generated_at_utc": "2026-12-14T15:23:38.871159+00:00",
+  "project": "Suraksha Health Insurance \u2014 Planner-Executor Pattern for Cashless Claim Processing",
+  "dataset_separation": {
+    "existing_us_cms_dataset": "data/real/ (1,000 genuine US CMS 2008 BSA Inpatient claims; preserved untouched)",
+    "existing_us_cms_pointer": "data/real_us_cms/README.md",
+    "existing_synthetic_dataset": "data/generated/ & data/case_studies/C-7781/ (250 synthetic claims / 1,250 PDFs + C-7781; preserved untouched)",
+    "indian_real_data_audit_root": "data/real_indian/"
+  },
+  "acquisition_summary": {
+    "genuine_indian_structured_claims_acquired": 0,
+    "genuine_indian_cashless_document_packages_acquired": 0,
+    "genuine_indian_ombudsman_award_volumes_verified_http_200": 19,
+    "genuine_indian_ombudsman_unique_cases_audited_locally": 449,
+    "audited_ombudsman_volumes": {
+      "CIO_Mediclaim_Book6.pdf": {
+        "pages": 230,
+        "unique_case_nos": 235,
+        "parsed_blocks": 312,
+        "years": "2006-2007"
+      },
+      "CIO_Mediclaim_Book20.pdf": {
+        "pages": 200,
+        "unique_case_nos": 214,
+        "parsed_blocks": 209,
+        "years": "2013-2014"
+      }
+    },
+    "ombudsman_exclusion_reason": "Post-dispute prose award summaries lacking 5-PDF packets, itemized bills, room_rent_per_day, consumables, and ICD-10 codes; source PDFs expose appellant names so kept local/gitignored only.",
+    "official_reference_artifacts_downloaded": 17,
+    "total_reference_bytes": 38085637,
+    "synthetics_or_fabricated_records_included": 0
+  },
+  "provenance_and_governance": {
+    "no_synthetic_mixing": true,
+    "no_security_or_waf_bypass": true,
+    "no_external_requests_submitted": true,
+    "source_code_src_modified": false
+  },
+  "manifests": {
+    "download_log": "data/real_indian/manifests/download_log.json",
+    "provenance_summary": "data/real_indian/manifests/provenance_summary.json",
+    "field_compatibility_matrix": "data/real_indian/manifests/field_compatibility_matrix.json",
+    "executor_suitability": "data/real_indian/manifests/executor_suitability.json",
+    "audit_schema": "data/real_indian/manifests/real_indian_audit.schema.json"
+  }
+}

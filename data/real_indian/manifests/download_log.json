@@ -1,0 +1,276 @@
+{
+  "generated_at_utc": "2026-12-14T15:23:06.385155+00:00",
+  "downloaded_artifacts": [
+    {
+      "relative_path": "data/real_indian/raw/reference_pdfs/irda_nov09.pdf",
+      "url": "https://irdaindia.org/Journal_New/irda_nov09.pdf",
+      "category": "IRDAI_OFFICIAL_JOURNAL",
+      "http_status": 200,
+      "bytes": 2606994,
+      "sha256": "abe8a6deaffaef5f4cc1b428abac760d6d914441e4b867b257f32381ec806fc5",
+      "notes": "IRDA Journal Nov 2009: Oct 12 2009 Sample Transaction Data Press Release (F15A/F15B/F15C) & Oct 15 2009 Order establishing IIB.",
+      "pages": 52
+    },
+    {
+      "relative_path": "data/real_indian/raw/irdai/TPACommittee30Apr09.pdf",
+      "url": "https://irdaindia.org/TPACommittee30Apr09.pdf",
+      "category": "IRDAI_COMMITTEE_REPORT",
+      "http_status": 200,
+      "bytes": 367955,
+      "sha256": "f6a3908f340b13a41c6ea6f3a482fabdec87cc6191acf38c996adf41e2f0d13b",
+      "notes": "IRDAI Committee Report for Evaluation of Performance of TPAs (30 Apr 2009), Annexures 1-6.",
+      "pages": 46
+    },
+    {
+      "relative_path": "data/real_indian/raw/iib/Fact_Book_201819_8c196aadc2.pdf",
+      "url": "https://iib.gov.in/uploads/Fact_Book_201819_8c196aadc2.pdf",
+      "category": "IIB_OFFICIAL_REPORT",
+      "http_status": 200,
+      "bytes": 2056603,
+      "sha256": "a690c49b80ae8a95f932082cc0ae1cf955dc1d47f09e8b413187f1e6dd6ecd65",
+      "notes": "IIB Health Insurance Fact Book 2018-19 documenting Policy, Member, Claim formats and aggregate industry statistics.",
+      "pages": 24
+    },
+    {
+      "relative_path": "data/real_indian/raw/iib/Study_On_Reimburs_Claims_ad633de8ca.pdf",
+      "url": "https://iib.gov.in/uploads/Study_On_Reimburs_Claims_ad633de8ca.pdf",
+      "category": "IIB_OFFICIAL_REPORT",
+      "http_status": 200,
+      "bytes": 1350812,
+      "sha256": "ddabaa8a3cbacd9b337e4e3c4c11c29f1f98a709ab0024a015271d6c5b980605",
+      "notes": "IIB Study on Reimbursement Claims (2017-20): documents Cashless vs Reimbursement paid claim counts (1.04 Cr claims in FY19-20) and IRDAI reconciliation.",
+      "pages": 35
+    },
+    {
+      "relative_path": "data/real_indian/raw/iib/CST_Report_201419_975728e7e1.pdf",
+      "url": "https://iib.gov.in/uploads/CST_Report_201419_975728e7e1.pdf",
+      "category": "IIB_OFFICIAL_REPORT",
+      "http_status": 200,
+      "bytes": 765757,
+      "sha256": "21ae3666f179f509a66bcf8fe824e4e822cfff2476f56c2c1eda45b92c750e1b",
+      "notes": "IIB Health Insurance Claim Severity Trends Report (2014-19): methodology and Section 5 data quality issues.",
+      "pages": 27
+    },
+    {
+      "relative_path": "data/real_indian/raw/iib/Health_Nonlife_Commercial_DA_Report_201819_a3db511bca.pdf",
+      "url": "https://iib.gov.in/uploads/Health_Nonlife_Commercial_DA_Report_201819_a3db511bca.pdf",
+      "category": "IIB_OFFICIAL_REPORT",
+      "http_status": 200,
+      "bytes": 797503,
+      "sha256": "6fda4ab1ee01ab75f0769de539195174204fc99066228a2490808ce8d25d47f1",
+      "notes": "IIB Health Insurance Data Analysis Report 2018-19.",
+      "pages": 17
+    },
+    {
+      "relative_path": "data/real_indian/raw/iib/Diseases20172020_d92f5a807c.pdf",
+      "url": "https://iib.gov.in/uploads/Diseases20172020_d92f5a807c.pdf",
+      "category": "IIB_OFFICIAL_REPORT",
+      "http_status": 200,
+      "bytes": 3257272,
+      "sha256": "d1affecf80c2eb863c712098e26c3c7119b4098c692e448bc8197f754aa7dd0a",
+      "notes": "IIB Report on Distribution of Diseases (2017-2020) grouped by ICD-10 chapters and length of stay.",
+      "pages": 77
+    },
+    {
+      "relative_path": "data/real_indian/raw/iib/PIR_Public_Consultation_Paper.pdf",
+      "url": "https://iib.gov.in/assets/pir/PIR%20-%20Public%20Consultation%20Paper.pdf",
+      "category": "IIB_CONSULTATION_PAPER",
+      "http_status": 200,
+      "bytes": 2705381,
+      "sha256": "083fe10cd858ee153c4546395289a4ceedb6fe8ef431eca5a6aeb46ccd0a2ec6",
+      "notes": "IIB Public Insurance Registry (PIR) Public Consultation Paper covering DPDP Act, privacy-preserving data architecture, and consent-based risk scores.",
+      "pages": 80
+    },
+    {
+      "relative_path": "data/real_indian/raw/iib/media_resource.json",
+      "url": "https://iib.gov.in/api/strapi/api/media-resource?populate[reports][populate][pdfs][populate][pdf]=true&populate[tac_publications][populate][pdfs][populate][pdf]=true&populate[tac_circulars][populate][pdf]=true&populate[tac_tariffs][populate][pdf]=true",
+      "category": "IIB_PORTAL_METADATA",
+      "http_status": 200,
+      "bytes": 67559,
+      "sha256": "0bc0e67e476b01c288adb26fbd00ea799ba177a682816163869ed0297d6fe8c8",
+      "notes": "Official IIB Strapi CMS catalog of public reports, TAC publications, circulars, and tariffs."
+    },
+    {
+      "relative_path": "data/real_indian/raw/iib/rohini.json",
+      "url": "https://iib.gov.in/api/strapi/api/rohini?populate=*",
+      "category": "IIB_PORTAL_METADATA",
+      "http_status": 200,
+      "bytes": 5314,
+      "sha256": "e24e5454c250de001acb3d56df3cd0668cd12562d7874808d04d7f6ad17c7246",
+      "notes": "IIB ROHINI hospital registry documentation (70,000+ empanelled network hospitals/daycare centers)."
+    },
+    {
+      "relative_path": "data/real_indian/raw/iib/bima-satark.json",
+      "url": "https://iib.gov.in/api/strapi/api/bima-satark?populate=*",
+      "category": "IIB_PORTAL_METADATA",
+      "http_status": 200,
+      "bytes": 3690,
+      "sha256": "20a637930504b03eb66acdae653ed32afba30755cb464d852651bcae99eb0d38",
+      "notes": "IIB Bima Satark EWST fraud analytics platform description (adopted by 22 insurers)."
+    },
+    {
+      "relative_path": "data/real_indian/raw/iib/hi-portability.json",
+      "url": "https://iib.gov.in/api/strapi/api/hi-portability?populate=*",
+      "category": "IIB_PORTAL_METADATA",
+      "http_status": 200,
+      "bytes": 5285,
+      "sha256": "fa0c3b33bafe92470be5ebf1c77e3b76b0ad5e64a892a9cc238a7568c3d8bf7b",
+      "notes": "IIB Health Insurance Portability longitudinal data exchange description."
+    },
+    {
+      "relative_path": "data/real_indian/raw/iib/privacy-policy.json",
+      "url": "https://iib.gov.in/api/strapi/api/privacy-policy?populate=*",
+      "category": "IIB_PORTAL_METADATA",
+      "http_status": 200,
+      "bytes": 20459,
+      "sha256": "3a2c708a45ebdc359b6a8fbdba06da079f4e308e6729d4025a60c29225b59a8f",
+      "notes": "IIB Privacy Policy (updated May 15, 2026) listing DPO contact dataprotectionofficer@iib.gov.in."
+    },
+    {
+      "relative_path": "data/real_indian/raw/nha_pmjay/NHCX_Sandbox_Postman_Collection.json",
+      "url": "https://raw.githubusercontent.com/NHA-ABDM/nhcx/main/AWS(Sandbox)-NHCX%20USECASE%20POSTMAN%20COLLECTION.postman_collection.json",
+      "category": "NHA_ABDM_SCHEMA_SPEC",
+      "http_status": 200,
+      "bytes": 778285,
+      "sha256": "7498bca6c7697e3cb42076724b2b4f7ade994462996c8b2b99f5d0a963406291",
+      "notes": "Official NHA-ABDM NHCX sandbox Postman collection showing JWE-encrypted HL7 FHIR R4 claim/preauth exchange envelopes."
+    },
+    {
+      "relative_path": "data/real_indian/raw/reference_pdfs/CIO_AnnualReport_2024_2025.pdf",
+      "url": "https://cioins.co.in/annualreports/AnnualReport2024-2025.pdf",
+      "category": "CIO_OMBUDSMAN_ANNUAL_REPORT",
+      "http_status": 200,
+      "bytes": 20561195,
+      "sha256": "d88e53dbca0e2a3d409653d65a41d0432fac4f4eaa67a711b907524ef9905d94",
+      "notes": "Council for Insurance Ombudsmen Annual Report 2024-25 (mostly image-based pages with Ombudsman centre directory).",
+      "pages": 98
+    },
+    {
+      "relative_path": "data/real_indian/raw/reference_pdfs/CIO_Mediclaim_Book6.pdf",
+      "url": "https://www.cioins.co.in/GIC/mediclaim/Mediclaim-Book6.pdf",
+      "category": "CIO_OMBUDSMAN_AWARD_COMPENDIUM",
+      "http_status": 200,
+      "bytes": 1183122,
+      "sha256": "e664ec86a5e8c423835c0df6eed1321b72824a563d57493730a2f59fd5988e8d",
+      "notes": "Official CIO/GIC Mediclaim Award Compendium Book 6 (2006-07): 235 unique Case Nos. across 312 parsed sections. Kept local/gitignored due to public appellant names and non-itemized prose format.",
+      "pages": 230
+    },
+    {
+      "relative_path": "data/real_indian/raw/reference_pdfs/CIO_Mediclaim_Book20.pdf",
+      "url": "https://www.cioins.co.in/GIC/mediclaim/Mediclaim-Book20.pdf",
+      "category": "CIO_OMBUDSMAN_AWARD_COMPENDIUM",
+      "http_status": 200,
+      "bytes": 1552451,
+      "sha256": "ad4b769e87558fca1b38a8511f252f908136c4eda3e900819297f5ee12c075f3",
+      "notes": "Official CIO/GIC Mediclaim Award Compendium Book 20 (2013-14): 214 unique Case Nos. across 209 parsed sections. Kept local/gitignored due to public appellant names and non-itemized prose format.",
+      "pages": 200
+    }
+  ],
+  "probed_urls": [
+    {
+      "url": "https://www.isb.edu/content/dam/sites/isb/study-isb/advanced-management-programmes/ampba/capstone-projects/Capstone_Polaris_InsuranceFraudDetection.pdf",
+      "status": "HTTP 403 Forbidden",
+      "disposition": "RESTRICTED_STOPPED_NO_BYPASS"
+    },
+    {
+      "url": "https://irdaindia.org/sampledata.html",
+      "status": "HTTP 200 OK (8328 bytes)",
+      "disposition": "HTML_INDEX_ONLY"
+    },
+    {
+      "url": "https://irdaindia.org/motor_health/F15A_1.zip",
+      "status": "HTTP 404 Not Found",
+      "disposition": "UNAVAILABLE_DEAD_LINK"
+    },
+    {
+      "url": "https://irdaindia.org/motor_health/F15A_2.zip",
+      "status": "HTTP 404 Not Found",
+      "disposition": "UNAVAILABLE_DEAD_LINK"
+    },
+    {
+      "url": "https://irdaindia.org/motor_health/F15B_1.zip",
+      "status": "HTTP 404 Not Found",
+      "disposition": "UNAVAILABLE_DEAD_LINK"
+    },
+    {
+      "url": "https://irdaindia.org/motor_health/F15B_2.zip",
+      "status": "HTTP 404 Not Found",
+      "disposition": "UNAVAILABLE_DEAD_LINK"
+    },
+    {
+      "url": "https://irdaindia.org/motor_health/F15C_1.zip",
+      "status": "HTTP 404 Not Found",
+      "disposition": "UNAVAILABLE_DEAD_LINK"
+    },
+    {
+      "url": "https://irdaindia.org/motor_health/F15C_2.zip",
+      "status": "HTTP 404 Not Found",
+      "disposition": "UNAVAILABLE_DEAD_LINK"
+    },
+    {
+      "url": "https://irdaindia.org/icd-10.zip",
+      "status": "HTTP 404 Not Found",
+      "disposition": "UNAVAILABLE_DEAD_LINK"
+    },
+    {
+      "url": "https://irdai.gov.in/document-detail?documentId=9603959",
+      "status": "HTTP 403 Forbidden (Azure WAF)",
+      "disposition": "RESTRICTED_STOPPED_NO_BYPASS"
+    },
+    {
+      "url": "https://iib.gov.in/contact-us",
+      "status": "HTTP 200 OK",
+      "disposition": "RESTRICTED_INSURERS_GOV_REGULATOR_ONLY"
+    },
+    {
+      "url": "https://pmjay.gov.in/",
+      "status": "Timeout (15s curl)",
+      "disposition": "UNREACHABLE_FROM_HOST"
+    },
+    {
+      "url": "https://nha.gov.in/",
+      "status": "HTTP 200 OK (SPA shell)",
+      "disposition": "PUBLIC_AGGREGATES_SDE_RESTRICTED"
+    },
+    {
+      "url": "https://dashboard.nha.gov.in/public/",
+      "status": "HTTP 200 OK (SPA shell)",
+      "disposition": "AGGREGATES_ONLY_NO_MICRODATA"
+    },
+    {
+      "url": "https://abdm.gov.in:8081/uploads/health_management_policy_bac9429a79.pdf",
+      "status": "Connection failed / port 8081 blocked",
+      "disposition": "UNREACHABLE_PORT"
+    },
+    {
+      "url": "https://www.nrces.in/ndhm/fhir/r4/examples.html",
+      "status": "HTTP 403 Forbidden",
+      "disposition": "RESTRICTED_OR_MOVED"
+    },
+    {
+      "url": "https://www.cioins.co.in/GIC/mediclaim/Mediclaim-Book1.pdf",
+      "status": "HTTP 404 Not Found",
+      "disposition": "NOT_PRESENT"
+    },
+    {
+      "url": "https://www.cioins.co.in/GIC/mediclaim/Mediclaim-Book2.pdf..Mediclaim-Book20.pdf",
+      "status": "HTTP 200 OK (19 volumes)",
+      "disposition": "PARTIAL_DISPUTE_NARRATIVE_ONLY"
+    },
+    {
+      "url": "https://github.com/Exploration-Lab/llm-for-clinical-report-generation-deidentification",
+      "status": "HTTP 200 OK",
+      "disposition": "SYNTHETIC_ONLY_PUBLIC_REAL_ICDSR_PRIVATE"
+    },
+    {
+      "url": "https://huggingface.co/datasets/shaluyadav/newdataset",
+      "status": "HTTP 200 OK (JSON only, no imagedata/)",
+      "disposition": "REJECTED_MISSING_IMAGES_UNLICENSED"
+    },
+    {
+      "url": "https://www.kaggle.com/datasets/apurvpanchal/indian-health-insurance-claims-data",
+      "status": "HTTP 404 Not Found",
+      "disposition": "REJECTED_UNAVAILABLE_UNVERIFIED"
+    }
+  ]
+}

@@ -1,0 +1,19 @@
+# Phase 5B: Executor & End-to-End Pipeline Suitability Report
+
+Machine-readable version: [executor_suitability.json](file:///Users/vinit/Vinit/ITM/Agent%20AI%20Foundations/Major%20Project/suraksha-claim-processor/data/real_indian/manifests/executor_suitability.json).
+
+Each Suraksha component was evaluated directly against verified source capabilities (`executors.py`, `document_executor.py`, `ingestion.py`). **Evaluation is never claimed where inputs must be invented or guessed.**
+
+| Suraksha Component | IIB / IRDAI `F15A+B+C` (if accessed) | NHA / PM-JAY (SDE / NHCX) | CIO Ombudsman Compendiums (Downloaded Books 6 & 20) | Hospital / TPA Partner 5-PDF Package |
+|---|---|---|---|---|
+| **`DocumentExtractionExecutor`** | **NOT EVALUABLE** — zero PDFs, zero scanned bills, zero line-item `consumables` or daily `room_rent_per_day`. | **NOT EVALUABLE (open schemas only)** — PM-JAY uses fixed HBP tariffs in SDE, not multi-PDF OCR bills. | **PARTIAL (Narrative Extraction Only)** — prose extracts Rs. amounts & diagnoses, not 5-PDF OCR fields. | **FULL EVALUATION TARGET** |
+| **`PolicyCheckExecutor`** | **PARTIAL (With Adapter)** — policy period, sum insured, PED/waiting period exist in `F15A+F15B`, but `room_rent_limit` INR/day & `consumables_covered` bool are non-uniform and `^SUR-HLT-\d{4}-\d{3,6}$` regex rejects real IDs. | **STRUCTURAL MISMATCH** — PM-JAY has no room-rent sub-limit, retail co-pay %, or consumables exclusion. | **PARTIAL (Policy Clause Logic)** — qualitative testbed for Indian clauses (`1.2(c)`, `4.1`, `4.10`). | **FULL EVALUATION TARGET** (Requires de-identified Policy Schedule) |
+| **`MedicalCodeCheckExecutor`** | **PARTIAL (Needs ICD-10 Expansion)** — `F15c` carries full WHO ICD-10 (plus insurer missingness noted in Fact Book p. 23), whereas `VALID_ICD10_CODES` holds only `27` codes. | **PARTIAL (If SDE Approved)** — NHCX uses ICD-10/SNOMED + HBP 2022 (`1,949` procedures); requires catalog adapter. | **NOT EVALUABLE** — only `1` ICD regex hit across `521` audited case blocks. | **FULL EVALUATION TARGET** (Combined with `ICDS-R` discharge text) |
+| **`FraudScoreExecutor`** | **NOT EVALUABLE FOR BILL FRAUD** — IIB uses Bima Satark EWST cross-insurer triggers, whereas `FraudScoreExecutor` expects duplicate PDFs, duplicate procedure lines, `consumables > 30%`, and `TEMPLATE_BY_ICD10`. | **UPCODING MISMATCH** — PM-JAY fraud involves fixed-package upcoding/ghost billing rather than retail consumables/room-rent inflation. | **NOT EVALUABLE** — Ombudsman rulings adjudicate policy coverage disputes rather than bill forgery metrics. | **FULL EVALUATION TARGET** (Requires SIU labels & itemized bills) |
+| **`PayoutCalculatorExecutor`** | **PARTIAL (Final Total Only)** — `F15c` records Claimed & Total Paid, but without daily `room_rent_per_day`, daily `room_rent_limit`, `co_payment_pct`, and `consumables_covered`, Suraksha's step-by-step deduction math cannot be replayed. | **FIXED TARIFF MISMATCH** — HBP fixed-package payout replaces Suraksha's proportional room-rent + co-pay formula. | **PARTIAL (Dispute Subset)** — ~`28%` cite explicit claimed vs deducted vs awarded INR totals, without itemized inputs. | **FULL EVALUATION TARGET** (Requires itemized bill + settlement sheet) |
+| **Full Planner–Executor Pipeline** | **NOT EVALUABLE AS END-TO-END** | **NOT EVALUABLE AS END-TO-END** | **NOT EVALUABLE AS END-TO-END** | **ONLY COMPLETE END-TO-END TARGET** |
+
+## Summary Verdict
+
+1. No open public Indian source supports unmodified end-to-end execution of Suraksha's `ClaimPipelineRunner` without fabricating missing PDFs and policy parameters.
+2. **Real Indian `F15` data (IIB)** and **Ombudsman Awards (CIO)** validate complementary slices of the system (ICD-10 morbidity distributions, claim severity bands, and policy clause/PED dispute reasoning), while **complete 5-document cashless packets** remain strictly behind hospital/TPA/insurer IRB agreements.

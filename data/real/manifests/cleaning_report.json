@@ -1,0 +1,119 @@
+{
+  "generated_at_utc": "2026-12-14T14:59:59.697211+00:00",
+  "primary_real_source": {
+    "file": "data/real/raw/cms/inpatient_2008/extracted/2008_BSA_Inpatient_Claims_PUF.csv",
+    "sha256": "eb8cccbcff50113142433718e97a4234001a34eb5a57cd36db9230e14eadb6ff",
+    "original_rows": 588415,
+    "unique_claim_ids": 588415,
+    "duplicate_claim_ids": 0,
+    "duplicate_exact_rows": 0,
+    "invalid_field_counts": {},
+    "invalid_record_count": 0,
+    "unmapped_drg_count": 0,
+    "unmapped_icd9_count": 0,
+    "missing_field_counts": {
+      "IP_CLM_ICD9_PRCDR_CD": 276546
+    },
+    "missing_icd9_procedure_rate": 0.469985,
+    "negative_payment_count": 0,
+    "zero_payment_count": 4,
+    "zero_payment_sample_ids": [
+      "IP-0FA16BA5CCAFC31F",
+      "IP-2E559A55C416A54B",
+      "IP-B0BB22722597D661",
+      "IP-B70F742851B07585"
+    ],
+    "valid_claim_level_pool_size": 588415,
+    "payment_summary_usd_full_puf": {
+      "min": 0,
+      "p50_median": 6352,
+      "p99": 48528,
+      "max": 329467,
+      "mean": 9312.62
+    },
+    "selected_benchmark_count": 1000
+  },
+  "selected_1000_sample_audit": {
+    "count": 1000,
+    "unique_claim_ids": 1000,
+    "duplicate_claim_ids": 0,
+    "unique_feature_vectors": 940,
+    "shared_feature_vector_records": 60,
+    "distinct_base_drgs": 163,
+    "missing_icd9_primary_procedure_count": 512,
+    "missing_icd9_primary_procedure_pct": 51.2,
+    "zero_payment_count": 0,
+    "negative_payment_count": 0,
+    "payment_min_usd": 1184,
+    "payment_max_usd": 89668,
+    "payment_mean_usd": 8883.75,
+    "missing_values_fabricated": 0
+  },
+  "excluded_non_claim_level_or_synthetic_sources": {
+    "cms_2010_outpatient_procedures_puf": {
+      "file": "data/real/raw/cms/outpatient_2010/extracted/2010_BSA_Outpatient_PUF.csv",
+      "sha256": "d6ee6216b9deb76ddfa0150fc685e72b292cec2d934d7244017568e55b712079",
+      "columns": [
+        "BENE_SEX_IDENT_CD",
+        "BENE_AGE_CAT_CD",
+        "OP_CLM_ICD9_DIAG_CD",
+        "OP_HCPCD_CD",
+        "OP_HCPCS_UNIT_CNT",
+        "OP_HCPCS_PMT_AMT",
+        "PROC_CNT"
+      ],
+      "has_claim_id": false,
+      "rows": 1385188,
+      "count_column": "PROC_CNT",
+      "aggregated_entity_sum": 33600194
+    },
+    "cms_2010_carrier_line_items_puf": {
+      "file": "data/real/raw/cms/carrier_2010/extracted/2010_BSA_Carrier_PUF.csv",
+      "sha256": "923810243278103455c9408fedcf9981a1234f4f9f216902a877977bfc02e7f6",
+      "columns": [
+        "BENE_SEX_IDENT_CD",
+        "BENE_AGE_CAT_CD",
+        "CAR_LINE_ICD9_DGNS_CD",
+        "CAR_LINE_HCPCS_CD",
+        "CAR_LINE_BETOS_CD",
+        "CAR_LINE_SRVC_CNT",
+        "CAR_LINE_PRVDR_TYPE_CD",
+        "CAR_LINE_CMS_TYPE_SRVC_CD",
+        "CAR_LINE_PLACE_OF_SRVC_CD",
+        "CAR_HCPS_PMT_AMT",
+        "CAR_LINE_CNT"
+      ],
+      "has_claim_id": false,
+      "rows": 2801660,
+      "count_column": "CAR_LINE_CNT",
+      "aggregated_entity_sum": 70052393
+    },
+    "cms_2010_dme_line_items_puf": {
+      "file": "data/real/raw/cms/dme_2010/extracted/2010_BSA_DME_PUF.csv",
+      "sha256": "0f9adcb0bb1d20f1cebeeeebc5e58436759a4b1fc9f6d703ff36e77936d5e476",
+      "columns": [
+        "BENE_SEX_IDENT_CD",
+        "BENE_AGE_CAT_CD",
+        "DME_LINE_ICD_DGNS_CD",
+        "DME_LINE_HCPCS_CD",
+        "DME_LINE_SRVC_CNT",
+        "DME_LINE_PMT_AMT",
+        "LINE_ITEM_CNT"
+      ],
+      "has_claim_id": false,
+      "rows": 140929,
+      "count_column": "LINE_ITEM_CNT",
+      "aggregated_entity_sum": 5231592
+    },
+    "cms_de_synpuf_sample1_inpatient": {
+      "rows": 66773,
+      "classification": "SYNTHETIC",
+      "reason": "Explicitly synthetic CMS DE-SynPUF; excluded per protocol."
+    },
+    "irdai_health_sample_f15a_b_c": {
+      "rows": 0,
+      "classification": "UNAVAILABLE_HTTP_404",
+      "reason": "Portal page loaded (HTTP 200), but all 6 ZIP archives (F15A_1..F15C_2) returned HTTP 404 Not Found."
+    }
+  }
+}

@@ -1,0 +1,121 @@
+{
+  "generated_at_utc": "2026-12-14T15:23:38.871159+00:00",
+  "executors": {
+    "DocumentExtractionExecutor": {
+      "required_suraksha_inputs": [
+        "5 PDFs (claim_form, hospital_bill, discharge_summary, prescription_or_lab, policy_schedule)",
+        "OCR/VLM extracted hospital_name, stay_days, room_rent_per_day, doctor_nursing, medicines, consumables, diagnosis_codes, procedure_codes"
+      ],
+      "iib_irdai_f15": {
+        "status": "NOT_EVALUABLE",
+        "reason": "F15A/B/C are tabular insurer submissions with zero hospital bills, PDFs, or line-item consumables."
+      },
+      "nha_pmjay_nhcx": {
+        "status": "NOT_EVALUABLE_LIVE_SCHEMAS_ONLY",
+        "reason": "Public NHCX is FHIR schemas/JWE payloads only; PM-JAY microdata in SDE uses bundled HBP packages rather than multi-PDF private OCR packets."
+      },
+      "cio_ombudsman_books": {
+        "status": "PARTIAL_TEXT_EXTRACTION_ONLY",
+        "reason": "Tests LLM narrative extraction of claimed Rs., deducted Rs., and disease prose on dispute summaries, but cannot evaluate 5-PDF itemized OCR extraction."
+      },
+      "sgpgi_icdsr_and_partner": {
+        "status": "REQUIRES_PARTNER_OR_IRB",
+        "reason": "Hospital/TPA partner cashless packet is the only source enabling full DocumentExtractionExecutor evaluation."
+      }
+    },
+    "PolicyCheckExecutor": {
+      "required_suraksha_inputs": [
+        "^SUR-HLT-\\d{4}-\\d{3,6}$ policy_id pattern (synthetic format)",
+        "policy_status, policy_start_date, policy_end_date, sum_insured, room_rent_limit, co_payment_pct, consumables_covered, exclusions"
+      ],
+      "iib_irdai_f15": {
+        "status": "PARTIAL_WITH_ADAPTER",
+        "reason": "If F15A+F15B+F15C are joined via SDE/research approval, policy period, sum insured, PED/waiting periods exist, but room_rent_limit (INR/day) and consumables_covered lack standard F15 fields and insurer IDs use IRDAI/F15 format."
+      },
+      "nha_pmjay_nhcx": {
+        "status": "STRUCTURAL_MISMATCH",
+        "reason": "PM-JAY uses scheme eligibility + Rs. 5L family cap + HBP inclusions with zero room-rent cap or retail co-pay."
+      },
+      "cio_ombudsman_books": {
+        "status": "PARTIAL_CLAUSE_GROUNDING_ONLY",
+        "reason": "Real Indian policy exclusion clauses (1.2(c) room rent, 4.1 PED, 4.10 OPD/diagnostic) and Ombudsman overturn/upheld verdicts exist in narrative prose, useful for qualitative semantic benchmarking via adapter."
+      },
+      "sgpgi_icdsr_and_partner": {
+        "status": "EVALUABLE_WITH_HOSPITAL_TPA_PARTNER",
+        "reason": "Needs de-identified insurer policy schedule + TPA rule metadata."
+      }
+    },
+    "MedicalCodeCheckExecutor": {
+      "required_suraksha_inputs": [
+        "ICD-10 diagnosis_codes vs VALID_ICD10_CODES (27-code synthetic subset)",
+        "procedure_codes vs VALID_PROCEDURE_CODES (25-code synthetic subset)",
+        "clinical_notes diagnosis alignment"
+      ],
+      "iib_irdai_f15": {
+        "status": "PARTIAL_WITH_CATALOG_EXPANSION",
+        "reason": "F15c mandates WHO ICD-10 (Dict 150027/150057) across 77+ chapter groups (Diseases20172020.pdf), but procedure coding is non-uniform and clinical notes are absent; Suraksha VALID_ICD10_CODES covers only 27 codes."
+      },
+      "nha_pmjay_nhcx": {
+        "status": "PARTIAL_IF_SDE_APPROVED",
+        "reason": "HBP 2022 provides 1,949 official Indian procedure codes + NHCX uses ICD-10/SNOMED-CT; mapping adapter required."
+      },
+      "cio_ombudsman_books": {
+        "status": "NOT_EVALUABLE_AS_ICD",
+        "reason": "Only 1 raw ICD-10 regex hit across 521 audited Ombudsman case blocks; free-text diagnosis only."
+      },
+      "sgpgi_icdsr_and_partner": {
+        "status": "CLINICAL_TEXT_ONLY_IF_IRB",
+        "reason": "SGPGI ICDS-R (IRB-only) has rich Indian discharge diagnoses/treatments for Medical-to-ICD alignment."
+      }
+    },
+    "FraudScoreExecutor": {
+      "required_suraksha_inputs": [
+        "duplicate_bill, duplicate_procedure_line_item, bill_total_mismatch, cross-document mismatches, TEMPLATE_BY_ICD10 benchmark, consumables > 30%, exact round-5000 amounts"
+      ],
+      "iib_irdai_f15": {
+        "status": "NOT_EVALUABLE_FOR_DOCUMENT_FRAUD",
+        "reason": "IIB operates Bima Satark EWST cross-insurer fraud analytics, but F15 tables have no duplicate_bill PDFs, line-item procedure duplicates, or isolated consumables share."
+      },
+      "nha_pmjay_nhcx": {
+        "status": "PACKAGE_UPCODING_ONLY_IF_SDE",
+        "reason": "PM-JAY anti-fraud targets ghost billing / package upcoding rather than retail line-item consumables inflation."
+      },
+      "cio_ombudsman_books": {
+        "status": "NOT_EVALUABLE",
+        "reason": "Adjudicates coverage/exclusion/deduction legal disputes; occasionally flags suppression/non-disclosure, not line-item bill tampering."
+      },
+      "sgpgi_icdsr_and_partner": {
+        "status": "EVALUABLE_WITH_HOSPITAL_TPA_PARTNER",
+        "reason": "Requires itemized hospital bills + insurer SIU/fraud investigation outcomes."
+      }
+    },
+    "PayoutCalculatorExecutor": {
+      "required_suraksha_inputs": [
+        "stay_days, room_rent_per_day, doctor_nursing, medicines, consumables, printed_bill_total, sum_insured, room_rent_limit, co_payment_pct, consumables_covered"
+      ],
+      "iib_irdai_f15": {
+        "status": "PARTIAL_GROUND_TRUTH_TOTAL_ONLY",
+        "reason": "F15c gives aggregate Room & Nursing, Surgery, Claimed, and Total Claim Paid (Dict 150035-150046), but without daily room rent limit, consumables bool, or copay % you cannot replicate deterministic step-by-step payout deductions."
+      },
+      "nha_pmjay_nhcx": {
+        "status": "FIXED_TARIFF_MISMATCH",
+        "reason": "PM-JAY pays fixed HBP package tariffs rather than proportional room-rent + consumables + co-pay indemnity formulas."
+      },
+      "cio_ombudsman_books": {
+        "status": "PARTIAL_ON_DISPUTE_SUBSET",
+        "reason": "Selected cases (~28%) explicitly state bill claimed, specific head deduction (e.g., Rs. 4,000 + Rs. 10,000 or Rs. 5,890 under 1.2(c)), and net/awarded payout, enabling qualitative verification rather than full formula replay."
+      },
+      "sgpgi_icdsr_and_partner": {
+        "status": "EVALUABLE_WITH_HOSPITAL_TPA_PARTNER",
+        "reason": "Requires itemized final bill + insurer settlement/deduction sheet + policy schedule."
+      }
+    },
+    "EndToEndPipeline": {
+      "required_suraksha_inputs": [
+        "All 5 claim PDFs + Planner DAG + all 5 executors + ClaimPipelineRunner"
+      ],
+      "verdict": "NOT_EVALUABLE_FROM_PUBLIC_OPEN_SOURCES",
+      "explanation": "Zero public Indian datasets provide de-identified multi-document cashless hospitalization claim packets with both itemized bills and insurer policy schedules + settlement sheets. Institutional IRB/NDA data access (via IIB/IRDAI, NHA SDE, or an Indian Hospital/TPA partner) is strictly required for genuine Indian end-to-end evaluation."
+    }
+  }
+}

@@ -1,0 +1,75 @@
+{
+  "schema_version": "1.0",
+  "generated_at_utc": "2026-12-14T14:59:59.697975+00:00",
+  "total_verified_real_claims": 1000,
+  "source_partition_counts": {
+    "us_cms_medicare": 1000,
+    "indian_irdai": 0
+  },
+  "split_counts": {
+    "development": 700,
+    "validation": 150,
+    "held_out_test": 150
+  },
+  "processed_dataset": {
+    "path": "data/real/processed/us_cms_medicare/verified_real_claims_1000.jsonl",
+    "sha256": "cb7df8a50330b221226dfa683988ccdbe7521e4ed3d66b39a2d3014adff2da1c",
+    "record_count": 1000
+  },
+  "splits": {
+    "development": {
+      "path": "data/real/processed/us_cms_medicare/splits/development.jsonl",
+      "claim_count": 700,
+      "unique_feature_groups": 664,
+      "missing_procedure_count": 347,
+      "sha256": "ebff9f14f902398d7c25785d8562378f1ee29d80111ebc38309846558520c47b"
+    },
+    "validation": {
+      "path": "data/real/processed/us_cms_medicare/splits/validation.jsonl",
+      "claim_count": 150,
+      "unique_feature_groups": 138,
+      "missing_procedure_count": 88,
+      "sha256": "1bb8757f9bb3a222426a2b27ae4bba3b2e71cd4c512934d68d77c6a511e2cf64"
+    },
+    "held_out_test": {
+      "path": "data/real/processed/us_cms_medicare/splits/held_out_test.jsonl",
+      "claim_count": 150,
+      "unique_feature_groups": 138,
+      "missing_procedure_count": 77,
+      "sha256": "dbea414dbd139684b59eae9e234ef87b998209a1de61dcfb2691c60324aeae60"
+    }
+  },
+  "codebook": {
+    "path": "data/real/documentation/cms_2008_inpatient_codebook.json",
+    "sha256": "48fbd173ca05c5048f453a5d9e3fa1bb7a3bbc747a2155d0aca464d55762b1ab"
+  },
+  "record_provenance_index": {
+    "path": "data/real/manifests/record_provenance_index.csv",
+    "sha256": "aaa517bc8696b2dca713d223d64e181a45adba2869b467bf4acec510204365d1",
+    "rows": 1000
+  },
+  "raw_cms_artifacts_sha256": {
+    "data/real/raw/cms/inpatient_2008/2008_bsa_inpatient_claims_puf.zip": "503acaafe6439fe0d2ebf653256268a4ec66e89b78daadcef37950dac122284c",
+    "data/real/raw/cms/inpatient_2008/2008_bsa_inpatient_claims_puf_datadic_cb.pdf": "7a0440fd53a4a1964360b686e1b2f48a035b2b4ad908525253481b55acb2f057",
+    "data/real/raw/cms/inpatient_2008/2008_bsa_inpatient_claims_puf_gendoc.pdf": "158247f38dd105f737d6f690a790f3fc7de2f7d79673bccd5dfbfeb457c89d1b",
+    "data/real/raw/cms/inpatient_2008/2008_bsa_inpatient_claims_puf_faq.pdf": "103c33ec916cdbb9a2da1ac0066ec3cf05ca979cb2b345ae2ce2d6acfbc0c9b0",
+    "data/real/raw/cms/inpatient_2008/2008_bsa_inpatient_claims_puf_dugzip.zip": "4218f062a9798002d7f80024f772395bb95b6b3a469423da8e811567e21a9057",
+    "data/real/raw/cms/docs/2008_enrollment_and_user_rates.pdf": "f3e1ffb92d105d018760673fc8ee21d7927364b5bf54feea8f9f1df1cd8b8828",
+    "data/real/raw/cms/outpatient_2010/2010_bsa_outpatient_puf.zip": "54ff33ed7326f3b5ae3410cb3069bed3362e1c92acd030821b667a8048da4211",
+    "data/real/raw/cms/outpatient_2010/2010_bsa_outpatient_dd_cb.pdf": "7daf28796e9c20bc357db68ce17166937973cf7347f56f328f3142c1cba8e362",
+    "data/real/raw/cms/outpatient_2010/2010_bsa_outpatient_gendoc.pdf": "5efc6b9db67631336809454e7ecbe36b6e91851011806c16f312ccd8dd053443",
+    "data/real/raw/cms/carrier_2010/2010_carrier_puf.zip": "ce69f5c0632ec4a05693917d5bbedb11ad318c437ceace8f9b3c1a15f2aa9279",
+    "data/real/raw/cms/carrier_2010/2010_carrier_data_dictionary.pdf": "1a437ddddc945b14a73f1f00986c87def4819a185f12b00accc969109e2fac01",
+    "data/real/raw/cms/carrier_2010/2010_carrier_gendoc.pdf": "167c113ce70ea434c4f875cfb48365b4cbf217a061a7e6e2e9e20576d117d220",
+    "data/real/raw/cms/dme_2010/2010_dme_puf.zip": "64dad37af6dc3d4b16ad9d83de8acc3c77ea15e26b2770e6127d20f8ed696e25",
+    "data/real/raw/cms/dme_2010/2010_dme_datadictionary.pdf": "f126f9c7b168c6e515daa0af69384e6796a5ab638f7251cabd6c3bff0f2e4213",
+    "data/real/raw/cms/dme_2010/2010_dme_gendoc.pdf": "1100ba9083ebf6dc403ad09464b1a6960103a1e40aeb5f60a75cf196f63e56e6"
+  },
+  "extracted_cms_csv_sha256": {
+    "data/real/raw/cms/inpatient_2008/extracted/2008_BSA_Inpatient_Claims_PUF.csv": "eb8cccbcff50113142433718e97a4234001a34eb5a57cd36db9230e14eadb6ff",
+    "data/real/raw/cms/inpatient_2008/extracted/BSA_Inpatient_Claims_PUF_2008.sas": "b3339de83b36085dff8f4c79647f8d8cde7366ad647ae3c1f8707565a61e46a7",
+    "data/real/raw/cms/outpatient_2010/extracted/2010_BSA_Outpatient_PUF.csv": "d6ee6216b9deb76ddfa0150fc685e72b292cec2d934d7244017568e55b712079",
+    "data/real/raw/cms/carrier_2010/extracted/2010_BSA_Carrier_PUF.csv": "923810243278103455c9408fedcf9981a1234f4f9f216902a877977bfc02e7f6",
+    "data/real/raw/cms/dme_2010/extracted/2010_BSA_DME_PUF.csv": "0f9adcb0bb1d20f1cebeeeebc5e58436759a4b1fc9f6d703ff36e77936d5e476"
+  }
+}

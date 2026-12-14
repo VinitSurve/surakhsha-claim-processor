@@ -1,0 +1,3655 @@
+{
+  "source_document": "data/real/raw/cms/inpatient_2008/2008_bsa_inpatient_claims_puf_datadic_cb.pdf",
+  "source_document_sha256": "7a0440fd53a4a1964360b686e1b2f48a035b2b4ad908525253481b55acb2f057",
+  "sas_program_zip": "data/real/raw/cms/inpatient_2008/2008_bsa_inpatient_claims_puf_dugzip.zip",
+  "sas_program_sha256": "4218f062a9798002d7f80024f772395bb95b6b3a469423da8e811567e21a9057",
+  "documentation_inconsistency_note": "CMS 2008 Inpatient Data Dictionary & Codebook (p.15), General Documentation (p.4), and FAQ (p.1) define IP_CLM_DAYS_CD as 1='1 day', 2='2-4 days', 3='5-7 days', 4='8 or more days'. The companion SAS program (BSA_Inpatient_Claims_PUF_2008.sas lines 51-52) erroneously defines LOSF as 2='2-3 days' and 3='4-7 days'. Suraksha uses the authoritative PDF Codebook/GenDoc definitions.",
+  "sex_codes": {
+    "1": "Male",
+    "2": "Female"
+  },
+  "age_category_codes": {
+    "1": "Under 65",
+    "2": "65 - 69",
+    "3": "70 - 74",
+    "4": "75 - 79",
+    "5": "80 - 84",
+    "6": "85 & Older"
+  },
+  "los_category_codes": {
+    "1": "1 day",
+    "2": "2-4 days",
+    "3": "5-7 days",
+    "4": "8 or more days"
+  },
+  "quintile_codes": {
+    "1": "Quintile 1 (Lowest payment quintile within Base DRG)",
+    "2": "Quintile 2",
+    "3": "Quintile 3",
+    "4": "Quintile 4",
+    "5": "Quintile 5 (Highest payment quintile within Base DRG)"
+  },
+  "base_drgs": {
+    "1": {
+      "base_drg_code": 1,
+      "description": "Heart transplant or implant of heart assist system",
+      "codebook_description": "Heart transplant or implant of heart assist system",
+      "included_ms_drg_codes": [
+        "001",
+        "002"
+      ],
+      "codebook_puf_frequency": 53,
+      "codebook_puf_pct": "0.009%"
+    },
+    "2": {
+      "base_drg_code": 2,
+      "description": "ECMO or trach w MV 96+ hrs or PDX exc face, mouth & neck w maj O.R.",
+      "codebook_description": "ECMO or trach w MV 96+ hrs or PDX exc face, mouth & neck w maj O.R.",
+      "included_ms_drg_codes": [
+        "003"
+      ],
+      "codebook_puf_frequency": 864,
+      "codebook_puf_pct": "0.147%"
+    },
+    "3": {
+      "base_drg_code": 3,
+      "description": "Trach w MV 96+ hrs or PDX exc face, mouth & neck w/o maj O.R.",
+      "codebook_description": "Trach w MV 96+ hrs or PDX exc face, mouth & neck w/o maj O.R.",
+      "included_ms_drg_codes": [
+        "004"
+      ],
+      "codebook_puf_frequency": 1126,
+      "codebook_puf_pct": "0.191%"
+    },
+    "4": {
+      "base_drg_code": 4,
+      "description": "Liver transplant",
+      "codebook_description": "Liver transplant",
+      "included_ms_drg_codes": [
+        "005",
+        "006"
+      ],
+      "codebook_puf_frequency": 36,
+      "codebook_puf_pct": "0.006%"
+    },
+    "5": {
+      "base_drg_code": 5,
+      "description": "Lung transplant",
+      "codebook_description": "Lung transplant",
+      "included_ms_drg_codes": [
+        "007"
+      ],
+      "codebook_puf_frequency": 17,
+      "codebook_puf_pct": "0.003%"
+    },
+    "6": {
+      "base_drg_code": 6,
+      "description": "Simultaneous pancreas/kidney transplant",
+      "codebook_description": "Simultaneous pancreas/kidney transplant",
+      "included_ms_drg_codes": [
+        "008"
+      ],
+      "codebook_puf_frequency": 23,
+      "codebook_puf_pct": "0.004%"
+    },
+    "7": {
+      "base_drg_code": 7,
+      "description": "Bone marrow transplant",
+      "codebook_description": "Bone marrow transplant",
+      "included_ms_drg_codes": [
+        "009"
+      ],
+      "codebook_puf_frequency": 80,
+      "codebook_puf_pct": "0.014%"
+    },
+    "8": {
+      "base_drg_code": 8,
+      "description": "Pancreas transplant",
+      "codebook_description": "Pancreas transplant",
+      "included_ms_drg_codes": [
+        "010"
+      ],
+      "codebook_puf_frequency": 1,
+      "codebook_puf_pct": "0.000%"
+    },
+    "9": {
+      "base_drg_code": 9,
+      "description": "Tracheostomy for face,mouth & neck diagnoses",
+      "codebook_description": "Tracheostomy for face,mouth & neck diagnoses",
+      "included_ms_drg_codes": [
+        "011",
+        "012",
+        "013"
+      ],
+      "codebook_puf_frequency": 202,
+      "codebook_puf_pct": "0.034%"
+    },
+    "10": {
+      "base_drg_code": 10,
+      "description": "Intracranial vascular procedures w PDX hemorrhage",
+      "codebook_description": "Intracranial vascular procedures w PDX hemorrhage",
+      "included_ms_drg_codes": [
+        "020",
+        "021",
+        "022"
+      ],
+      "codebook_puf_frequency": 66,
+      "codebook_puf_pct": "0.011%"
+    },
+    "11": {
+      "base_drg_code": 11,
+      "description": "Cranio w major dev impl/acute complex CNS PDX",
+      "codebook_description": "Cranio w major dev impl/acute complex CNS PDX",
+      "included_ms_drg_codes": [
+        "023",
+        "024"
+      ],
+      "codebook_puf_frequency": 190,
+      "codebook_puf_pct": "0.032%"
+    },
+    "12": {
+      "base_drg_code": 12,
+      "description": "Craniotomy & endovascular intracranial procedures",
+      "codebook_description": "Craniotomy & endovascular intracranial procedures",
+      "included_ms_drg_codes": [
+        "025",
+        "026",
+        "027"
+      ],
+      "codebook_puf_frequency": 1635,
+      "codebook_puf_pct": "0.278%"
+    },
+    "13": {
+      "base_drg_code": 13,
+      "description": "Spinal procedures",
+      "codebook_description": "Spinal procedures",
+      "included_ms_drg_codes": [
+        "028",
+        "029",
+        "030"
+      ],
+      "codebook_puf_frequency": 391,
+      "codebook_puf_pct": "0.066%"
+    },
+    "14": {
+      "base_drg_code": 14,
+      "description": "Ventricular shunt procedures",
+      "codebook_description": "Ventricular shunt procedures",
+      "included_ms_drg_codes": [
+        "031",
+        "032",
+        "033"
+      ],
+      "codebook_puf_frequency": 357,
+      "codebook_puf_pct": "0.061%"
+    },
+    "15": {
+      "base_drg_code": 15,
+      "description": "Carotid artery stent procedure",
+      "codebook_description": "Carotid artery stent procedure",
+      "included_ms_drg_codes": [
+        "034",
+        "035",
+        "036"
+      ],
+      "codebook_puf_frequency": 425,
+      "codebook_puf_pct": "0.072%"
+    },
+    "16": {
+      "base_drg_code": 16,
+      "description": "Extracranial procedures",
+      "codebook_description": "Extracranial procedures",
+      "included_ms_drg_codes": [
+        "037",
+        "038",
+        "039"
+      ],
+      "codebook_puf_frequency": 3203,
+      "codebook_puf_pct": "0.544%"
+    },
+    "17": {
+      "base_drg_code": 17,
+      "description": "Periph/cranial nerve & other nerv syst",
+      "codebook_description": "Periph/cranial nerve & other nerv syst",
+      "included_ms_drg_codes": [
+        "040",
+        "041",
+        "042"
+      ],
+      "codebook_puf_frequency": 596,
+      "codebook_puf_pct": "0.101%"
+    },
+    "18": {
+      "base_drg_code": 18,
+      "description": "Spinal disorders & injuries",
+      "codebook_description": "Spinal disorders & injuries",
+      "included_ms_drg_codes": [
+        "052",
+        "053"
+      ],
+      "codebook_puf_frequency": 26,
+      "codebook_puf_pct": "0.004%"
+    },
+    "19": {
+      "base_drg_code": 19,
+      "description": "Nervous system neoplasms",
+      "codebook_description": "Nervous system neoplasms",
+      "included_ms_drg_codes": [
+        "054",
+        "055"
+      ],
+      "codebook_puf_frequency": 744,
+      "codebook_puf_pct": "0.126%"
+    },
+    "20": {
+      "base_drg_code": 20,
+      "description": "Degenerative nervous system disorders",
+      "codebook_description": "Degenerative nervous system disorders",
+      "included_ms_drg_codes": [
+        "056",
+        "057"
+      ],
+      "codebook_puf_frequency": 4603,
+      "codebook_puf_pct": "0.782%"
+    },
+    "21": {
+      "base_drg_code": 21,
+      "description": "Multiple sclerosis & cerebellar ataxia",
+      "codebook_description": "Multiple sclerosis & cerebellar ataxia",
+      "included_ms_drg_codes": [
+        "058",
+        "059",
+        "060"
+      ],
+      "codebook_puf_frequency": 294,
+      "codebook_puf_pct": "0.050%"
+    },
+    "22": {
+      "base_drg_code": 22,
+      "description": "Acute ischemic stroke w use of thrombolytic agent",
+      "codebook_description": "Acute ischemic stroke w use of thrombolytic agent",
+      "included_ms_drg_codes": [
+        "061",
+        "062",
+        "063"
+      ],
+      "codebook_puf_frequency": 299,
+      "codebook_puf_pct": "0.051%"
+    },
+    "23": {
+      "base_drg_code": 23,
+      "description": "Intracranial hemorrhage or cerebral infarction",
+      "codebook_description": "Intracranial hemorrhage or cerebral infarction",
+      "included_ms_drg_codes": [
+        "064",
+        "065",
+        "066"
+      ],
+      "codebook_puf_frequency": 12720,
+      "codebook_puf_pct": "2.162%"
+    },
+    "24": {
+      "base_drg_code": 24,
+      "description": "Nonspecific cva & precerebral occlusion w/o infarct",
+      "codebook_description": "Nonspecific cva & precerebral occlusion w/o infarct",
+      "included_ms_drg_codes": [
+        "067",
+        "068"
+      ],
+      "codebook_puf_frequency": 530,
+      "codebook_puf_pct": "0.090%"
+    },
+    "25": {
+      "base_drg_code": 25,
+      "description": "Transient ischemia",
+      "codebook_description": "Transient ischemia",
+      "included_ms_drg_codes": [
+        "069"
+      ],
+      "codebook_puf_frequency": 4725,
+      "codebook_puf_pct": "0.803%"
+    },
+    "26": {
+      "base_drg_code": 26,
+      "description": "Nonspecific cerebrovascular disorders",
+      "codebook_description": "Nonspecific cerebrovascular disorders",
+      "included_ms_drg_codes": [
+        "070",
+        "071",
+        "072"
+      ],
+      "codebook_puf_frequency": 1074,
+      "codebook_puf_pct": "0.183%"
+    },
+    "27": {
+      "base_drg_code": 27,
+      "description": "Cranial & peripheral nerve disorders",
+      "codebook_description": "Cranial & peripheral nerve disorders",
+      "included_ms_drg_codes": [
+        "073",
+        "074"
+      ],
+      "codebook_puf_frequency": 1740,
+      "codebook_puf_pct": "0.296%"
+    },
+    "28": {
+      "base_drg_code": 28,
+      "description": "Viral meningitis",
+      "codebook_description": "Viral meningitis",
+      "included_ms_drg_codes": [
+        "075",
+        "076"
+      ],
+      "codebook_puf_frequency": 26,
+      "codebook_puf_pct": "0.004%"
+    },
+    "29": {
+      "base_drg_code": 29,
+      "description": "Hypertensive encephalopathy",
+      "codebook_description": "Hypertensive encephalopathy",
+      "included_ms_drg_codes": [
+        "077",
+        "078",
+        "079"
+      ],
+      "codebook_puf_frequency": 114,
+      "codebook_puf_pct": "0.019%"
+    },
+    "30": {
+      "base_drg_code": 30,
+      "description": "Nontraumatic stupor & coma",
+      "codebook_description": "Nontraumatic stupor & coma",
+      "included_ms_drg_codes": [
+        "080",
+        "081"
+      ],
+      "codebook_puf_frequency": 296,
+      "codebook_puf_pct": "0.050%"
+    },
+    "31": {
+      "base_drg_code": 31,
+      "description": "Traumatic stupor & coma, coma >1 hr",
+      "codebook_description": "Traumatic stupor & coma, coma >1 hr",
+      "included_ms_drg_codes": [
+        "082",
+        "083",
+        "084"
+      ],
+      "codebook_puf_frequency": 185,
+      "codebook_puf_pct": "0.031%"
+    },
+    "32": {
+      "base_drg_code": 32,
+      "description": "Traumatic stupor & coma",
+      "codebook_description": "Traumatic stupor & coma",
+      "included_ms_drg_codes": [
+        "085",
+        "086",
+        "087"
+      ],
+      "codebook_puf_frequency": 1382,
+      "codebook_puf_pct": "0.235%"
+    },
+    "33": {
+      "base_drg_code": 33,
+      "description": "Concussion",
+      "codebook_description": "Concussion",
+      "included_ms_drg_codes": [
+        "088",
+        "089",
+        "090"
+      ],
+      "codebook_puf_frequency": 237,
+      "codebook_puf_pct": "0.040%"
+    },
+    "34": {
+      "base_drg_code": 34,
+      "description": "Other disorders of nervous system",
+      "codebook_description": "Other disorders of nervous system",
+      "included_ms_drg_codes": [
+        "091",
+        "092",
+        "093"
+      ],
+      "codebook_puf_frequency": 1920,
+      "codebook_puf_pct": "0.326%"
+    },
+    "35": {
+      "base_drg_code": 35,
+      "description": "Bacterial & tuberculous infections of nervous system",
+      "codebook_description": "Bacterial & tuberculous infections of nervous system",
+      "included_ms_drg_codes": [
+        "094",
+        "095",
+        "096"
+      ],
+      "codebook_puf_frequency": 52,
+      "codebook_puf_pct": "0.009%"
+    },
+    "36": {
+      "base_drg_code": 36,
+      "description": "Non-bacterial infect of nervous sys exc viral meningitis",
+      "codebook_description": "Non-bacterial infect of nervous sys exc viral meningitis",
+      "included_ms_drg_codes": [
+        "097",
+        "098",
+        "099"
+      ],
+      "codebook_puf_frequency": 33,
+      "codebook_puf_pct": "0.006%"
+    },
+    "37": {
+      "base_drg_code": 37,
+      "description": "Seizures",
+      "codebook_description": "Seizures",
+      "included_ms_drg_codes": [
+        "100",
+        "101"
+      ],
+      "codebook_puf_frequency": 3366,
+      "codebook_puf_pct": "0.572%"
+    },
+    "38": {
+      "base_drg_code": 38,
+      "description": "Headaches",
+      "codebook_description": "Headaches",
+      "included_ms_drg_codes": [
+        "102",
+        "103"
+      ],
+      "codebook_puf_frequency": 606,
+      "codebook_puf_pct": "0.103%"
+    },
+    "39": {
+      "base_drg_code": 39,
+      "description": "Orbital procedures",
+      "codebook_description": "Orbital procedures",
+      "included_ms_drg_codes": [
+        "113",
+        "114"
+      ],
+      "codebook_puf_frequency": 5,
+      "codebook_puf_pct": "0.001%"
+    },
+    "40": {
+      "base_drg_code": 40,
+      "description": "Intraocular procedures",
+      "codebook_description": "Intraocular procedures",
+      "included_ms_drg_codes": [
+        "116",
+        "117"
+      ],
+      "codebook_puf_frequency": 7,
+      "codebook_puf_pct": "0.001%"
+    },
+    "41": {
+      "base_drg_code": 41,
+      "description": "Acute major eye infections",
+      "codebook_description": "Acute major eye infections",
+      "included_ms_drg_codes": [
+        "121",
+        "122"
+      ],
+      "codebook_puf_frequency": 16,
+      "codebook_puf_pct": "0.003%"
+    },
+    "42": {
+      "base_drg_code": 42,
+      "description": "Neurological eye disorders",
+      "codebook_description": "Neurological eye disorders",
+      "included_ms_drg_codes": [
+        "123"
+      ],
+      "codebook_puf_frequency": 85,
+      "codebook_puf_pct": "0.014%"
+    },
+    "43": {
+      "base_drg_code": 43,
+      "description": "Other disorders of the eye",
+      "codebook_description": "Other disorders of the eye",
+      "included_ms_drg_codes": [
+        "124",
+        "125"
+      ],
+      "codebook_puf_frequency": 167,
+      "codebook_puf_pct": "0.028%"
+    },
+    "44": {
+      "base_drg_code": 44,
+      "description": "Major head & neck procedures",
+      "codebook_description": "Major head & neck procedures",
+      "included_ms_drg_codes": [
+        "129",
+        "130"
+      ],
+      "codebook_puf_frequency": 63,
+      "codebook_puf_pct": "0.011%"
+    },
+    "45": {
+      "base_drg_code": 45,
+      "description": "Cranial/facial procedures",
+      "codebook_description": "Cranial/facial procedures",
+      "included_ms_drg_codes": [
+        "131",
+        "132"
+      ],
+      "codebook_puf_frequency": 34,
+      "codebook_puf_pct": "0.006%"
+    },
+    "46": {
+      "base_drg_code": 46,
+      "description": "Other ear, nose, mouth & throat O.R. procedures",
+      "codebook_description": "Other ear, nose, mouth & throat O.R. procedures",
+      "included_ms_drg_codes": [
+        "133",
+        "134"
+      ],
+      "codebook_puf_frequency": 33,
+      "codebook_puf_pct": "0.006%"
+    },
+    "47": {
+      "base_drg_code": 47,
+      "description": "Mouth procedures",
+      "codebook_description": "Mouth procedures",
+      "included_ms_drg_codes": [
+        "137",
+        "138"
+      ],
+      "codebook_puf_frequency": 12,
+      "codebook_puf_pct": "0.002%"
+    },
+    "48": {
+      "base_drg_code": 48,
+      "description": "Salivary gland procedures",
+      "codebook_description": "Salivary gland procedures",
+      "included_ms_drg_codes": [
+        "139"
+      ],
+      "codebook_puf_frequency": 47,
+      "codebook_puf_pct": "0.008%"
+    },
+    "49": {
+      "base_drg_code": 49,
+      "description": "Ear, nose, mouth & throat malignancy",
+      "codebook_description": "Ear, nose, mouth & throat malignancy",
+      "included_ms_drg_codes": [
+        "146",
+        "147",
+        "148"
+      ],
+      "codebook_puf_frequency": 12,
+      "codebook_puf_pct": "0.002%"
+    },
+    "50": {
+      "base_drg_code": 50,
+      "description": "Dysequilibrium",
+      "codebook_description": "Dysequilibrium",
+      "included_ms_drg_codes": [
+        "149"
+      ],
+      "codebook_puf_frequency": 1614,
+      "codebook_puf_pct": "0.274%"
+    },
+    "51": {
+      "base_drg_code": 51,
+      "description": "Epistaxis",
+      "codebook_description": "Epistaxis",
+      "included_ms_drg_codes": [
+        "150",
+        "151"
+      ],
+      "codebook_puf_frequency": 292,
+      "codebook_puf_pct": "0.050%"
+    },
+    "52": {
+      "base_drg_code": 52,
+      "description": "Otitis media & URI",
+      "codebook_description": "Otitis media & URI",
+      "included_ms_drg_codes": [
+        "152",
+        "153"
+      ],
+      "codebook_puf_frequency": 915,
+      "codebook_puf_pct": "0.156%"
+    },
+    "53": {
+      "base_drg_code": 53,
+      "description": "Nasal trauma & deformity",
+      "codebook_description": "Nasal trauma & deformity",
+      "included_ms_drg_codes": [
+        "154",
+        "155",
+        "156"
+      ],
+      "codebook_puf_frequency": 366,
+      "codebook_puf_pct": "0.062%"
+    },
+    "54": {
+      "base_drg_code": 54,
+      "description": "Dental & Oral Diseases",
+      "codebook_description": "Dental & Oral Diseases",
+      "included_ms_drg_codes": [
+        "157",
+        "158",
+        "159"
+      ],
+      "codebook_puf_frequency": 150,
+      "codebook_puf_pct": "0.025%"
+    },
+    "55": {
+      "base_drg_code": 55,
+      "description": "Major chest procedures",
+      "codebook_description": "Major chest procedures",
+      "included_ms_drg_codes": [
+        "163",
+        "164",
+        "165"
+      ],
+      "codebook_puf_frequency": 2126,
+      "codebook_puf_pct": "0.361%"
+    },
+    "56": {
+      "base_drg_code": 56,
+      "description": "Other resp system O.R.",
+      "codebook_description": "Other resp system O.R.",
+      "included_ms_drg_codes": [
+        "166",
+        "167",
+        "168"
+      ],
+      "codebook_puf_frequency": 2295,
+      "codebook_puf_pct": "0.390%"
+    },
+    "57": {
+      "base_drg_code": 57,
+      "description": "Pulmonary embolism",
+      "codebook_description": "Pulmonary embolism",
+      "included_ms_drg_codes": [
+        "175",
+        "176"
+      ],
+      "codebook_puf_frequency": 2330,
+      "codebook_puf_pct": "0.396%"
+    },
+    "58": {
+      "base_drg_code": 58,
+      "description": "Respiratory infections & inflammations",
+      "codebook_description": "Respiratory infections & inflammations",
+      "included_ms_drg_codes": [
+        "177",
+        "178",
+        "179"
+      ],
+      "codebook_puf_frequency": 8572,
+      "codebook_puf_pct": "1.457%"
+    },
+    "59": {
+      "base_drg_code": 59,
+      "description": "Respiratory neoplasms",
+      "codebook_description": "Respiratory neoplasms",
+      "included_ms_drg_codes": [
+        "180",
+        "181",
+        "182"
+      ],
+      "codebook_puf_frequency": 2379,
+      "codebook_puf_pct": "0.404%"
+    },
+    "60": {
+      "base_drg_code": 60,
+      "description": "Major chest trauma",
+      "codebook_description": "Major chest trauma",
+      "included_ms_drg_codes": [
+        "183",
+        "184",
+        "185"
+      ],
+      "codebook_puf_frequency": 395,
+      "codebook_puf_pct": "0.067%"
+    },
+    "61": {
+      "base_drg_code": 61,
+      "description": "Pleural effusion",
+      "codebook_description": "Pleural effusion",
+      "included_ms_drg_codes": [
+        "186",
+        "187",
+        "188"
+      ],
+      "codebook_puf_frequency": 1086,
+      "codebook_puf_pct": "0.185%"
+    },
+    "62": {
+      "base_drg_code": 62,
+      "description": "Pulmonary edema & respiratory failure",
+      "codebook_description": "Pulmonary edema & respiratory failure",
+      "included_ms_drg_codes": [
+        "189"
+      ],
+      "codebook_puf_frequency": 6270,
+      "codebook_puf_pct": "1.066%"
+    },
+    "63": {
+      "base_drg_code": 63,
+      "description": "Chronic obstructive pulmonary disease",
+      "codebook_description": "Chronic obstructive pulmonary disease",
+      "included_ms_drg_codes": [
+        "190",
+        "191",
+        "192"
+      ],
+      "codebook_puf_frequency": 22865,
+      "codebook_puf_pct": "3.886%"
+    },
+    "64": {
+      "base_drg_code": 64,
+      "description": "Simple pneumonia & pleurisy",
+      "codebook_description": "Simple pneumonia & pleurisy",
+      "included_ms_drg_codes": [
+        "193",
+        "194",
+        "195"
+      ],
+      "codebook_puf_frequency": 24317,
+      "codebook_puf_pct": "4.133%"
+    },
+    "65": {
+      "base_drg_code": 65,
+      "description": "Interstitial lung disease",
+      "codebook_description": "Interstitial lung disease",
+      "included_ms_drg_codes": [
+        "196",
+        "197",
+        "198"
+      ],
+      "codebook_puf_frequency": 664,
+      "codebook_puf_pct": "0.113%"
+    },
+    "66": {
+      "base_drg_code": 66,
+      "description": "Pneumothorax",
+      "codebook_description": "Pneumothorax",
+      "included_ms_drg_codes": [
+        "199",
+        "200",
+        "201"
+      ],
+      "codebook_puf_frequency": 606,
+      "codebook_puf_pct": "0.103%"
+    },
+    "67": {
+      "base_drg_code": 67,
+      "description": "Bronchitis & asthma",
+      "codebook_description": "Bronchitis & asthma",
+      "included_ms_drg_codes": [
+        "202",
+        "203"
+      ],
+      "codebook_puf_frequency": 3736,
+      "codebook_puf_pct": "0.635%"
+    },
+    "68": {
+      "base_drg_code": 68,
+      "description": "Respiratory signs & symptoms",
+      "codebook_description": "Respiratory signs & symptoms",
+      "included_ms_drg_codes": [
+        "204"
+      ],
+      "codebook_puf_frequency": 995,
+      "codebook_puf_pct": "0.169%"
+    },
+    "69": {
+      "base_drg_code": 69,
+      "description": "Other respiratory system diagnoses",
+      "codebook_description": "Other respiratory system diagnoses",
+      "included_ms_drg_codes": [
+        "205",
+        "206"
+      ],
+      "codebook_puf_frequency": 1036,
+      "codebook_puf_pct": "0.176%"
+    },
+    "70": {
+      "base_drg_code": 70,
+      "description": "Respiratory system diagnosis w ventilator support 96+ hours",
+      "codebook_description": "Respiratory system diagnosis w ventilator support 96+ hours",
+      "included_ms_drg_codes": [
+        "207"
+      ],
+      "codebook_puf_frequency": 2667,
+      "codebook_puf_pct": "0.453%"
+    },
+    "71": {
+      "base_drg_code": 71,
+      "description": "Respiratory system diagnosis w ventilator support <96 hours",
+      "codebook_description": "Respiratory system diagnosis w ventilator support <96 hours",
+      "included_ms_drg_codes": [
+        "208"
+      ],
+      "codebook_puf_frequency": 4000,
+      "codebook_puf_pct": "0.680%"
+    },
+    "72": {
+      "base_drg_code": 72,
+      "description": "Cardiac valve & oth maj cardiothoracic proc w card cath",
+      "codebook_description": "Cardiac valve & oth maj cardiothoracic proc w card cath",
+      "included_ms_drg_codes": [
+        "216",
+        "217",
+        "218"
+      ],
+      "codebook_puf_frequency": 870,
+      "codebook_puf_pct": "0.148%"
+    },
+    "73": {
+      "base_drg_code": 73,
+      "description": "Cardiac valve & oth maj cardiothoracic proc w/o card cath",
+      "codebook_description": "Cardiac valve & oth maj cardiothoracic proc w/o card cath",
+      "included_ms_drg_codes": [
+        "219",
+        "220",
+        "221"
+      ],
+      "codebook_puf_frequency": 1578,
+      "codebook_puf_pct": "0.268%"
+    },
+    "74": {
+      "base_drg_code": 74,
+      "description": "Cardiac defib implant w cardiac cath w AMI/HF/shock",
+      "codebook_description": "Cardiac defib implant w cardiac cath w AMI/HF/shock",
+      "included_ms_drg_codes": [
+        "222",
+        "223"
+      ],
+      "codebook_puf_frequency": 322,
+      "codebook_puf_pct": "0.055%"
+    },
+    "75": {
+      "base_drg_code": 75,
+      "description": "Cardiac defib implant w cardiac cath w/o AMI/HF/shock",
+      "codebook_description": "Cardiac defib implant w cardiac cath w/o AMI/HF/shock",
+      "included_ms_drg_codes": [
+        "224",
+        "225"
+      ],
+      "codebook_puf_frequency": 354,
+      "codebook_puf_pct": "0.060%"
+    },
+    "76": {
+      "base_drg_code": 76,
+      "description": "Cardiac defibrillator implant w/o cardiac cath",
+      "codebook_description": "Cardiac defibrillator implant w/o cardiac cath",
+      "included_ms_drg_codes": [
+        "226",
+        "227"
+      ],
+      "codebook_puf_frequency": 1950,
+      "codebook_puf_pct": "0.331%"
+    },
+    "77": {
+      "base_drg_code": 77,
+      "description": "Other cardiothoracic procedures",
+      "codebook_description": "Other cardiothoracic procedures",
+      "included_ms_drg_codes": [
+        "228",
+        "229",
+        "230"
+      ],
+      "codebook_puf_frequency": 261,
+      "codebook_puf_pct": "0.044%"
+    },
+    "78": {
+      "base_drg_code": 78,
+      "description": "Coronary bypass w PTCA",
+      "codebook_description": "Coronary bypass w PTCA",
+      "included_ms_drg_codes": [
+        "231",
+        "232"
+      ],
+      "codebook_puf_frequency": 91,
+      "codebook_puf_pct": "0.015%"
+    },
+    "79": {
+      "base_drg_code": 79,
+      "description": "Coronary bypass w cardiac cath",
+      "codebook_description": "Coronary bypass w cardiac cath",
+      "included_ms_drg_codes": [
+        "233",
+        "234"
+      ],
+      "codebook_puf_frequency": 2247,
+      "codebook_puf_pct": "0.382%"
+    },
+    "80": {
+      "base_drg_code": 80,
+      "description": "Coronary bypass w/o cardiac cath",
+      "codebook_description": "Coronary bypass w/o cardiac cath",
+      "included_ms_drg_codes": [
+        "235",
+        "236"
+      ],
+      "codebook_puf_frequency": 1853,
+      "codebook_puf_pct": "0.315%"
+    },
+    "81": {
+      "base_drg_code": 81,
+      "description": "Major cardiovasc procedures",
+      "codebook_description": "Major cardiovasc procedures",
+      "included_ms_drg_codes": [
+        "237",
+        "238"
+      ],
+      "codebook_puf_frequency": 3128,
+      "codebook_puf_pct": "0.532%"
+    },
+    "82": {
+      "base_drg_code": 82,
+      "description": "Amputation for circ sys disorders exc upper limb & toe",
+      "codebook_description": "Amputation for circ sys disorders exc upper limb & toe",
+      "included_ms_drg_codes": [
+        "239",
+        "240",
+        "241"
+      ],
+      "codebook_puf_frequency": 1295,
+      "codebook_puf_pct": "0.220%"
+    },
+    "83": {
+      "base_drg_code": 83,
+      "description": "Permanent cardiac pacemaker implant",
+      "codebook_description": "Permanent cardiac pacemaker implant",
+      "included_ms_drg_codes": [
+        "242",
+        "243",
+        "244"
+      ],
+      "codebook_puf_frequency": 5603,
+      "codebook_puf_pct": "0.952%"
+    },
+    "84": {
+      "base_drg_code": 84,
+      "description": "AICD lead & generator procedures",
+      "codebook_description": "AICD lead & generator procedures",
+      "included_ms_drg_codes": [
+        "245"
+      ],
+      "codebook_puf_frequency": 238,
+      "codebook_puf_pct": "0.040%"
+    },
+    "85": {
+      "base_drg_code": 85,
+      "description": "Perc cardiovasc proc w drug-eluting stent w MCC",
+      "codebook_description": "Perc cardiovasc proc w drug-eluting stent w MCC",
+      "included_ms_drg_codes": [
+        "246",
+        "247"
+      ],
+      "codebook_puf_frequency": 9155,
+      "codebook_puf_pct": "1.556%"
+    },
+    "86": {
+      "base_drg_code": 86,
+      "description": "Perc cardiovasc proc w non-drug-eluting stent",
+      "codebook_description": "Perc cardiovasc proc w non-drug-eluting stent",
+      "included_ms_drg_codes": [
+        "248",
+        "249"
+      ],
+      "codebook_puf_frequency": 4086,
+      "codebook_puf_pct": "0.694%"
+    },
+    "87": {
+      "base_drg_code": 87,
+      "description": "Perc cardiovasc proc w/o coronary artery stent or AMI",
+      "codebook_description": "Perc cardiovasc proc w/o coronary artery stent or AMI",
+      "included_ms_drg_codes": [
+        "250",
+        "251"
+      ],
+      "codebook_puf_frequency": 2291,
+      "codebook_puf_pct": "0.389%"
+    },
+    "88": {
+      "base_drg_code": 88,
+      "description": "Other vascular procedures",
+      "codebook_description": "Other vascular procedures",
+      "included_ms_drg_codes": [
+        "252",
+        "253",
+        "254"
+      ],
+      "codebook_puf_frequency": 6636,
+      "codebook_puf_pct": "1.128%"
+    },
+    "89": {
+      "base_drg_code": 89,
+      "description": "Upper limb & toe amputation for circ system disorders",
+      "codebook_description": "Upper limb & toe amputation for circ system disorders",
+      "included_ms_drg_codes": [
+        "255",
+        "256",
+        "257"
+      ],
+      "codebook_puf_frequency": 333,
+      "codebook_puf_pct": "0.057%"
+    },
+    "90": {
+      "base_drg_code": 90,
+      "description": "Cardiac pacemaker device replacement",
+      "codebook_description": "Cardiac pacemaker device replacement",
+      "included_ms_drg_codes": [
+        "258",
+        "259"
+      ],
+      "codebook_puf_frequency": 317,
+      "codebook_puf_pct": "0.054%"
+    },
+    "91": {
+      "base_drg_code": 91,
+      "description": "Cardiac pacemaker revision except device replacement",
+      "codebook_description": "Cardiac pacemaker revision except device replacement",
+      "included_ms_drg_codes": [
+        "260",
+        "261",
+        "262"
+      ],
+      "codebook_puf_frequency": 433,
+      "codebook_puf_pct": "0.074%"
+    },
+    "92": {
+      "base_drg_code": 92,
+      "description": "Other circulatory system O.R. procedures",
+      "codebook_description": "Other circulatory system O.R. procedures",
+      "included_ms_drg_codes": [
+        "264"
+      ],
+      "codebook_puf_frequency": 1021,
+      "codebook_puf_pct": "0.174%"
+    },
+    "93": {
+      "base_drg_code": 93,
+      "description": "Acute myocardial infarction, discharged alive",
+      "codebook_description": "Acute myocardial infarction, discharged alive",
+      "included_ms_drg_codes": [
+        "280",
+        "281",
+        "282"
+      ],
+      "codebook_puf_frequency": 8268,
+      "codebook_puf_pct": "1.405%"
+    },
+    "94": {
+      "base_drg_code": 94,
+      "description": "Acute myocardial infarction, expired",
+      "codebook_description": "Acute myocardial infarction, expired",
+      "included_ms_drg_codes": [
+        "283",
+        "284",
+        "285"
+      ],
+      "codebook_puf_frequency": 710,
+      "codebook_puf_pct": "0.121%"
+    },
+    "95": {
+      "base_drg_code": 95,
+      "description": "Circulatory disorders except AMI, w card cath",
+      "codebook_description": "Circulatory disorders except AMI, w card cath",
+      "included_ms_drg_codes": [
+        "286",
+        "287"
+      ],
+      "codebook_puf_frequency": 8590,
+      "codebook_puf_pct": "1.460%"
+    },
+    "96": {
+      "base_drg_code": 96,
+      "description": "Acute & subacute endocarditis",
+      "codebook_description": "Acute & subacute endocarditis",
+      "included_ms_drg_codes": [
+        "288",
+        "289",
+        "290"
+      ],
+      "codebook_puf_frequency": 112,
+      "codebook_puf_pct": "0.019%"
+    },
+    "97": {
+      "base_drg_code": 97,
+      "description": "Heart failure & shock",
+      "codebook_description": "Heart failure & shock",
+      "included_ms_drg_codes": [
+        "291",
+        "292",
+        "293"
+      ],
+      "codebook_puf_frequency": 29374,
+      "codebook_puf_pct": "4.992%"
+    },
+    "98": {
+      "base_drg_code": 98,
+      "description": "Deep vein thrombophlebitis",
+      "codebook_description": "Deep vein thrombophlebitis",
+      "included_ms_drg_codes": [
+        "294",
+        "295"
+      ],
+      "codebook_puf_frequency": 72,
+      "codebook_puf_pct": "0.012%"
+    },
+    "99": {
+      "base_drg_code": 99,
+      "description": "Cardiac arrest, unexplained",
+      "codebook_description": "Cardiac arrest, unexplained",
+      "included_ms_drg_codes": [
+        "296",
+        "297",
+        "298"
+      ],
+      "codebook_puf_frequency": 90,
+      "codebook_puf_pct": "0.015%"
+    },
+    "100": {
+      "base_drg_code": 100,
+      "description": "Peripheral vascular disorders",
+      "codebook_description": "Peripheral vascular disorders",
+      "included_ms_drg_codes": [
+        "299",
+        "300",
+        "301"
+      ],
+      "codebook_puf_frequency": 4977,
+      "codebook_puf_pct": "0.846%"
+    },
+    "101": {
+      "base_drg_code": 101,
+      "description": "Atherosclerosis",
+      "codebook_description": "Atherosclerosis",
+      "included_ms_drg_codes": [
+        "302",
+        "303"
+      ],
+      "codebook_puf_frequency": 3175,
+      "codebook_puf_pct": "0.540%"
+    },
+    "102": {
+      "base_drg_code": 102,
+      "description": "Hypertension",
+      "codebook_description": "Hypertension",
+      "included_ms_drg_codes": [
+        "304",
+        "305"
+      ],
+      "codebook_puf_frequency": 1624,
+      "codebook_puf_pct": "0.276%"
+    },
+    "103": {
+      "base_drg_code": 103,
+      "description": "Cardiac congenital & valvular disorders",
+      "codebook_description": "Cardiac congenital & valvular disorders",
+      "included_ms_drg_codes": [
+        "306",
+        "307"
+      ],
+      "codebook_puf_frequency": 292,
+      "codebook_puf_pct": "0.050%"
+    },
+    "104": {
+      "base_drg_code": 104,
+      "description": "Cardiac arrhythmia & conduction disorders",
+      "codebook_description": "Cardiac arrhythmia & conduction disorders",
+      "included_ms_drg_codes": [
+        "308",
+        "309",
+        "310"
+      ],
+      "codebook_puf_frequency": 14695,
+      "codebook_puf_pct": "2.497%"
+    },
+    "105": {
+      "base_drg_code": 105,
+      "description": "Angina pectoris",
+      "codebook_description": "Angina pectoris",
+      "included_ms_drg_codes": [
+        "311"
+      ],
+      "codebook_puf_frequency": 879,
+      "codebook_puf_pct": "0.149%"
+    },
+    "106": {
+      "base_drg_code": 106,
+      "description": "Syncope & collapse",
+      "codebook_description": "Syncope & collapse",
+      "included_ms_drg_codes": [
+        "312"
+      ],
+      "codebook_puf_frequency": 8258,
+      "codebook_puf_pct": "1.403%"
+    },
+    "107": {
+      "base_drg_code": 107,
+      "description": "Chest pain",
+      "codebook_description": "Chest pain",
+      "included_ms_drg_codes": [
+        "313"
+      ],
+      "codebook_puf_frequency": 9542,
+      "codebook_puf_pct": "1.622%"
+    },
+    "108": {
+      "base_drg_code": 108,
+      "description": "Other circulatory system diagnoses",
+      "codebook_description": "Other circulatory system diagnoses",
+      "included_ms_drg_codes": [
+        "314",
+        "315",
+        "316"
+      ],
+      "codebook_puf_frequency": 5306,
+      "codebook_puf_pct": "0.902%"
+    },
+    "109": {
+      "base_drg_code": 109,
+      "description": "Stomach, esophageal & duodenal proc",
+      "codebook_description": "Stomach, esophageal & duodenal proc",
+      "included_ms_drg_codes": [
+        "326",
+        "327",
+        "328"
+      ],
+      "codebook_puf_frequency": 1318,
+      "codebook_puf_pct": "0.224%"
+    },
+    "110": {
+      "base_drg_code": 110,
+      "description": "Major small & large bowel procedures",
+      "codebook_description": "Major small & large bowel procedures",
+      "included_ms_drg_codes": [
+        "329",
+        "330",
+        "331"
+      ],
+      "codebook_puf_frequency": 6846,
+      "codebook_puf_pct": "1.163%"
+    },
+    "111": {
+      "base_drg_code": 111,
+      "description": "Rectal resection",
+      "codebook_description": "Rectal resection",
+      "included_ms_drg_codes": [
+        "332",
+        "333",
+        "334"
+      ],
+      "codebook_puf_frequency": 517,
+      "codebook_puf_pct": "0.088%"
+    },
+    "112": {
+      "base_drg_code": 112,
+      "description": "Peritoneal adhesiolysis",
+      "codebook_description": "Peritoneal adhesiolysis",
+      "included_ms_drg_codes": [
+        "335",
+        "336",
+        "337"
+      ],
+      "codebook_puf_frequency": 1365,
+      "codebook_puf_pct": "0.232%"
+    },
+    "113": {
+      "base_drg_code": 113,
+      "description": "Appendectomy w complicated principal diag",
+      "codebook_description": "Appendectomy w complicated principal diag",
+      "included_ms_drg_codes": [
+        "338",
+        "339",
+        "340"
+      ],
+      "codebook_puf_frequency": 414,
+      "codebook_puf_pct": "0.070%"
+    },
+    "114": {
+      "base_drg_code": 114,
+      "description": "Appendectomy w/o complicated principal diag",
+      "codebook_description": "Appendectomy w/o complicated principal diag",
+      "included_ms_drg_codes": [
+        "341",
+        "342",
+        "343"
+      ],
+      "codebook_puf_frequency": 499,
+      "codebook_puf_pct": "0.085%"
+    },
+    "115": {
+      "base_drg_code": 115,
+      "description": "Minor small & large bowel procedures",
+      "codebook_description": "Minor small & large bowel procedures",
+      "included_ms_drg_codes": [
+        "344",
+        "345",
+        "346"
+      ],
+      "codebook_puf_frequency": 270,
+      "codebook_puf_pct": "0.046%"
+    },
+    "116": {
+      "base_drg_code": 116,
+      "description": "Anal & stomal procedures",
+      "codebook_description": "Anal & stomal procedures",
+      "included_ms_drg_codes": [
+        "347",
+        "348",
+        "349"
+      ],
+      "codebook_puf_frequency": 424,
+      "codebook_puf_pct": "0.072%"
+    },
+    "117": {
+      "base_drg_code": 117,
+      "description": "Inguinal & femoral hernia procedures",
+      "codebook_description": "Inguinal & femoral hernia procedures",
+      "included_ms_drg_codes": [
+        "350",
+        "351",
+        "352"
+      ],
+      "codebook_puf_frequency": 643,
+      "codebook_puf_pct": "0.109%"
+    },
+    "118": {
+      "base_drg_code": 118,
+      "description": "Hernia procedures except inguinal & femoral",
+      "codebook_description": "Hernia procedures except inguinal & femoral",
+      "included_ms_drg_codes": [
+        "353",
+        "354",
+        "355"
+      ],
+      "codebook_puf_frequency": 1309,
+      "codebook_puf_pct": "0.222%"
+    },
+    "119": {
+      "base_drg_code": 119,
+      "description": "Other digestive system O.R. procedures",
+      "codebook_description": "Other digestive system O.R. procedures",
+      "included_ms_drg_codes": [
+        "356",
+        "357",
+        "358"
+      ],
+      "codebook_puf_frequency": 721,
+      "codebook_puf_pct": "0.123%"
+    },
+    "120": {
+      "base_drg_code": 120,
+      "description": "Major esophageal disorders",
+      "codebook_description": "Major esophageal disorders",
+      "included_ms_drg_codes": [
+        "368",
+        "369",
+        "370"
+      ],
+      "codebook_puf_frequency": 390,
+      "codebook_puf_pct": "0.066%"
+    },
+    "121": {
+      "base_drg_code": 121,
+      "description": "Major gastrointestinal disorders & peritoneal infections",
+      "codebook_description": "Major gastrointestinal disorders & peritoneal infections",
+      "included_ms_drg_codes": [
+        "371",
+        "372",
+        "373"
+      ],
+      "codebook_puf_frequency": 3320,
+      "codebook_puf_pct": "0.564%"
+    },
+    "122": {
+      "base_drg_code": 122,
+      "description": "Digestive malignancy",
+      "codebook_description": "Digestive malignancy",
+      "included_ms_drg_codes": [
+        "374",
+        "375",
+        "376"
+      ],
+      "codebook_puf_frequency": 1147,
+      "codebook_puf_pct": "0.195%"
+    },
+    "123": {
+      "base_drg_code": 123,
+      "description": "G.I. hemorrhage",
+      "codebook_description": "G.I. hemorrhage",
+      "included_ms_drg_codes": [
+        "377",
+        "378",
+        "379"
+      ],
+      "codebook_puf_frequency": 12464,
+      "codebook_puf_pct": "2.118%"
+    },
+    "124": {
+      "base_drg_code": 124,
+      "description": "Complicated peptic ulcer",
+      "codebook_description": "Complicated peptic ulcer",
+      "included_ms_drg_codes": [
+        "380",
+        "381",
+        "382"
+      ],
+      "codebook_puf_frequency": 434,
+      "codebook_puf_pct": "0.074%"
+    },
+    "125": {
+      "base_drg_code": 125,
+      "description": "Uncomplicated peptic ulcer",
+      "codebook_description": "Uncomplicated peptic ulcer",
+      "included_ms_drg_codes": [
+        "383",
+        "384"
+      ],
+      "codebook_puf_frequency": 365,
+      "codebook_puf_pct": "0.062%"
+    },
+    "126": {
+      "base_drg_code": 126,
+      "description": "Inflammatory bowel disease",
+      "codebook_description": "Inflammatory bowel disease",
+      "included_ms_drg_codes": [
+        "385",
+        "386",
+        "387"
+      ],
+      "codebook_puf_frequency": 660,
+      "codebook_puf_pct": "0.112%"
+    },
+    "127": {
+      "base_drg_code": 127,
+      "description": "G.I. obstruction",
+      "codebook_description": "G.I. obstruction",
+      "included_ms_drg_codes": [
+        "388",
+        "389",
+        "390"
+      ],
+      "codebook_puf_frequency": 5849,
+      "codebook_puf_pct": "0.994%"
+    },
+    "128": {
+      "base_drg_code": 128,
+      "description": "Esophagitis, gastroent & misc digest disorders",
+      "codebook_description": "Esophagitis, gastroent & misc digest disorders",
+      "included_ms_drg_codes": [
+        "391",
+        "392"
+      ],
+      "codebook_puf_frequency": 15226,
+      "codebook_puf_pct": "2.588%"
+    },
+    "129": {
+      "base_drg_code": 129,
+      "description": "Other digestive system diagnoses",
+      "codebook_description": "Other digestive system diagnoses",
+      "included_ms_drg_codes": [
+        "393",
+        "394",
+        "395"
+      ],
+      "codebook_puf_frequency": 4248,
+      "codebook_puf_pct": "0.722%"
+    },
+    "130": {
+      "base_drg_code": 130,
+      "description": "Pancreas, liver & shunt procedures",
+      "codebook_description": "Pancreas, liver & shunt procedures",
+      "included_ms_drg_codes": [
+        "405",
+        "406",
+        "407"
+      ],
+      "codebook_puf_frequency": 509,
+      "codebook_puf_pct": "0.087%"
+    },
+    "131": {
+      "base_drg_code": 131,
+      "description": "Biliary tract proc except only cholecyst w or w/o c.d.e.",
+      "codebook_description": "Biliary tract proc except only cholecyst w or w/o c.d.e.",
+      "included_ms_drg_codes": [
+        "408",
+        "409",
+        "410"
+      ],
+      "codebook_puf_frequency": 159,
+      "codebook_puf_pct": "0.027%"
+    },
+    "132": {
+      "base_drg_code": 132,
+      "description": "Cholecystectomy w c.d.e.",
+      "codebook_description": "Cholecystectomy w c.d.e.",
+      "included_ms_drg_codes": [
+        "411",
+        "412",
+        "413"
+      ],
+      "codebook_puf_frequency": 104,
+      "codebook_puf_pct": "0.018%"
+    },
+    "133": {
+      "base_drg_code": 133,
+      "description": "Cholecystectomy except by laparoscope w/o c.d.e.",
+      "codebook_description": "Cholecystectomy except by laparoscope w/o c.d.e.",
+      "included_ms_drg_codes": [
+        "414",
+        "415",
+        "416"
+      ],
+      "codebook_puf_frequency": 813,
+      "codebook_puf_pct": "0.138%"
+    },
+    "134": {
+      "base_drg_code": 134,
+      "description": "Laparoscopic cholecystectomy w/o c.d.e.",
+      "codebook_description": "Laparoscopic cholecystectomy w/o c.d.e.",
+      "included_ms_drg_codes": [
+        "417",
+        "418",
+        "419"
+      ],
+      "codebook_puf_frequency": 3719,
+      "codebook_puf_pct": "0.632%"
+    },
+    "135": {
+      "base_drg_code": 135,
+      "description": "Hepatobiliary diagnostic procedures",
+      "codebook_description": "Hepatobiliary diagnostic procedures",
+      "included_ms_drg_codes": [
+        "420",
+        "421",
+        "422"
+      ],
+      "codebook_puf_frequency": 8,
+      "codebook_puf_pct": "0.001%"
+    },
+    "136": {
+      "base_drg_code": 136,
+      "description": "Other hepatobiliary or pancreas O.R. procedures",
+      "codebook_description": "Other hepatobiliary or pancreas O.R. procedures",
+      "included_ms_drg_codes": [
+        "423",
+        "424",
+        "425"
+      ],
+      "codebook_puf_frequency": 10,
+      "codebook_puf_pct": "0.002%"
+    },
+    "137": {
+      "base_drg_code": 137,
+      "description": "Cirrhosis & alcoholic hepatitis",
+      "codebook_description": "Cirrhosis & alcoholic hepatitis",
+      "included_ms_drg_codes": [
+        "432",
+        "433",
+        "434"
+      ],
+      "codebook_puf_frequency": 923,
+      "codebook_puf_pct": "0.157%"
+    },
+    "138": {
+      "base_drg_code": 138,
+      "description": "Malignancy of hepatobiliary system or pancreas",
+      "codebook_description": "Malignancy of hepatobiliary system or pancreas",
+      "included_ms_drg_codes": [
+        "435",
+        "436",
+        "437"
+      ],
+      "codebook_puf_frequency": 1085,
+      "codebook_puf_pct": "0.184%"
+    },
+    "139": {
+      "base_drg_code": 139,
+      "description": "Disorders of pancreas except malignancy",
+      "codebook_description": "Disorders of pancreas except malignancy",
+      "included_ms_drg_codes": [
+        "438",
+        "439",
+        "440"
+      ],
+      "codebook_puf_frequency": 3001,
+      "codebook_puf_pct": "0.510%"
+    },
+    "140": {
+      "base_drg_code": 140,
+      "description": "Disorders of liver except malig,cirr,alc hepa",
+      "codebook_description": "Disorders of liver except malig,cirr,alc hepa",
+      "included_ms_drg_codes": [
+        "441",
+        "442",
+        "443"
+      ],
+      "codebook_puf_frequency": 1397,
+      "codebook_puf_pct": "0.237%"
+    },
+    "141": {
+      "base_drg_code": 141,
+      "description": "Disorders of the biliary tract",
+      "codebook_description": "Disorders of the biliary tract",
+      "included_ms_drg_codes": [
+        "444",
+        "445",
+        "446"
+      ],
+      "codebook_puf_frequency": 2004,
+      "codebook_puf_pct": "0.341%"
+    },
+    "142": {
+      "base_drg_code": 142,
+      "description": "Combined anterior/posterior spinal fusion",
+      "codebook_description": "Combined anterior/posterior spinal fusion",
+      "included_ms_drg_codes": [
+        "453",
+        "454",
+        "455"
+      ],
+      "codebook_puf_frequency": 281,
+      "codebook_puf_pct": "0.048%"
+    },
+    "143": {
+      "base_drg_code": 143,
+      "description": "Spinal fus exc cerv w spinal curv/malig/infec or 9+ fus",
+      "codebook_description": "Spinal fus exc cerv w spinal curv/malig/infec or 9+ fus",
+      "included_ms_drg_codes": [
+        "456",
+        "457",
+        "458"
+      ],
+      "codebook_puf_frequency": 263,
+      "codebook_puf_pct": "0.045%"
+    },
+    "144": {
+      "base_drg_code": 144,
+      "description": "Spinal fusion except cervical",
+      "codebook_description": "Spinal fusion except cervical",
+      "included_ms_drg_codes": [
+        "459",
+        "460"
+      ],
+      "codebook_puf_frequency": 3177,
+      "codebook_puf_pct": "0.540%"
+    },
+    "145": {
+      "base_drg_code": 145,
+      "description": "Bilateral or multiple major joint procs of lower extremity",
+      "codebook_description": "Bilateral or multiple major joint procs of lower extremity",
+      "included_ms_drg_codes": [
+        "461",
+        "462"
+      ],
+      "codebook_puf_frequency": 614,
+      "codebook_puf_pct": "0.104%"
+    },
+    "146": {
+      "base_drg_code": 146,
+      "description": "Wnd debrid & skn grft exc hand, for musculo-conn tiss dis",
+      "codebook_description": "Wnd debrid & skn grft exc hand, for musculo- conn tiss dis",
+      "included_ms_drg_codes": [
+        "463",
+        "464",
+        "465"
+      ],
+      "codebook_puf_frequency": 613,
+      "codebook_puf_pct": "0.104%"
+    },
+    "147": {
+      "base_drg_code": 147,
+      "description": "Revision of hip or knee replacement",
+      "codebook_description": "Revision of hip or knee replacement",
+      "included_ms_drg_codes": [
+        "466",
+        "467",
+        "468"
+      ],
+      "codebook_puf_frequency": 2057,
+      "codebook_puf_pct": "0.350%"
+    },
+    "148": {
+      "base_drg_code": 148,
+      "description": "Major joint replacement or reattachment of lower extremity",
+      "codebook_description": "Major joint replacement or reattachment of lower extremity",
+      "included_ms_drg_codes": [
+        "469",
+        "470"
+      ],
+      "codebook_puf_frequency": 23111,
+      "codebook_puf_pct": "3.928%"
+    },
+    "149": {
+      "base_drg_code": 149,
+      "description": "Cervical spinal fusion",
+      "codebook_description": "Cervical spinal fusion",
+      "included_ms_drg_codes": [
+        "471",
+        "472",
+        "473"
+      ],
+      "codebook_puf_frequency": 1634,
+      "codebook_puf_pct": "0.278%"
+    },
+    "150": {
+      "base_drg_code": 150,
+      "description": "Amputation for musculoskeletal sys & conn tissue dis",
+      "codebook_description": "Amputation for musculoskeletal sys & conn tissue dis",
+      "included_ms_drg_codes": [
+        "474",
+        "475",
+        "476"
+      ],
+      "codebook_puf_frequency": 364,
+      "codebook_puf_pct": "0.062%"
+    },
+    "151": {
+      "base_drg_code": 151,
+      "description": "Biopsies of musculoskeletal system & connective tissue",
+      "codebook_description": "Biopsies of musculoskeletal system & connective tissue",
+      "included_ms_drg_codes": [
+        "477",
+        "478",
+        "479"
+      ],
+      "codebook_puf_frequency": 993,
+      "codebook_puf_pct": "0.169%"
+    },
+    "152": {
+      "base_drg_code": 152,
+      "description": "Hip & femur procedures except major joint",
+      "codebook_description": "Hip & femur procedures except major joint",
+      "included_ms_drg_codes": [
+        "480",
+        "481",
+        "482"
+      ],
+      "codebook_puf_frequency": 7138,
+      "codebook_puf_pct": "1.213%"
+    },
+    "153": {
+      "base_drg_code": 153,
+      "description": "Major joint & limb reattachment proc of upper extremity",
+      "codebook_description": "Major joint & limb reattachment proc of upper extremity",
+      "included_ms_drg_codes": [
+        "483",
+        "484"
+      ],
+      "codebook_puf_frequency": 1432,
+      "codebook_puf_pct": "0.243%"
+    },
+    "154": {
+      "base_drg_code": 154,
+      "description": "Knee procedures w pdx of infection",
+      "codebook_description": "Knee procedures w pdx of infection",
+      "included_ms_drg_codes": [
+        "485",
+        "486",
+        "487"
+      ],
+      "codebook_puf_frequency": 201,
+      "codebook_puf_pct": "0.034%"
+    },
+    "155": {
+      "base_drg_code": 155,
+      "description": "Knee procedures w/o pdx of infection",
+      "codebook_description": "Knee procedures w/o pdx of infection",
+      "included_ms_drg_codes": [
+        "488",
+        "489"
+      ],
+      "codebook_puf_frequency": 318,
+      "codebook_puf_pct": "0.054%"
+    },
+    "156": {
+      "base_drg_code": 156,
+      "description": "Back & neck proc exc spinal fusion",
+      "codebook_description": "Back & neck proc exc spinal fusion",
+      "included_ms_drg_codes": [
+        "490",
+        "491"
+      ],
+      "codebook_puf_frequency": 3596,
+      "codebook_puf_pct": "0.611%"
+    },
+    "157": {
+      "base_drg_code": 157,
+      "description": "Lower extrem & humer proc except hip,foot,femur",
+      "codebook_description": "Lower extrem & humer proc except hip,foot,femur",
+      "included_ms_drg_codes": [
+        "492",
+        "493",
+        "494"
+      ],
+      "codebook_puf_frequency": 2469,
+      "codebook_puf_pct": "0.420%"
+    },
+    "158": {
+      "base_drg_code": 158,
+      "description": "Local excision & removal int fix devices exc hip & femur",
+      "codebook_description": "Local excision & removal int fix devices exc hip & femur",
+      "included_ms_drg_codes": [
+        "495",
+        "496",
+        "497"
+      ],
+      "codebook_puf_frequency": 636,
+      "codebook_puf_pct": "0.108%"
+    },
+    "159": {
+      "base_drg_code": 159,
+      "description": "Local excision & removal int fix devices of hip & femur",
+      "codebook_description": "Local excision & removal int fix devices of hip & femur",
+      "included_ms_drg_codes": [
+        "498",
+        "499"
+      ],
+      "codebook_puf_frequency": 39,
+      "codebook_puf_pct": "0.007%"
+    },
+    "160": {
+      "base_drg_code": 160,
+      "description": "Soft tissue procedures",
+      "codebook_description": "Soft tissue procedures",
+      "included_ms_drg_codes": [
+        "500",
+        "501",
+        "502"
+      ],
+      "codebook_puf_frequency": 583,
+      "codebook_puf_pct": "0.099%"
+    },
+    "161": {
+      "base_drg_code": 161,
+      "description": "Foot procedures",
+      "codebook_description": "Foot procedures",
+      "included_ms_drg_codes": [
+        "503",
+        "504",
+        "505"
+      ],
+      "codebook_puf_frequency": 142,
+      "codebook_puf_pct": "0.024%"
+    },
+    "162": {
+      "base_drg_code": 162,
+      "description": "Major thumb or joint procedures",
+      "codebook_description": "Major thumb or joint procedures",
+      "included_ms_drg_codes": [
+        "506"
+      ],
+      "codebook_puf_frequency": 4,
+      "codebook_puf_pct": "0.001%"
+    },
+    "163": {
+      "base_drg_code": 163,
+      "description": "Major shoulder or elbow joint procedures",
+      "codebook_description": "Major shoulder or elbow joint procedures",
+      "included_ms_drg_codes": [
+        "507",
+        "508"
+      ],
+      "codebook_puf_frequency": 118,
+      "codebook_puf_pct": "0.020%"
+    },
+    "164": {
+      "base_drg_code": 164,
+      "description": "Shoulder,elbow or forearm proc,exc major joint proc",
+      "codebook_description": "Shoulder,elbow or forearm proc,exc major joint proc",
+      "included_ms_drg_codes": [
+        "510",
+        "511",
+        "512"
+      ],
+      "codebook_puf_frequency": 700,
+      "codebook_puf_pct": "0.119%"
+    },
+    "165": {
+      "base_drg_code": 165,
+      "description": "Hand or wrist proc, except major thumb or joint proc",
+      "codebook_description": "Hand or wrist proc, except major thumb or joint proc",
+      "included_ms_drg_codes": [
+        "513",
+        "514"
+      ],
+      "codebook_puf_frequency": 11,
+      "codebook_puf_pct": "0.002%"
+    },
+    "166": {
+      "base_drg_code": 166,
+      "description": "Other musculoskelet sys & conn tiss O.R. proc",
+      "codebook_description": "Other musculoskelet sys & conn tiss O.R. proc",
+      "included_ms_drg_codes": [
+        "515",
+        "516",
+        "517"
+      ],
+      "codebook_puf_frequency": 1238,
+      "codebook_puf_pct": "0.210%"
+    },
+    "167": {
+      "base_drg_code": 167,
+      "description": "Fractures of femur",
+      "codebook_description": "Fractures of femur",
+      "included_ms_drg_codes": [
+        "533",
+        "534"
+      ],
+      "codebook_puf_frequency": 114,
+      "codebook_puf_pct": "0.019%"
+    },
+    "168": {
+      "base_drg_code": 168,
+      "description": "Fractures of hip & pelvis",
+      "codebook_description": "Fractures of hip & pelvis",
+      "included_ms_drg_codes": [
+        "535",
+        "536"
+      ],
+      "codebook_puf_frequency": 2058,
+      "codebook_puf_pct": "0.350%"
+    },
+    "169": {
+      "base_drg_code": 169,
+      "description": "Sprains, strains, & dislocations of hip, pelvis & thigh",
+      "codebook_description": "Sprains, strains, & dislocations of hip, pelvis & thigh",
+      "included_ms_drg_codes": [
+        "537",
+        "538"
+      ],
+      "codebook_puf_frequency": 43,
+      "codebook_puf_pct": "0.007%"
+    },
+    "170": {
+      "base_drg_code": 170,
+      "description": "Osteomyelitis",
+      "codebook_description": "Osteomyelitis",
+      "included_ms_drg_codes": [
+        "539",
+        "540",
+        "541"
+      ],
+      "codebook_puf_frequency": 458,
+      "codebook_puf_pct": "0.078%"
+    },
+    "171": {
+      "base_drg_code": 171,
+      "description": "Pathological fractures & musculoskelet & conn tiss malig",
+      "codebook_description": "Pathological fractures & musculoskelet & conn tiss malig",
+      "included_ms_drg_codes": [
+        "542",
+        "543",
+        "544"
+      ],
+      "codebook_puf_frequency": 1274,
+      "codebook_puf_pct": "0.217%"
+    },
+    "172": {
+      "base_drg_code": 172,
+      "description": "Connective tissue disorders",
+      "codebook_description": "Connective tissue disorders",
+      "included_ms_drg_codes": [
+        "545",
+        "546",
+        "547"
+      ],
+      "codebook_puf_frequency": 406,
+      "codebook_puf_pct": "0.069%"
+    },
+    "173": {
+      "base_drg_code": 173,
+      "description": "Septic arthritis",
+      "codebook_description": "Septic arthritis",
+      "included_ms_drg_codes": [
+        "548",
+        "549",
+        "550"
+      ],
+      "codebook_puf_frequency": 31,
+      "codebook_puf_pct": "0.005%"
+    },
+    "174": {
+      "base_drg_code": 174,
+      "description": "Medical back problems",
+      "codebook_description": "Medical back problems",
+      "included_ms_drg_codes": [
+        "551",
+        "552"
+      ],
+      "codebook_puf_frequency": 4532,
+      "codebook_puf_pct": "0.770%"
+    },
+    "175": {
+      "base_drg_code": 175,
+      "description": "Bone diseases & arthropathies",
+      "codebook_description": "Bone diseases & arthropathies",
+      "included_ms_drg_codes": [
+        "553",
+        "554"
+      ],
+      "codebook_puf_frequency": 1141,
+      "codebook_puf_pct": "0.194%"
+    },
+    "176": {
+      "base_drg_code": 176,
+      "description": "Signs & symptoms of musculoskeletal system & conn tissue",
+      "codebook_description": "Signs & symptoms of musculoskeletal system & conn tissue",
+      "included_ms_drg_codes": [
+        "555",
+        "556"
+      ],
+      "codebook_puf_frequency": 823,
+      "codebook_puf_pct": "0.140%"
+    },
+    "177": {
+      "base_drg_code": 177,
+      "description": "Tendonitis, myositis & bursitis",
+      "codebook_description": "Tendonitis, myositis & bursitis",
+      "included_ms_drg_codes": [
+        "557",
+        "558"
+      ],
+      "codebook_puf_frequency": 884,
+      "codebook_puf_pct": "0.150%"
+    },
+    "178": {
+      "base_drg_code": 178,
+      "description": "Aftercare, musculoskeletal system & connective tissue",
+      "codebook_description": "Aftercare, musculoskeletal system & connective tissue",
+      "included_ms_drg_codes": [
+        "559",
+        "560",
+        "561"
+      ],
+      "codebook_puf_frequency": 742,
+      "codebook_puf_pct": "0.126%"
+    },
+    "179": {
+      "base_drg_code": 179,
+      "description": "Fx, sprn, strn & disl except femur, hip, pelvis & thigh",
+      "codebook_description": "Fx, sprn, strn & disl except femur, hip, pelvis & thigh",
+      "included_ms_drg_codes": [
+        "562",
+        "563"
+      ],
+      "codebook_puf_frequency": 1861,
+      "codebook_puf_pct": "0.316%"
+    },
+    "180": {
+      "base_drg_code": 180,
+      "description": "Other musculoskeletal sys & connective tissue diagnoses",
+      "codebook_description": "Other musculoskeletal sys & connective tissue diagnoses",
+      "included_ms_drg_codes": [
+        "564",
+        "565",
+        "566"
+      ],
+      "codebook_puf_frequency": 239,
+      "codebook_puf_pct": "0.041%"
+    },
+    "181": {
+      "base_drg_code": 181,
+      "description": "Skin graft &/or debrid for skn ulcer or cellulitis",
+      "codebook_description": "Skin graft &/or debrid for skn ulcer or cellulitis",
+      "included_ms_drg_codes": [
+        "573",
+        "574",
+        "575"
+      ],
+      "codebook_puf_frequency": 1137,
+      "codebook_puf_pct": "0.193%"
+    },
+    "182": {
+      "base_drg_code": 182,
+      "description": "Skin graft &/or debrid exc for skin ulcer or cellulitis",
+      "codebook_description": "Skin graft &/or debrid exc for skin ulcer or cellulitis",
+      "included_ms_drg_codes": [
+        "576",
+        "577",
+        "578"
+      ],
+      "codebook_puf_frequency": 240,
+      "codebook_puf_pct": "0.041%"
+    },
+    "183": {
+      "base_drg_code": 183,
+      "description": "Other skin, subcut tiss & breast proc",
+      "codebook_description": "Other skin, subcut tiss & breast proc",
+      "included_ms_drg_codes": [
+        "579",
+        "580",
+        "581"
+      ],
+      "codebook_puf_frequency": 1135,
+      "codebook_puf_pct": "0.193%"
+    },
+    "184": {
+      "base_drg_code": 184,
+      "description": "Mastectomy for malignancy",
+      "codebook_description": "Mastectomy for malignancy",
+      "included_ms_drg_codes": [
+        "582",
+        "583"
+      ],
+      "codebook_puf_frequency": 671,
+      "codebook_puf_pct": "0.114%"
+    },
+    "185": {
+      "base_drg_code": 185,
+      "description": "Breast biopsy, local excision & other breast procedures",
+      "codebook_description": "Breast biopsy, local excision & other breast procedures",
+      "included_ms_drg_codes": [
+        "584",
+        "585"
+      ],
+      "codebook_puf_frequency": 76,
+      "codebook_puf_pct": "0.013%"
+    },
+    "186": {
+      "base_drg_code": 186,
+      "description": "Skin ulcers",
+      "codebook_description": "Skin ulcers",
+      "included_ms_drg_codes": [
+        "592",
+        "593",
+        "594"
+      ],
+      "codebook_puf_frequency": 1144,
+      "codebook_puf_pct": "0.194%"
+    },
+    "187": {
+      "base_drg_code": 187,
+      "description": "Major skin disorders",
+      "codebook_description": "Major skin disorders",
+      "included_ms_drg_codes": [
+        "595",
+        "596"
+      ],
+      "codebook_puf_frequency": 218,
+      "codebook_puf_pct": "0.037%"
+    },
+    "188": {
+      "base_drg_code": 188,
+      "description": "Malignant breast disorders",
+      "codebook_description": "Malignant breast disorders",
+      "included_ms_drg_codes": [
+        "597",
+        "598",
+        "599"
+      ],
+      "codebook_puf_frequency": 42,
+      "codebook_puf_pct": "0.007%"
+    },
+    "189": {
+      "base_drg_code": 189,
+      "description": "Non-malignant breast disorders",
+      "codebook_description": "Non-malignant breast disorders",
+      "included_ms_drg_codes": [
+        "600",
+        "601"
+      ],
+      "codebook_puf_frequency": 37,
+      "codebook_puf_pct": "0.006%"
+    },
+    "190": {
+      "base_drg_code": 190,
+      "description": "Cellulitis",
+      "codebook_description": "Cellulitis",
+      "included_ms_drg_codes": [
+        "602",
+        "603"
+      ],
+      "codebook_puf_frequency": 8285,
+      "codebook_puf_pct": "1.408%"
+    },
+    "191": {
+      "base_drg_code": 191,
+      "description": "Trauma to the skin, subcut tiss & breast",
+      "codebook_description": "Trauma to the skin, subcut tiss & breast",
+      "included_ms_drg_codes": [
+        "604",
+        "605"
+      ],
+      "codebook_puf_frequency": 991,
+      "codebook_puf_pct": "0.168%"
+    },
+    "192": {
+      "base_drg_code": 192,
+      "description": "Minor skin disorders",
+      "codebook_description": "Minor skin disorders",
+      "included_ms_drg_codes": [
+        "606",
+        "607"
+      ],
+      "codebook_puf_frequency": 299,
+      "codebook_puf_pct": "0.051%"
+    },
+    "193": {
+      "base_drg_code": 193,
+      "description": "Adrenal & pituitary procedures",
+      "codebook_description": "Adrenal & pituitary procedures",
+      "included_ms_drg_codes": [
+        "614",
+        "615"
+      ],
+      "codebook_puf_frequency": 140,
+      "codebook_puf_pct": "0.024%"
+    },
+    "194": {
+      "base_drg_code": 194,
+      "description": "Amputat of lower limb for endocrine,nutrit,& metabol dis",
+      "codebook_description": "Amputat of lower limb for endocrine,nutrit,& metabol dis",
+      "included_ms_drg_codes": [
+        "616",
+        "617",
+        "618"
+      ],
+      "codebook_puf_frequency": 391,
+      "codebook_puf_pct": "0.066%"
+    },
+    "195": {
+      "base_drg_code": 195,
+      "description": "O.R. procedures for obesity",
+      "codebook_description": "O.R. procedures for obesity",
+      "included_ms_drg_codes": [
+        "619",
+        "620",
+        "621"
+      ],
+      "codebook_puf_frequency": 649,
+      "codebook_puf_pct": "0.110%"
+    },
+    "196": {
+      "base_drg_code": 196,
+      "description": "Skin grafts & wound debrid for endoc, nutrit & metab dis",
+      "codebook_description": "Skin grafts & wound debrid for endoc, nutrit & metab dis",
+      "included_ms_drg_codes": [
+        "622",
+        "623",
+        "624"
+      ],
+      "codebook_puf_frequency": 205,
+      "codebook_puf_pct": "0.035%"
+    },
+    "197": {
+      "base_drg_code": 197,
+      "description": "Thyroid, parathyroid & thyroglossal procedures",
+      "codebook_description": "Thyroid, parathyroid & thyroglossal procedures",
+      "included_ms_drg_codes": [
+        "625",
+        "626",
+        "627"
+      ],
+      "codebook_puf_frequency": 897,
+      "codebook_puf_pct": "0.152%"
+    },
+    "198": {
+      "base_drg_code": 198,
+      "description": "Other endocrine, nutrit & metab O.R. proc",
+      "codebook_description": "Other endocrine, nutrit & metab O.R. proc",
+      "included_ms_drg_codes": [
+        "628",
+        "629",
+        "630"
+      ],
+      "codebook_puf_frequency": 246,
+      "codebook_puf_pct": "0.042%"
+    },
+    "199": {
+      "base_drg_code": 199,
+      "description": "Diabetes",
+      "codebook_description": "Diabetes",
+      "included_ms_drg_codes": [
+        "637",
+        "638",
+        "639"
+      ],
+      "codebook_puf_frequency": 4938,
+      "codebook_puf_pct": "0.839%"
+    },
+    "200": {
+      "base_drg_code": 200,
+      "description": "Nutritional & misc metabolic disorders",
+      "codebook_description": "Nutritional & misc metabolic disorders",
+      "included_ms_drg_codes": [
+        "640",
+        "641"
+      ],
+      "codebook_puf_frequency": 12891,
+      "codebook_puf_pct": "2.191%"
+    },
+    "201": {
+      "base_drg_code": 201,
+      "description": "Inborn errors of metabolism",
+      "codebook_description": "Inborn errors of metabolism",
+      "included_ms_drg_codes": [
+        "642"
+      ],
+      "codebook_puf_frequency": 32,
+      "codebook_puf_pct": "0.005%"
+    },
+    "202": {
+      "base_drg_code": 202,
+      "description": "Endocrine disorders",
+      "codebook_description": "Endocrine disorders",
+      "included_ms_drg_codes": [
+        "643",
+        "644",
+        "645"
+      ],
+      "codebook_puf_frequency": 1010,
+      "codebook_puf_pct": "0.172%"
+    },
+    "203": {
+      "base_drg_code": 203,
+      "description": "Kidney transplant",
+      "codebook_description": "Kidney transplant",
+      "included_ms_drg_codes": [
+        "652"
+      ],
+      "codebook_puf_frequency": 484,
+      "codebook_puf_pct": "0.082%"
+    },
+    "204": {
+      "base_drg_code": 204,
+      "description": "Major bladder procedures",
+      "codebook_description": "Major bladder procedures",
+      "included_ms_drg_codes": [
+        "653",
+        "654",
+        "655"
+      ],
+      "codebook_puf_frequency": 352,
+      "codebook_puf_pct": "0.060%"
+    },
+    "205": {
+      "base_drg_code": 205,
+      "description": "Kidney & ureter procedures for neoplasm",
+      "codebook_description": "Kidney & ureter procedures for neoplasm",
+      "included_ms_drg_codes": [
+        "656",
+        "657",
+        "658"
+      ],
+      "codebook_puf_frequency": 904,
+      "codebook_puf_pct": "0.154%"
+    },
+    "206": {
+      "base_drg_code": 206,
+      "description": "Kidney & ureter procedures for non-neoplasm",
+      "codebook_description": "Kidney & ureter procedures for non-neoplasm",
+      "included_ms_drg_codes": [
+        "659",
+        "660",
+        "661"
+      ],
+      "codebook_puf_frequency": 808,
+      "codebook_puf_pct": "0.137%"
+    },
+    "207": {
+      "base_drg_code": 207,
+      "description": "Minor bladder procedures",
+      "codebook_description": "Minor bladder procedures",
+      "included_ms_drg_codes": [
+        "662",
+        "663",
+        "664"
+      ],
+      "codebook_puf_frequency": 255,
+      "codebook_puf_pct": "0.043%"
+    },
+    "208": {
+      "base_drg_code": 208,
+      "description": "Prostatectomy",
+      "codebook_description": "Prostatectomy",
+      "included_ms_drg_codes": [
+        "665",
+        "666",
+        "667"
+      ],
+      "codebook_puf_frequency": 258,
+      "codebook_puf_pct": "0.044%"
+    },
+    "209": {
+      "base_drg_code": 209,
+      "description": "Transurethral procedures",
+      "codebook_description": "Transurethral procedures",
+      "included_ms_drg_codes": [
+        "668",
+        "669",
+        "670"
+      ],
+      "codebook_puf_frequency": 1365,
+      "codebook_puf_pct": "0.232%"
+    },
+    "210": {
+      "base_drg_code": 210,
+      "description": "Urethral procedures",
+      "codebook_description": "Urethral procedures",
+      "included_ms_drg_codes": [
+        "671",
+        "672"
+      ],
+      "codebook_puf_frequency": 55,
+      "codebook_puf_pct": "0.009%"
+    },
+    "211": {
+      "base_drg_code": 211,
+      "description": "Other kidney & urinary tract procedures",
+      "codebook_description": "Other kidney & urinary tract procedures",
+      "included_ms_drg_codes": [
+        "673",
+        "674",
+        "675"
+      ],
+      "codebook_puf_frequency": 1125,
+      "codebook_puf_pct": "0.191%"
+    },
+    "212": {
+      "base_drg_code": 212,
+      "description": "Renal failure",
+      "codebook_description": "Renal failure",
+      "included_ms_drg_codes": [
+        "682",
+        "683",
+        "684"
+      ],
+      "codebook_puf_frequency": 13010,
+      "codebook_puf_pct": "2.211%"
+    },
+    "213": {
+      "base_drg_code": 213,
+      "description": "Admit for renal dialysis",
+      "codebook_description": "Admit for renal dialysis",
+      "included_ms_drg_codes": [
+        "685"
+      ],
+      "codebook_puf_frequency": 37,
+      "codebook_puf_pct": "0.006%"
+    },
+    "214": {
+      "base_drg_code": 214,
+      "description": "Kidney & urinary tract neoplasms",
+      "codebook_description": "Kidney & urinary tract neoplasms",
+      "included_ms_drg_codes": [
+        "686",
+        "687",
+        "688"
+      ],
+      "codebook_puf_frequency": 113,
+      "codebook_puf_pct": "0.019%"
+    },
+    "215": {
+      "base_drg_code": 215,
+      "description": "Kidney & urinary tract infections",
+      "codebook_description": "Kidney & urinary tract infections",
+      "included_ms_drg_codes": [
+        "689",
+        "690"
+      ],
+      "codebook_puf_frequency": 14127,
+      "codebook_puf_pct": "2.401%"
+    },
+    "216": {
+      "base_drg_code": 216,
+      "description": "Urinary stones w esw lithotripsy",
+      "codebook_description": "Urinary stones w esw lithotripsy",
+      "included_ms_drg_codes": [
+        "691",
+        "692"
+      ],
+      "codebook_puf_frequency": 37,
+      "codebook_puf_pct": "0.006%"
+    },
+    "217": {
+      "base_drg_code": 217,
+      "description": "Urinary stones w/o esw lithotripsy",
+      "codebook_description": "Urinary stones w/o esw lithotripsy",
+      "included_ms_drg_codes": [
+        "693",
+        "694"
+      ],
+      "codebook_puf_frequency": 842,
+      "codebook_puf_pct": "0.143%"
+    },
+    "218": {
+      "base_drg_code": 218,
+      "description": "Kidney & urinary tract signs & symptoms",
+      "codebook_description": "Kidney & urinary tract signs & symptoms",
+      "included_ms_drg_codes": [
+        "695",
+        "696"
+      ],
+      "codebook_puf_frequency": 404,
+      "codebook_puf_pct": "0.069%"
+    },
+    "219": {
+      "base_drg_code": 219,
+      "description": "Other kidney & urinary tract diagnoses",
+      "codebook_description": "Other kidney & urinary tract diagnoses",
+      "included_ms_drg_codes": [
+        "698",
+        "699",
+        "700"
+      ],
+      "codebook_puf_frequency": 2707,
+      "codebook_puf_pct": "0.460%"
+    },
+    "220": {
+      "base_drg_code": 220,
+      "description": "Major male pelvic procedures",
+      "codebook_description": "Major male pelvic procedures",
+      "included_ms_drg_codes": [
+        "707",
+        "708"
+      ],
+      "codebook_puf_frequency": 1169,
+      "codebook_puf_pct": "0.199%"
+    },
+    "221": {
+      "base_drg_code": 221,
+      "description": "Penis procedures",
+      "codebook_description": "Penis procedures",
+      "included_ms_drg_codes": [
+        "709",
+        "710"
+      ],
+      "codebook_puf_frequency": 87,
+      "codebook_puf_pct": "0.015%"
+    },
+    "222": {
+      "base_drg_code": 222,
+      "description": "Testes procedures",
+      "codebook_description": "Testes procedures",
+      "included_ms_drg_codes": [
+        "711",
+        "712"
+      ],
+      "codebook_puf_frequency": 22,
+      "codebook_puf_pct": "0.004%"
+    },
+    "223": {
+      "base_drg_code": 223,
+      "description": "Transurethral prostatectomy",
+      "codebook_description": "Transurethral prostatectomy",
+      "included_ms_drg_codes": [
+        "713",
+        "714"
+      ],
+      "codebook_puf_frequency": 1793,
+      "codebook_puf_pct": "0.305%"
+    },
+    "224": {
+      "base_drg_code": 224,
+      "description": "Other male reproductive system O.R. proc for malignancy",
+      "codebook_description": "Other male reproductive system O.R. proc for malignancy",
+      "included_ms_drg_codes": [
+        "715",
+        "716"
+      ],
+      "codebook_puf_frequency": 33,
+      "codebook_puf_pct": "0.006%"
+    },
+    "225": {
+      "base_drg_code": 225,
+      "description": "Other male reproductive system O.R. proc exc malignancy",
+      "codebook_description": "Other male reproductive system O.R. proc exc malignancy",
+      "included_ms_drg_codes": [
+        "717",
+        "718"
+      ],
+      "codebook_puf_frequency": 24,
+      "codebook_puf_pct": "0.004%"
+    },
+    "226": {
+      "base_drg_code": 226,
+      "description": "Malignancy, male reproductive system",
+      "codebook_description": "Malignancy, male reproductive system",
+      "included_ms_drg_codes": [
+        "722",
+        "723",
+        "724"
+      ],
+      "codebook_puf_frequency": 62,
+      "codebook_puf_pct": "0.011%"
+    },
+    "227": {
+      "base_drg_code": 227,
+      "description": "Benign prostatic hypertrophy",
+      "codebook_description": "Benign prostatic hypertrophy",
+      "included_ms_drg_codes": [
+        "725",
+        "726"
+      ],
+      "codebook_puf_frequency": 161,
+      "codebook_puf_pct": "0.027%"
+    },
+    "228": {
+      "base_drg_code": 228,
+      "description": "Inflammation of the male reproductive system",
+      "codebook_description": "Inflammation of the male reproductive system",
+      "included_ms_drg_codes": [
+        "727",
+        "728"
+      ],
+      "codebook_puf_frequency": 281,
+      "codebook_puf_pct": "0.048%"
+    },
+    "229": {
+      "base_drg_code": 229,
+      "description": "Other male reproductive system diagnoses",
+      "codebook_description": "Other male reproductive system diagnoses",
+      "included_ms_drg_codes": [
+        "729",
+        "730"
+      ],
+      "codebook_puf_frequency": 15,
+      "codebook_puf_pct": "0.003%"
+    },
+    "230": {
+      "base_drg_code": 230,
+      "description": "Pelvic evisceration, rad hysterectomy & rad vulvectomy",
+      "codebook_description": "Pelvic evisceration, rad hysterectomy & rad vulvectomy",
+      "included_ms_drg_codes": [
+        "734",
+        "735"
+      ],
+      "codebook_puf_frequency": 94,
+      "codebook_puf_pct": "0.016%"
+    },
+    "231": {
+      "base_drg_code": 231,
+      "description": "Uterine & adnexa proc for ovarian or adnexal malignancy",
+      "codebook_description": "Uterine & adnexa proc for ovarian or adnexal malignancy",
+      "included_ms_drg_codes": [
+        "736",
+        "737",
+        "738"
+      ],
+      "codebook_puf_frequency": 230,
+      "codebook_puf_pct": "0.039%"
+    },
+    "232": {
+      "base_drg_code": 232,
+      "description": "Uterine,adnexa proc for non-ovarian/adnexal malig",
+      "codebook_description": "Uterine,adnexa proc for non-ovarian/adnexal malig",
+      "included_ms_drg_codes": [
+        "739",
+        "740",
+        "741"
+      ],
+      "codebook_puf_frequency": 522,
+      "codebook_puf_pct": "0.089%"
+    },
+    "233": {
+      "base_drg_code": 233,
+      "description": "Uterine & adnexa proc for non-malignancy",
+      "codebook_description": "Uterine & adnexa proc for non-malignancy",
+      "included_ms_drg_codes": [
+        "742",
+        "743"
+      ],
+      "codebook_puf_frequency": 2127,
+      "codebook_puf_pct": "0.361%"
+    },
+    "234": {
+      "base_drg_code": 234,
+      "description": "D&C, conization, laparascopy & tubal interruption",
+      "codebook_description": "D&C, conization, laparascopy & tubal interruption",
+      "included_ms_drg_codes": [
+        "744",
+        "745"
+      ],
+      "codebook_puf_frequency": 93,
+      "codebook_puf_pct": "0.016%"
+    },
+    "235": {
+      "base_drg_code": 235,
+      "description": "Vagina, cervix & vulva procedures",
+      "codebook_description": "Vagina, cervix & vulva procedures",
+      "included_ms_drg_codes": [
+        "746",
+        "747"
+      ],
+      "codebook_puf_frequency": 511,
+      "codebook_puf_pct": "0.087%"
+    },
+    "236": {
+      "base_drg_code": 236,
+      "description": "Female reproductive system reconstructive procedures",
+      "codebook_description": "Female reproductive system reconstructive procedures",
+      "included_ms_drg_codes": [
+        "748"
+      ],
+      "codebook_puf_frequency": 918,
+      "codebook_puf_pct": "0.156%"
+    },
+    "237": {
+      "base_drg_code": 237,
+      "description": "Other female reproductive system O.R. procedures",
+      "codebook_description": "Other female reproductive system O.R. procedures",
+      "included_ms_drg_codes": [
+        "749",
+        "750"
+      ],
+      "codebook_puf_frequency": 21,
+      "codebook_puf_pct": "0.004%"
+    },
+    "238": {
+      "base_drg_code": 238,
+      "description": "Malignancy, female reproductive system",
+      "codebook_description": "Malignancy, female reproductive system",
+      "included_ms_drg_codes": [
+        "754",
+        "755",
+        "756"
+      ],
+      "codebook_puf_frequency": 137,
+      "codebook_puf_pct": "0.023%"
+    },
+    "239": {
+      "base_drg_code": 239,
+      "description": "Infections, female reproductive system",
+      "codebook_description": "Infections, female reproductive system",
+      "included_ms_drg_codes": [
+        "757",
+        "758",
+        "759"
+      ],
+      "codebook_puf_frequency": 129,
+      "codebook_puf_pct": "0.022%"
+    },
+    "240": {
+      "base_drg_code": 240,
+      "description": "Menstrual & other female reproductive system disorders",
+      "codebook_description": "Menstrual & other female reproductive system disorders",
+      "included_ms_drg_codes": [
+        "760",
+        "761"
+      ],
+      "codebook_puf_frequency": 93,
+      "codebook_puf_pct": "0.016%"
+    },
+    "241": {
+      "base_drg_code": 241,
+      "description": "Cesarean section",
+      "codebook_description": "Cesarean section",
+      "included_ms_drg_codes": [
+        "765",
+        "766"
+      ],
+      "codebook_puf_frequency": 311,
+      "codebook_puf_pct": "0.053%"
+    },
+    "242": {
+      "base_drg_code": 242,
+      "description": "Abortion w D&C, aspiration curettage or hysterotomy",
+      "codebook_description": "Abortion w D&C, aspiration curettage or hysterotomy",
+      "included_ms_drg_codes": [
+        "770"
+      ],
+      "codebook_puf_frequency": 8,
+      "codebook_puf_pct": "0.001%"
+    },
+    "243": {
+      "base_drg_code": 243,
+      "description": "Vaginal delivery w complicating diagnoses",
+      "codebook_description": "Vaginal delivery w complicating diagnoses",
+      "included_ms_drg_codes": [
+        "774"
+      ],
+      "codebook_puf_frequency": 71,
+      "codebook_puf_pct": "0.012%"
+    },
+    "244": {
+      "base_drg_code": 244,
+      "description": "Vaginal delivery w/o complicating diagnoses",
+      "codebook_description": "Vaginal delivery w/o complicating diagnoses",
+      "included_ms_drg_codes": [
+        "775"
+      ],
+      "codebook_puf_frequency": 303,
+      "codebook_puf_pct": "0.051%"
+    },
+    "245": {
+      "base_drg_code": 245,
+      "description": "Postpartum & post abortion diagnoses w/o O.R. procedure",
+      "codebook_description": "Postpartum & post abortion diagnoses w/o O.R. procedure",
+      "included_ms_drg_codes": [
+        "776"
+      ],
+      "codebook_puf_frequency": 18,
+      "codebook_puf_pct": "0.003%"
+    },
+    "246": {
+      "base_drg_code": 246,
+      "description": "Ectopic pregnancy",
+      "codebook_description": "Ectopic pregnancy",
+      "included_ms_drg_codes": [
+        "777"
+      ],
+      "codebook_puf_frequency": 6,
+      "codebook_puf_pct": "0.001%"
+    },
+    "247": {
+      "base_drg_code": 247,
+      "description": "Threatened abortion",
+      "codebook_description": "Threatened abortion",
+      "included_ms_drg_codes": [
+        "778"
+      ],
+      "codebook_puf_frequency": 11,
+      "codebook_puf_pct": "0.002%"
+    },
+    "248": {
+      "base_drg_code": 248,
+      "description": "Other antepartum diagnoses w medical complications",
+      "codebook_description": "Other antepartum diagnoses w medical complications",
+      "included_ms_drg_codes": [
+        "781"
+      ],
+      "codebook_puf_frequency": 100,
+      "codebook_puf_pct": "0.017%"
+    },
+    "249": {
+      "base_drg_code": 249,
+      "description": "Other antepartum diagnoses w/o medical complications",
+      "codebook_description": "Other antepartum diagnoses w/o medical complications",
+      "included_ms_drg_codes": [
+        "782"
+      ],
+      "codebook_puf_frequency": 4,
+      "codebook_puf_pct": "0.001%"
+    },
+    "250": {
+      "base_drg_code": 250,
+      "description": "Splenectomy",
+      "codebook_description": "Splenectomy",
+      "included_ms_drg_codes": [
+        "799",
+        "800",
+        "801"
+      ],
+      "codebook_puf_frequency": 39,
+      "codebook_puf_pct": "0.007%"
+    },
+    "251": {
+      "base_drg_code": 251,
+      "description": "Other O.R. proc of the blood & blood forming organs",
+      "codebook_description": "Other O.R. proc of the blood & blood forming organs",
+      "included_ms_drg_codes": [
+        "802",
+        "803",
+        "804"
+      ],
+      "codebook_puf_frequency": 20,
+      "codebook_puf_pct": "0.003%"
+    },
+    "252": {
+      "base_drg_code": 252,
+      "description": "Major hematol/immun diag exc sickle cell crisis & coagul",
+      "codebook_description": "Major hematol/immun diag exc sickle cell crisis & coagul",
+      "included_ms_drg_codes": [
+        "808",
+        "809",
+        "810"
+      ],
+      "codebook_puf_frequency": 1006,
+      "codebook_puf_pct": "0.171%"
+    },
+    "253": {
+      "base_drg_code": 253,
+      "description": "Red blood cell disorders",
+      "codebook_description": "Red blood cell disorders",
+      "included_ms_drg_codes": [
+        "811",
+        "812"
+      ],
+      "codebook_puf_frequency": 5845,
+      "codebook_puf_pct": "0.993%"
+    },
+    "254": {
+      "base_drg_code": 254,
+      "description": "Coagulation disorders",
+      "codebook_description": "Coagulation disorders",
+      "included_ms_drg_codes": [
+        "813"
+      ],
+      "codebook_puf_frequency": 414,
+      "codebook_puf_pct": "0.070%"
+    },
+    "255": {
+      "base_drg_code": 255,
+      "description": "Reticuloendothelial & immunity disorders",
+      "codebook_description": "Reticuloendothelial & immunity disorders",
+      "included_ms_drg_codes": [
+        "814",
+        "815",
+        "816"
+      ],
+      "codebook_puf_frequency": 199,
+      "codebook_puf_pct": "0.034%"
+    },
+    "256": {
+      "base_drg_code": 256,
+      "description": "Lymphoma & leukemia w major O.R. procedure",
+      "codebook_description": "Lymphoma & leukemia w major O.R. procedure",
+      "included_ms_drg_codes": [
+        "820",
+        "821",
+        "822"
+      ],
+      "codebook_puf_frequency": 85,
+      "codebook_puf_pct": "0.014%"
+    },
+    "257": {
+      "base_drg_code": 257,
+      "description": "Lymphoma & non-acute leukemia w other O.R. proc",
+      "codebook_description": "Lymphoma & non-acute leukemia w other O.R. proc",
+      "included_ms_drg_codes": [
+        "823",
+        "824",
+        "825"
+      ],
+      "codebook_puf_frequency": 164,
+      "codebook_puf_pct": "0.028%"
+    },
+    "258": {
+      "base_drg_code": 258,
+      "description": "Myeloprolif disord or poorly diff neopl w maj O.R. proc",
+      "codebook_description": "Myeloprolif disord or poorly diff neopl w maj O.R. proc",
+      "included_ms_drg_codes": [
+        "826",
+        "827",
+        "828"
+      ],
+      "codebook_puf_frequency": 28,
+      "codebook_puf_pct": "0.005%"
+    },
+    "259": {
+      "base_drg_code": 259,
+      "description": "Acute leukemia w/o major O.R. procedure",
+      "codebook_description": "Acute leukemia w/o major O.R. procedure",
+      "included_ms_drg_codes": [
+        "834",
+        "835",
+        "836"
+      ],
+      "codebook_puf_frequency": 266,
+      "codebook_puf_pct": "0.045%"
+    },
+    "260": {
+      "base_drg_code": 260,
+      "description": "Chemo w acute leukemia as sdx",
+      "codebook_description": "Chemo w acute leukemia as sdx",
+      "included_ms_drg_codes": [
+        "837",
+        "838",
+        "839"
+      ],
+      "codebook_puf_frequency": 187,
+      "codebook_puf_pct": "0.032%"
+    },
+    "261": {
+      "base_drg_code": 261,
+      "description": "Lymphoma & non-acute leukemia",
+      "codebook_description": "Lymphoma & non-acute leukemia",
+      "included_ms_drg_codes": [
+        "840",
+        "841",
+        "842"
+      ],
+      "codebook_puf_frequency": 863,
+      "codebook_puf_pct": "0.147%"
+    },
+    "262": {
+      "base_drg_code": 262,
+      "description": "Other myeloprolif dis or poorly diff neopl diag",
+      "codebook_description": "Other myeloprolif dis or poorly diff neopl diag",
+      "included_ms_drg_codes": [
+        "843",
+        "844",
+        "845"
+      ],
+      "codebook_puf_frequency": 80,
+      "codebook_puf_pct": "0.014%"
+    },
+    "263": {
+      "base_drg_code": 263,
+      "description": "Chemotherapy w/o acute leukemia as secondary diagnosis",
+      "codebook_description": "Chemotherapy w/o acute leukemia as secondary diagnosis",
+      "included_ms_drg_codes": [
+        "846",
+        "847",
+        "848"
+      ],
+      "codebook_puf_frequency": 1368,
+      "codebook_puf_pct": "0.232%"
+    },
+    "264": {
+      "base_drg_code": 264,
+      "description": "Radiotherapy",
+      "codebook_description": "Radiotherapy",
+      "included_ms_drg_codes": [
+        "849"
+      ],
+      "codebook_puf_frequency": 12,
+      "codebook_puf_pct": "0.002%"
+    },
+    "265": {
+      "base_drg_code": 265,
+      "description": "Infectious & parasitic diseases w O.R. procedure",
+      "codebook_description": "Infectious & parasitic diseases w O.R. procedure",
+      "included_ms_drg_codes": [
+        "853",
+        "854",
+        "855"
+      ],
+      "codebook_puf_frequency": 1794,
+      "codebook_puf_pct": "0.305%"
+    },
+    "266": {
+      "base_drg_code": 266,
+      "description": "Postoperative or post-traumatic infections w O.R. proc",
+      "codebook_description": "Postoperative or post-traumatic infections w O.R. proc",
+      "included_ms_drg_codes": [
+        "856",
+        "857",
+        "858"
+      ],
+      "codebook_puf_frequency": 544,
+      "codebook_puf_pct": "0.092%"
+    },
+    "267": {
+      "base_drg_code": 267,
+      "description": "Postoperative & post-traumatic infections",
+      "codebook_description": "Postoperative & post-traumatic infections",
+      "included_ms_drg_codes": [
+        "862",
+        "863"
+      ],
+      "codebook_puf_frequency": 1403,
+      "codebook_puf_pct": "0.238%"
+    },
+    "268": {
+      "base_drg_code": 268,
+      "description": "Fever of unknown origin",
+      "codebook_description": "Fever of unknown origin",
+      "included_ms_drg_codes": [
+        "864"
+      ],
+      "codebook_puf_frequency": 697,
+      "codebook_puf_pct": "0.118%"
+    },
+    "269": {
+      "base_drg_code": 269,
+      "description": "Viral illness",
+      "codebook_description": "Viral illness",
+      "included_ms_drg_codes": [
+        "865",
+        "866"
+      ],
+      "codebook_puf_frequency": 448,
+      "codebook_puf_pct": "0.076%"
+    },
+    "270": {
+      "base_drg_code": 270,
+      "description": "Other infectious & parasitic diseases diagnoses",
+      "codebook_description": "Other infectious & parasitic diseases diagnoses",
+      "included_ms_drg_codes": [
+        "867",
+        "868",
+        "869"
+      ],
+      "codebook_puf_frequency": 260,
+      "codebook_puf_pct": "0.044%"
+    },
+    "271": {
+      "base_drg_code": 271,
+      "description": "Septicemia w MV 96+ hours",
+      "codebook_description": "Septicemia w MV 96+ hours",
+      "included_ms_drg_codes": [
+        "870"
+      ],
+      "codebook_puf_frequency": 1273,
+      "codebook_puf_pct": "0.216%"
+    },
+    "272": {
+      "base_drg_code": 272,
+      "description": "Septicemia w/o MV 96+ hours",
+      "codebook_description": "Septicemia w/o MV 96+ hours",
+      "included_ms_drg_codes": [
+        "871",
+        "872"
+      ],
+      "codebook_puf_frequency": 17904,
+      "codebook_puf_pct": "3.043%"
+    },
+    "273": {
+      "base_drg_code": 273,
+      "description": "O.R. procedure w principal diagnoses of mental illness",
+      "codebook_description": "O.R. procedure w principal diagnoses of mental illness",
+      "included_ms_drg_codes": [
+        "876"
+      ],
+      "codebook_puf_frequency": 1,
+      "codebook_puf_pct": "0.000%"
+    },
+    "274": {
+      "base_drg_code": 274,
+      "description": "Acute adjustment reaction & psychosocial dysfunction",
+      "codebook_description": "Acute adjustment reaction & psychosocial dysfunction",
+      "included_ms_drg_codes": [
+        "880"
+      ],
+      "codebook_puf_frequency": 490,
+      "codebook_puf_pct": "0.083%"
+    },
+    "275": {
+      "base_drg_code": 275,
+      "description": "Depressive neuroses",
+      "codebook_description": "Depressive neuroses",
+      "included_ms_drg_codes": [
+        "881"
+      ],
+      "codebook_puf_frequency": 997,
+      "codebook_puf_pct": "0.169%"
+    },
+    "276": {
+      "base_drg_code": 276,
+      "description": "Neuroses except depressive",
+      "codebook_description": "Neuroses except depressive",
+      "included_ms_drg_codes": [
+        "882"
+      ],
+      "codebook_puf_frequency": 287,
+      "codebook_puf_pct": "0.049%"
+    },
+    "277": {
+      "base_drg_code": 277,
+      "description": "Disorders of personality & impulse control",
+      "codebook_description": "Disorders of personality & impulse control",
+      "included_ms_drg_codes": [
+        "883"
+      ],
+      "codebook_puf_frequency": 117,
+      "codebook_puf_pct": "0.020%"
+    },
+    "278": {
+      "base_drg_code": 278,
+      "description": "Organic disturbances & mental retardation",
+      "codebook_description": "Organic disturbances & mental retardation",
+      "included_ms_drg_codes": [
+        "884"
+      ],
+      "codebook_puf_frequency": 2052,
+      "codebook_puf_pct": "0.349%"
+    },
+    "279": {
+      "base_drg_code": 279,
+      "description": "Psychoses",
+      "codebook_description": "Psychoses",
+      "included_ms_drg_codes": [
+        "885"
+      ],
+      "codebook_puf_frequency": 21248,
+      "codebook_puf_pct": "3.611%"
+    },
+    "280": {
+      "base_drg_code": 280,
+      "description": "Behavioral & developmental disorders",
+      "codebook_description": "Behavioral & developmental disorders",
+      "included_ms_drg_codes": [
+        "886"
+      ],
+      "codebook_puf_frequency": 103,
+      "codebook_puf_pct": "0.018%"
+    },
+    "281": {
+      "base_drg_code": 281,
+      "description": "Other mental disorder diagnoses",
+      "codebook_description": "Other mental disorder diagnoses",
+      "included_ms_drg_codes": [
+        "887"
+      ],
+      "codebook_puf_frequency": 15,
+      "codebook_puf_pct": "0.003%"
+    },
+    "282": {
+      "base_drg_code": 282,
+      "description": "Alcohol/drug abuse or dependence, left ama",
+      "codebook_description": "Alcohol/drug abuse or dependence, left ama",
+      "included_ms_drg_codes": [
+        "894"
+      ],
+      "codebook_puf_frequency": 229,
+      "codebook_puf_pct": "0.039%"
+    },
+    "283": {
+      "base_drg_code": 283,
+      "description": "Alcohol/drug abuse or dependence w rehabilitation therapy",
+      "codebook_description": "Alcohol/drug abuse or dependence w rehabilitation therapy",
+      "included_ms_drg_codes": [
+        "895"
+      ],
+      "codebook_puf_frequency": 644,
+      "codebook_puf_pct": "0.109%"
+    },
+    "284": {
+      "base_drg_code": 284,
+      "description": "Alcohol/drug abuse or dependence w/o rehabilitation therapy",
+      "codebook_description": "Alcohol/drug abuse or dependence w/o rehabilitation therapy",
+      "included_ms_drg_codes": [
+        "896",
+        "897"
+      ],
+      "codebook_puf_frequency": 3023,
+      "codebook_puf_pct": "0.514%"
+    },
+    "285": {
+      "base_drg_code": 285,
+      "description": "Wound debridements for injuries",
+      "codebook_description": "Wound debridements for injuries",
+      "included_ms_drg_codes": [
+        "901",
+        "902",
+        "903"
+      ],
+      "codebook_puf_frequency": 209,
+      "codebook_puf_pct": "0.036%"
+    },
+    "286": {
+      "base_drg_code": 286,
+      "description": "Skin grafts for injuries",
+      "codebook_description": "Skin grafts for injuries",
+      "included_ms_drg_codes": [
+        "904",
+        "905"
+      ],
+      "codebook_puf_frequency": 90,
+      "codebook_puf_pct": "0.015%"
+    },
+    "287": {
+      "base_drg_code": 287,
+      "description": "Hand procedures for injuries",
+      "codebook_description": "Hand procedures for injuries",
+      "included_ms_drg_codes": [
+        "906"
+      ],
+      "codebook_puf_frequency": 4,
+      "codebook_puf_pct": "0.001%"
+    },
+    "288": {
+      "base_drg_code": 288,
+      "description": "Other O.R. procedures for injuries",
+      "codebook_description": "Other O.R. procedures for injuries",
+      "included_ms_drg_codes": [
+        "907",
+        "908",
+        "909"
+      ],
+      "codebook_puf_frequency": 510,
+      "codebook_puf_pct": "0.087%"
+    },
+    "289": {
+      "base_drg_code": 289,
+      "description": "Traumatic injury",
+      "codebook_description": "Traumatic injury",
+      "included_ms_drg_codes": [
+        "913",
+        "914"
+      ],
+      "codebook_puf_frequency": 257,
+      "codebook_puf_pct": "0.044%"
+    },
+    "290": {
+      "base_drg_code": 290,
+      "description": "Allergic reactions",
+      "codebook_description": "Allergic reactions",
+      "included_ms_drg_codes": [
+        "915",
+        "916"
+      ],
+      "codebook_puf_frequency": 245,
+      "codebook_puf_pct": "0.042%"
+    },
+    "291": {
+      "base_drg_code": 291,
+      "description": "Poisoning & toxic effects of drugs",
+      "codebook_description": "Poisoning & toxic effects of drugs",
+      "included_ms_drg_codes": [
+        "917",
+        "918"
+      ],
+      "codebook_puf_frequency": 2594,
+      "codebook_puf_pct": "0.441%"
+    },
+    "292": {
+      "base_drg_code": 292,
+      "description": "Complications of treatment",
+      "codebook_description": "Complications of treatment",
+      "included_ms_drg_codes": [
+        "919",
+        "920",
+        "921"
+      ],
+      "codebook_puf_frequency": 1236,
+      "codebook_puf_pct": "0.210%"
+    },
+    "293": {
+      "base_drg_code": 293,
+      "description": "Other injury, poisoning & toxic effect diag",
+      "codebook_description": "Other injury, poisoning & toxic effect diag",
+      "included_ms_drg_codes": [
+        "922",
+        "923"
+      ],
+      "codebook_puf_frequency": 154,
+      "codebook_puf_pct": "0.026%"
+    },
+    "294": {
+      "base_drg_code": 294,
+      "description": "Extensive burns or full thickness burns w MV 96+ hrs w skin graft",
+      "codebook_description": "Extensive burns or full thickness burns w MV 96+ hrs w skin graft",
+      "included_ms_drg_codes": [
+        "927"
+      ],
+      "codebook_puf_frequency": 2,
+      "codebook_puf_pct": "0.000%"
+    },
+    "295": {
+      "base_drg_code": 295,
+      "description": "Full thickness burn w skin graft or inhal inj",
+      "codebook_description": "Full thickness burn w skin graft or inhal inj",
+      "included_ms_drg_codes": [
+        "928",
+        "929"
+      ],
+      "codebook_puf_frequency": 38,
+      "codebook_puf_pct": "0.006%"
+    },
+    "296": {
+      "base_drg_code": 296,
+      "description": "Non-extensive burns",
+      "codebook_description": "Non-extensive burns",
+      "included_ms_drg_codes": [
+        "935"
+      ],
+      "codebook_puf_frequency": 30,
+      "codebook_puf_pct": "0.005%"
+    },
+    "297": {
+      "base_drg_code": 297,
+      "description": "O.R. proc w diagnoses of other contact w health services",
+      "codebook_description": "O.R. proc w diagnoses of other contact w health services",
+      "included_ms_drg_codes": [
+        "939",
+        "940",
+        "941"
+      ],
+      "codebook_puf_frequency": 144,
+      "codebook_puf_pct": "0.024%"
+    },
+    "298": {
+      "base_drg_code": 298,
+      "description": "Rehabilitation",
+      "codebook_description": "Rehabilitation",
+      "included_ms_drg_codes": [
+        "945",
+        "946"
+      ],
+      "codebook_puf_frequency": 17219,
+      "codebook_puf_pct": "2.926%"
+    },
+    "299": {
+      "base_drg_code": 299,
+      "description": "Signs & symptoms",
+      "codebook_description": "Signs & symptoms",
+      "included_ms_drg_codes": [
+        "947",
+        "948"
+      ],
+      "codebook_puf_frequency": 3141,
+      "codebook_puf_pct": "0.534%"
+    },
+    "300": {
+      "base_drg_code": 300,
+      "description": "Aftercare",
+      "codebook_description": "Aftercare",
+      "included_ms_drg_codes": [
+        "949",
+        "950"
+      ],
+      "codebook_puf_frequency": 157,
+      "codebook_puf_pct": "0.027%"
+    },
+    "301": {
+      "base_drg_code": 301,
+      "description": "Other factors influencing health status",
+      "codebook_description": "Other factors influencing health status",
+      "included_ms_drg_codes": [
+        "951"
+      ],
+      "codebook_puf_frequency": 15,
+      "codebook_puf_pct": "0.003%"
+    },
+    "302": {
+      "base_drg_code": 302,
+      "description": "Limb reattachment, hip & femur proc for multiple significant trauma",
+      "codebook_description": "Limb reattachment, hip & femur proc for multiple significant trauma",
+      "included_ms_drg_codes": [
+        "956"
+      ],
+      "codebook_puf_frequency": 154,
+      "codebook_puf_pct": "0.026%"
+    },
+    "303": {
+      "base_drg_code": 303,
+      "description": "Other O.R. procedures for multiple significant trauma",
+      "codebook_description": "Other O.R. procedures for multiple significant trauma",
+      "included_ms_drg_codes": [
+        "957",
+        "958",
+        "959"
+      ],
+      "codebook_puf_frequency": 23,
+      "codebook_puf_pct": "0.004%"
+    },
+    "304": {
+      "base_drg_code": 304,
+      "description": "Other multiple significant trauma",
+      "codebook_description": "Other multiple significant trauma",
+      "included_ms_drg_codes": [
+        "963",
+        "964",
+        "965"
+      ],
+      "codebook_puf_frequency": 102,
+      "codebook_puf_pct": "0.017%"
+    },
+    "305": {
+      "base_drg_code": 305,
+      "description": "HIV w extensive O.R. procedure",
+      "codebook_description": "HIV w extensive O.R. procedure",
+      "included_ms_drg_codes": [
+        "969",
+        "970"
+      ],
+      "codebook_puf_frequency": 1,
+      "codebook_puf_pct": "0.000%"
+    },
+    "306": {
+      "base_drg_code": 306,
+      "description": "HIV w major related condition",
+      "codebook_description": "HIV w major related condition",
+      "included_ms_drg_codes": [
+        "974",
+        "975",
+        "976"
+      ],
+      "codebook_puf_frequency": 433,
+      "codebook_puf_pct": "0.074%"
+    },
+    "307": {
+      "base_drg_code": 307,
+      "description": "HIV w or w/o other related condition",
+      "codebook_description": "HIV w or w/o other related condition",
+      "included_ms_drg_codes": [
+        "977"
+      ],
+      "codebook_puf_frequency": 117,
+      "codebook_puf_pct": "0.020%"
+    },
+    "308": {
+      "base_drg_code": 308,
+      "description": "Extensive O.R. procedure unrelated to principal diagnosis",
+      "codebook_description": "Extensive O.R. procedure unrelated to principal diagnosis",
+      "included_ms_drg_codes": [
+        "981",
+        "982",
+        "983"
+      ],
+      "codebook_puf_frequency": 1925,
+      "codebook_puf_pct": "0.327%"
+    },
+    "309": {
+      "base_drg_code": 309,
+      "description": "Prostatic O.R. procedure unrelated to principal diagnosis",
+      "codebook_description": "Prostatic O.R. procedure unrelated to principal diagnosis",
+      "included_ms_drg_codes": [
+        "984",
+        "985",
+        "986"
+      ],
+      "codebook_puf_frequency": 83,
+      "codebook_puf_pct": "0.014%"
+    },
+    "310": {
+      "base_drg_code": 310,
+      "description": "Non-extensive O.R. proc unrelated to principal diagnosis",
+      "codebook_description": "Non-extensive O.R. proc unrelated to principal diagnosis",
+      "included_ms_drg_codes": [
+        "987",
+        "988",
+        "989"
+      ],
+      "codebook_puf_frequency": 581,
+      "codebook_puf_pct": "0.099%"
+    },
+    "311": {
+      "base_drg_code": 311,
+      "description": "Ungroupable",
+      "codebook_description": "Ungroupable",
+      "included_ms_drg_codes": [
+        "999"
+      ],
+      "codebook_puf_frequency": 16,
+      "codebook_puf_pct": "0.003%"
+    }
+  },
+  "icd9_2digit_procedures": {
+    "00": "Not elsewhere classified",
+    "01": "Incise-excis brain/skull",
+    "02": "Other skull/brain ops",
+    "03": "Spinal cord & canal ops",
+    "04": "Cran & periph nerve ops",
+    "05": "Sympathetic nerve ops",
+    "06": "Thyroid/parathyroid ops",
+    "07": "Oth endocrine glnd ops",
+    "08": "Eyelid operations",
+    "09": "Lacrimal system op",
+    "10": "Conjunctival operations",
+    "11": "Operations on cornea",
+    "12": "Anterior segment ops",
+    "13": "Operations on lens",
+    "14": "Posterior segment ops",
+    "15": "Extraocular muscle ops",
+    "16": "Orbit/eyeball ops",
+    "17": "Other miscellaneous procedures",
+    "18": "External ear operations",
+    "19": "Middle ear reconstruct",
+    "20": "Other mid & inner ear op",
+    "21": "Operations on nose",
+    "22": "Nasal sinus operations",
+    "23": "Tooth removal & restorat",
+    "24": "Oth ops on teeth & gums",
+    "25": "Operations on tongue",
+    "26": "Salivary gland operation",
+    "27": "Other mouth & face ops",
+    "28": "Tonsil & adenoid ops",
+    "29": "Operations on pharynx",
+    "30": "Excision of larynx",
+    "31": "Larynx trachea ops nec",
+    "32": "Lung & bronchus excision",
+    "33": "Other bronchial/lung ops",
+    "34": "Thorax ops except lung",
+    "35": "Heart valves & septa ops",
+    "36": "Ops on heart vessels",
+    "37": "Other heart/pericard ops",
+    "38": "Vessel inc/excis/occlus",
+    "39": "Other ops on vessels",
+    "40": "Lymphatic system ops",
+    "41": "Bone marrow & spleen ops",
+    "42": "Operations on esophagus",
+    "43": "Gastric incision/excis",
+    "44": "Other gastric operations",
+    "45": "Intest incis/excis/anast",
+    "46": "Other intestinal ops",
+    "47": "Operations on appendix",
+    "48": "Rectal & perirectal ops",
+    "49": "Operations on anus",
+    "50": "Operations on liver",
+    "51": "Biliary tract operation",
+    "52": "Operations on pancreas",
+    "53": "Repair of hernia",
+    "54": "Other abdomen region ops",
+    "55": "Operations on kidney",
+    "56": "Operations on ureter",
+    "57": "Urinary bladder ops",
+    "58": "Operations on urethra",
+    "59": "Other urinary tract ops",
+    "60": "Prostate & semin ves ops",
+    "61": "Scrotum & tunica vag ops",
+    "62": "Operations on testes",
+    "63": "Sperm cord/epid/vas ops",
+    "64": "Operations on penis",
+    "65": "Operations on ovary",
+    "66": "Fallopian tube operation",
+    "67": "Operations on cervix",
+    "68": "Other uterine incis/exc",
+    "69": "Other uterus/support ops",
+    "70": "Vagina & cul-de-sac ops",
+    "71": "Vulvar & perineal ops",
+    "72": "Forcep/vac/breech deliv",
+    "73": "Assist/induce deliv nec",
+    "74": "C-section/removal fetus",
+    "75": "Other obstetric ops",
+    "76": "Facial bone & joint ops",
+    "77": "Incis/excis/div bone nec",
+    "78": "Oth bone ops excpt face",
+    "79": "Reduction fx/dislocation",
+    "80": "Incision/excision joint",
+    "81": "Joint repair",
+    "82": "Hand muscl/tend/fasc ops",
+    "83": "Other mus/ten/fas/bur op",
+    "84": "Other musculoskelet proc",
+    "85": "Operations on the breast",
+    "86": "Skin & subq operations",
+    "87": "Diagnostic radiology",
+    "88": "Other dx radiology",
+    "89": "Interview/consult/exam",
+    "90": "Microscopic exam--i",
+    "91": "Microscopic exam--ii",
+    "92": "Nuclear medicine",
+    "93": "Pt, rehab & related proc",
+    "94": "Psyche related procedure",
+    "95": "Eye & ear dx/treatment",
+    "96": "Non-op intubat & irrigat",
+    "97": "Replace & remov devices",
+    "98": "Nonop remove foreign bod",
+    "99": "Other nonoperative proc"
+  }
+}

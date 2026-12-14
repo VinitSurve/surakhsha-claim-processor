@@ -1,0 +1,101 @@
+{
+  "generated_at_utc": "2026-12-14T14:59:59.697653+00:00",
+  "target_real_claims": 1000,
+  "verified_real_claims_selected": 1000,
+  "total_valid_claim_level_pool": 588415,
+  "sources": [
+    {
+      "source_id": "IRDAI_HEALTH_F15C",
+      "source_name": "IRDAI India Sample Health Claims Data (F15C_1 & F15C_2)",
+      "portal_url": "https://irdaindia.org/sampledata.html",
+      "download_urls_attempted": [
+        "https://irdaindia.org/motor_health/F15C_1.zip",
+        "https://irdaindia.org/motor_health/F15C_2.zip"
+      ],
+      "original_rows": 0,
+      "unique_claims": 0,
+      "valid_real_claims": 0,
+      "excluded": 0,
+      "classification": "UNAVAILABLE_HTTP_404",
+      "notes": "Portal lists 50,000 records/part, but both F15C_1.zip and F15C_2.zip (plus F15A/F15B) return HTTP 404 Not Found; irdai.gov.in returns HTTP 403 WAF."
+    },
+    {
+      "source_id": "IRDAI_HEALTH_F15A_F15B",
+      "source_name": "IRDAI India Sample Health Policy (F15A) & Member (F15B) Tables",
+      "portal_url": "https://irdaindia.org/sampledata.html",
+      "original_rows": 0,
+      "unique_claims": 0,
+      "valid_real_claims": 0,
+      "excluded": 0,
+      "classification": "UNAVAILABLE_HTTP_404_NON_CLAIM",
+      "notes": "Returned HTTP 404 Not Found; even if accessible, policy/member tables are non-claim-level."
+    },
+    {
+      "source_id": "CMS_2008_BSA_INPATIENT_PUF",
+      "source_name": "CMS 2008 Basic Stand Alone (BSA) Inpatient Claims PUF",
+      "url": "https://www.cms.gov/data-research/statistics-trends-and-reports/basic-stand-alone-medicare-claims-public-use-files/bsa-inpatient-claims-puf",
+      "original_rows": 588415,
+      "unique_claims": 588415,
+      "valid_real_claims": 588415,
+      "selected_benchmark_claims": 1000,
+      "excluded": 0,
+      "classification": "REAL_DEIDENTIFIED",
+      "license": "Public Domain (U.S. Government / CMS Public Use Data) subject to CMS Disclaimer-User Agreement (no re-identification; cite CMS; altered derivatives cannot be labeled official CMS releases).",
+      "notes": "Genuine claim-level records (1 row = 1 inpatient stay ending 2008) from 5% random FFS Medicare sample; first 1,000 claims drawn in CMS uniform IP_CLM_ID order."
+    },
+    {
+      "source_id": "CMS_2010_BSA_OUTPATIENT_PUF",
+      "source_name": "CMS 2010 BSA Outpatient Procedures PUF",
+      "url": "https://www.cms.gov/data-research/statistics-trends-and-reports/basic-stand-alone-medicare-claims-public-use-files/bsa-outpatient-procedures-puf",
+      "original_rows": 1385188,
+      "unique_claims": 0,
+      "valid_real_claims": 0,
+      "excluded": 1385188,
+      "classification": "REAL_AGGREGATED",
+      "notes": "Procedure-level rows aggregated by PROC_CNT (33,600,194 total procedures) with no CLAIM_ID; excluded per Section 5."
+    },
+    {
+      "source_id": "CMS_2010_BSA_CARRIER_PUF",
+      "source_name": "CMS 2010 BSA Carrier Line Items PUF",
+      "url": "https://www.cms.gov/data-research/statistics-trends-and-reports/basic-stand-alone-medicare-claims-public-use-files/bsa-carrier-line-items-puf",
+      "original_rows": 2801660,
+      "unique_claims": 0,
+      "valid_real_claims": 0,
+      "excluded": 2801660,
+      "classification": "REAL_AGGREGATED",
+      "notes": "Line-item tuple rows aggregated by CAR_LINE_CNT (70,052,393 total line items) with no CLAIM_ID; excluded per Section 5."
+    },
+    {
+      "source_id": "CMS_2010_BSA_DME_PUF",
+      "source_name": "CMS 2010 BSA DME Line Items PUF",
+      "url": "https://www.cms.gov/data-research/statistics-trends-and-reports/basic-stand-alone-medicare-claims-public-use-files/bsa-dme-line-items-puf",
+      "original_rows": 140929,
+      "unique_claims": 0,
+      "valid_real_claims": 0,
+      "excluded": 140929,
+      "classification": "REAL_AGGREGATED",
+      "notes": "DME line-item tuple rows aggregated by LINE_ITEM_CNT (5,231,592 total line items) with no CLAIM_ID; excluded per Section 5."
+    },
+    {
+      "source_id": "CMS_DE_SYNPUF_SAMPLE1",
+      "source_name": "CMS 2008-2010 DE-SynPUF Sample 1 Inpatient Claims (Existing Seed Reference)",
+      "url": "https://www.cms.gov/data-research/statistics-trends-and-reports/medicare-claims-synthetic-public-use-files",
+      "original_rows": 66773,
+      "unique_claims": 66773,
+      "valid_real_claims": 0,
+      "excluded": 66773,
+      "classification": "SYNTHETIC",
+      "notes": "Explicitly synthetic CMS DE-SynPUF; kept strictly excluded from real claims count."
+    },
+    {
+      "source_id": "KAGGLE_UNVERIFIED_CANDIDATES",
+      "source_name": "Kaggle Health Insurance / India Claims & Provider Fraud Datasets",
+      "original_rows": 0,
+      "unique_claims": 0,
+      "valid_real_claims": 0,
+      "excluded": 0,
+      "classification": "UNKNOWN_PROVENANCE",
+      "notes": "Audited via web research; generic Indian Health Insurance Claims and Fraud datasets on Kaggle are Faker/synthetic or lack verifiable insurer provenance; rejected."
+    }
+  ]
+}
