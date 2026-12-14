@@ -2,6 +2,8 @@
 
 Reproducible benchmark dataset for the **Suraksha Health Insurance — Planner–Executor Cashless Claim Processing** system.
 
+> **Expanded 2,500-Claim Benchmark:** The expanded `2,500`-claim (`15,985`-PDF) leakage-free synthetic dataset lives separately under [synthetic/expanded/README.md](file:///Users/vinit/Vinit/ITM/Agent%20AI%20Foundations/Major%20Project/suraksha-claim-processor/data/synthetic/expanded/README.md), while the preserved `250`-claim regression subset is documented at [synthetic/existing/README.md](file:///Users/vinit/Vinit/ITM/Agent%20AI%20Foundations/Major%20Project/suraksha-claim-processor/data/synthetic/existing/README.md). Real-world CMS records ([real/README.md](file:///Users/vinit/Vinit/ITM/Agent%20AI%20Foundations/Major%20Project/suraksha-claim-processor/data/real/README.md)) and official Indian reference data ([real_indian/README.md](file:///Users/vinit/Vinit/ITM/Agent%20AI%20Foundations/Major%20Project/suraksha-claim-processor/data/real_indian/README.md)) remain completely separate.
+
 ## 1. Verified Dataset Counts
 
 - **Random Seed:** `20261206`

@@ -1,0 +1,139 @@
+{
+  "valid_baseline_dag": {
+    "passed": true,
+    "task_count": 5
+  },
+  "dag_negative_validation_tests": {
+    "reject_empty_task_id": true,
+    "reject_invalid_executor": true,
+    "reject_self_dependency": true,
+    "reject_duplicate_task_ids": true,
+    "reject_unknown_dependency": true,
+    "reject_circular_dependencies": true
+  },
+  "operational_and_replanning_tests": {
+    "missing_documents_halt": {
+      "claim_id": "CLM-0353",
+      "scenario": "missing_hospital_bill",
+      "workflow_status": "PENDING_HUMAN_DECISION",
+      "recommended_action": "RECOMMEND_REQUEST_DOCUMENTS",
+      "provisional_payout": 0.0,
+      "replan_count": 1,
+      "planner_valid": true,
+      "validation_failures": [
+        "Mandatory claim documents missing: hospital_bill"
+      ],
+      "passed": true
+    },
+    "contradictory_outputs_pre_payout_gate": {
+      "claim_id": "CLM-0326",
+      "scenario": "conflicting_dates",
+      "workflow_status": "PENDING_HUMAN_DECISION",
+      "recommended_action": "RECOMMEND_ESCALATION",
+      "provisional_payout": 0.0,
+      "replan_count": 1,
+      "planner_valid": true,
+      "validation_failures": [
+        "Conflicting admission_date values across documents: ['2025-04-06', '2025-04-10']"
+      ],
+      "passed": true
+    },
+    "missing_policy_information_replan": {
+      "claim_id": "CLM-0311",
+      "scenario": "missing_policy_information",
+      "workflow_status": "PENDING_HUMAN_DECISION",
+      "recommended_action": "RECOMMEND_ESCALATION",
+      "provisional_payout": 0.0,
+      "replan_count": 1,
+      "planner_valid": true,
+      "validation_failures": [
+        "Missing sum_insured / room_rent_limit / co_payment_pct"
+      ],
+      "passed": true
+    },
+    "invalid_llm_schema_fallback": {
+      "claim_id": "CLM-0252",
+      "scenario": "complete_valid_routine",
+      "workflow_status": "PENDING_HUMAN_DECISION",
+      "recommended_action": "RECOMMEND_ESCALATION",
+      "provisional_payout": 0.0,
+      "replan_count": 0,
+      "planner_valid": false,
+      "validation_failures": [
+        "Planner failed (json_schema_validation_error): Simulated invalid schema response"
+      ],
+      "passed": true
+    },
+    "executor_timeout_escalation": {
+      "claim_id": "CLM-0252",
+      "scenario": "complete_valid_routine",
+      "workflow_status": "PENDING_HUMAN_DECISION",
+      "recommended_action": "RECOMMEND_ESCALATION",
+      "provisional_payout": 0.0,
+      "replan_count": 1,
+      "planner_valid": true,
+      "validation_failures": [
+        "policy_check: timeout - Simulated executor timeout (30s)"
+      ],
+      "passed": true
+    },
+    "service_unavailable_escalation": {
+      "claim_id": "CLM-0252",
+      "scenario": "complete_valid_routine",
+      "workflow_status": "PENDING_HUMAN_DECISION",
+      "recommended_action": "RECOMMEND_ESCALATION",
+      "provisional_payout": 0.0,
+      "replan_count": 1,
+      "planner_valid": true,
+      "validation_failures": [
+        "medical_code_check: service_unavailable - Simulated HTTP 503 temporary service unavailability"
+      ],
+      "passed": true
+    },
+    "selective_replan_trigger": {
+      "claim_id": "CLM-0326",
+      "scenario": "conflicting_dates",
+      "workflow_status": "PENDING_HUMAN_DECISION",
+      "recommended_action": "RECOMMEND_ESCALATION",
+      "provisional_payout": 0.0,
+      "replan_count": 1,
+      "planner_valid": true,
+      "validation_failures": [
+        "Conflicting admission_date values across documents: ['2025-04-06', '2025-04-10']"
+      ],
+      "passed": true
+    },
+    "ocr_failure_simulation": {
+      "claim_id": "CLM-0366",
+      "scenario": "missing_or_unreadable_amounts",
+      "workflow_status": "PENDING_HUMAN_DECISION",
+      "recommended_action": "RECOMMEND_ESCALATION",
+      "provisional_payout": 0.0,
+      "replan_count": 1,
+      "planner_valid": true,
+      "validation_failures": [
+        "One or more monetary fields on hospital bill could not be read reliably"
+      ],
+      "passed": true
+    },
+    "max_replans_limit_enforced_at_2": {
+      "max_replans_configured": 2,
+      "attempted_loops": 4,
+      "executed_replans": 2,
+      "limit_reached_audit_emitted": true,
+      "passed": true
+    }
+  },
+  "human_authority_enforcement": {
+    "non_human_actor_blocked": true,
+    "authorized_officer_decided": true,
+    "approved_payout": 72100.0,
+    "passed": true
+  },
+  "generated_at_utc": "2026-12-14T16:04:10.531757+00:00",
+  "valid_dag_across_2500_claims": {
+    "total": 2500,
+    "valid_dags": 2500,
+    "rate": 1.0
+  }
+}

@@ -1,0 +1,110 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://suraksha.local/schemas/expanded_claim.schema.json",
+  "title": "Suraksha Expanded Synthetic Cashless Claim Specification",
+  "description": "Draft 2020-12 schema for expanded 2,250 synthetic Indian cashless hospitalization claims (clearly labelled SYNTHETIC).",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "is_synthetic",
+    "data_origin",
+    "claim_id",
+    "batch_id",
+    "split",
+    "patient_group_id",
+    "seed",
+    "scenario",
+    "scenario_category",
+    "core_executors_compatible",
+    "expected_document_count",
+    "missing_documents",
+    "patient",
+    "policy",
+    "hospital",
+    "admission",
+    "clinical",
+    "billing",
+    "financial_reconciliation",
+    "documents"
+  ],
+  "properties": {
+    "schema_version": { "type": "string", "const": "2.0" },
+    "is_synthetic": { "type": "boolean", "const": true },
+    "data_origin": { "type": "string", "const": "SYNTHETIC_GENERATED_SURAKSHA_EXPANDED" },
+    "claim_id": { "type": "string", "pattern": "^CLM-\\d{4}$" },
+    "batch_id": { "type": "string", "pattern": "^BATCH-0[1-9]$" },
+    "split": { "type": "string", "enum": ["development", "validation", "held_out_test"] },
+    "patient_group_id": { "type": "string", "minLength": 6 },
+    "seed": { "type": "integer" },
+    "scenario": { "type": "string", "minLength": 3 },
+    "scenario_category": { "type": "string", "minLength": 3 },
+    "core_executors_compatible": { "type": "boolean" },
+    "expected_document_count": { "type": "integer", "minimum": 4, "maximum": 6 },
+    "missing_documents": { "type": "array", "items": { "type": "string" } },
+    "patient": {
+      "type": "object",
+      "required": ["patient_id", "full_name", "age", "gender", "city", "state"],
+      "properties": {
+        "patient_id": { "type": "string", "pattern": "^PAT-\\d{4}$" },
+        "full_name": { "type": "string", "minLength": 2 },
+        "age": { "type": "integer", "minimum": 1, "maximum": 100 },
+        "gender": { "type": "string", "enum": ["M", "F"] },
+        "city": { "type": "string" },
+        "state": { "type": "string" }
+      }
+    },
+    "policy": {
+      "type": "object",
+      "required": [
+        "policy_id",
+        "plan_name",
+        "policy_start_date",
+        "policy_end_date",
+        "policy_status",
+        "sum_insured",
+        "prior_utilized_sum_insured",
+        "room_rent_limit",
+        "co_payment_pct",
+        "deductible",
+        "consumables_covered",
+        "waiting_period_violated",
+        "exclusions"
+      ]
+    },
+    "hospital": {
+      "type": "object",
+      "required": ["hospital_id", "hospital_name", "city", "state", "rohini_id", "network_hospital", "tier"]
+    },
+    "admission": {
+      "type": "object",
+      "required": ["admission_date", "discharge_date", "stay_days", "ward_type", "admission_type", "admission_mode", "attending_doctor"],
+      "properties": {
+        "stay_days": { "type": "integer", "minimum": 1, "maximum": 30 },
+        "admission_type": { "type": "string", "enum": ["cashless"] }
+      }
+    },
+    "clinical": {
+      "type": "object",
+      "required": ["diagnosis_codes", "diagnosis_descriptions", "procedure_codes", "procedure_descriptions", "medications", "lab_tests"]
+    },
+    "billing": {
+      "type": "object",
+      "required": ["currency", "room_rent_per_day", "room_rent_total", "doctor_nursing", "medicines", "consumables", "line_items_total", "printed_bill_total", "line_items"],
+      "properties": {
+        "currency": { "type": "string", "const": "INR" }
+      }
+    },
+    "financial_reconciliation": {
+      "type": "object",
+      "required": ["gross_claimed_amount", "reconciled_line_items_total", "expected_eligible_amount", "expected_deductions", "net_calculated_payout", "expected_payout"]
+    },
+    "documents": {
+      "type": "array",
+      "minItems": 4,
+      "maxItems": 6
+    },
+    "supplemental_extra_documents": {
+      "type": "array"
+    }
+  }
+}

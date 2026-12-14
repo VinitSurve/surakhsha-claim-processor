@@ -1,0 +1,12 @@
+{
+  "generated_at_utc": "2026-12-14T15:52:58.802882+00:00",
+  "generation_strategy": "100% deterministic Python + Decimal + ReportLab + PyMuPDF + Pillow (zero LLM calls needed for record synthesis)",
+  "groq_api_calls_made": 0,
+  "gemini_api_calls_made": 0,
+  "prompt_tokens_used": 0,
+  "completion_tokens_used": 0,
+  "total_tokens_used": 0,
+  "estimated_cost_usd": 0.0,
+  "estimated_savings_vs_llm_per_claim_usd": 10.12,
+  "groq_keychain_accounts_untouched": true
+}

@@ -1,0 +1,681 @@
+{
+  "generated_at_utc": "2026-12-14T16:04:10.531757+00:00",
+  "duration_sec": 642.8,
+  "overall_2500": {
+    "subset": "all_2500_claims",
+    "claims_total": 2500,
+    "claims_completed": 2500,
+    "executor_runtime_errors": 0,
+    "executor_failure_rate": 0.0,
+    "document_classification_accuracy": 1.0,
+    "overall_field_extraction_accuracy": 0.999,
+    "field_extraction_accuracy_by_field": {
+      "claim_id": 1.0,
+      "consumables": 1.0,
+      "doctor_nursing": 0.9978,
+      "medicines": 0.9983,
+      "patient_id": 1.0,
+      "policy_id": 0.9978,
+      "printed_bill_total": 0.9978,
+      "room_rent_per_day": 0.9994,
+      "stay_days": 1.0
+    },
+    "missing_document_detection_accuracy": 1.0,
+    "policy_validation_accuracy": 0.9623,
+    "medical_validation_accuracy": 0.9968,
+    "fraud_risk_exact_level_accuracy": 0.9472,
+    "fraud_risk_binary": {
+      "tp": 563,
+      "fp": 50,
+      "fn": 25,
+      "precision": 0.9184,
+      "recall": 0.9575,
+      "f1": 0.9375
+    },
+    "confirmed_fraud_never_asserted": true,
+    "all_workflows_pending_human_decision": true,
+    "payout_exact_match_accuracy": 0.8748,
+    "payout_mae_inr": 7753.86,
+    "human_escalation": {
+      "accuracy": 0.9324,
+      "precision": 0.9165,
+      "recall": 0.926,
+      "predicted_escalation_rate": 0.4312
+    },
+    "end_to_end_outcome_accuracy": 0.8404,
+    "planner_valid_dag_rate": 1.0,
+    "ocr_by_scan_profile": {
+      "clean_scan": {
+        "documents": 675,
+        "mean_cer": 0.3251,
+        "mean_wer": 0.348,
+        "mean_ocr_confidence": 0.9391
+      },
+      "digital_clean": {
+        "documents": 9110,
+        "mean_cer": 0.0,
+        "mean_wer": 0.0,
+        "mean_ocr_confidence": 1.0
+      },
+      "faint_text_scan": {
+        "documents": 344,
+        "mean_cer": 0.3258,
+        "mean_wer": 0.356,
+        "mean_ocr_confidence": 0.9389
+      },
+      "handwritten_annotated_scan": {
+        "documents": 122,
+        "mean_cer": 0.364,
+        "mean_wer": 0.3938,
+        "mean_ocr_confidence": 0.9207
+      },
+      "low_res_scan": {
+        "documents": 589,
+        "mean_cer": 0.3275,
+        "mean_wer": 0.3504,
+        "mean_ocr_confidence": 0.9342
+      },
+      "noisy_blurred_scan": {
+        "documents": 525,
+        "mean_cer": 0.3334,
+        "mean_wer": 0.3579,
+        "mean_ocr_confidence": 0.9373
+      },
+      "obscured_amounts_scan": {
+        "documents": 69,
+        "mean_cer": 0.3884,
+        "mean_wer": 0.3942,
+        "mean_ocr_confidence": 0.8718
+      },
+      "rotated_scan": {
+        "documents": 377,
+        "mean_cer": 0.3451,
+        "mean_wer": 0.357,
+        "mean_ocr_confidence": 0.928
+      },
+      "skewed_scan": {
+        "documents": 574,
+        "mean_cer": 0.3289,
+        "mean_wer": 0.3528,
+        "mean_ocr_confidence": 0.9349
+      }
+    }
+  },
+  "existing_250": {
+    "subset": "existing_250_claims",
+    "claims_total": 250,
+    "claims_completed": 250,
+    "executor_runtime_errors": 0,
+    "executor_failure_rate": 0.0,
+    "document_classification_accuracy": 1.0,
+    "overall_field_extraction_accuracy": 0.9977,
+    "field_extraction_accuracy_by_field": {
+      "claim_id": 1.0,
+      "consumables": 1.0,
+      "doctor_nursing": 0.9861,
+      "medicines": 1.0,
+      "patient_id": 1.0,
+      "policy_id": 0.9931,
+      "printed_bill_total": 1.0,
+      "room_rent_per_day": 1.0,
+      "stay_days": 1.0
+    },
+    "missing_document_detection_accuracy": 1.0,
+    "policy_validation_accuracy": 0.9955,
+    "medical_validation_accuracy": 1.0,
+    "fraud_risk_exact_level_accuracy": 0.948,
+    "fraud_risk_binary": {
+      "tp": 103,
+      "fp": 3,
+      "fn": 1,
+      "precision": 0.9717,
+      "recall": 0.9904,
+      "f1": 0.981
+    },
+    "confirmed_fraud_never_asserted": true,
+    "all_workflows_pending_human_decision": true,
+    "payout_exact_match_accuracy": 0.976,
+    "payout_mae_inr": 3557.6,
+    "human_escalation": {
+      "accuracy": 0.976,
+      "precision": 0.9932,
+      "recall": 0.9671,
+      "predicted_escalation_rate": 0.592
+    },
+    "end_to_end_outcome_accuracy": 0.976,
+    "planner_valid_dag_rate": 1.0,
+    "ocr_by_scan_profile": {
+      "clean_scan": {
+        "documents": 162,
+        "mean_cer": 0.2513,
+        "mean_wer": 0.3226,
+        "mean_ocr_confidence": 0.9405
+      },
+      "digital_clean": {
+        "documents": 585,
+        "mean_cer": 0.0,
+        "mean_wer": 0.0,
+        "mean_ocr_confidence": 1.0
+      },
+      "faint_text_scan": {
+        "documents": 104,
+        "mean_cer": 0.2722,
+        "mean_wer": 0.3491,
+        "mean_ocr_confidence": 0.9403
+      },
+      "low_res_scan": {
+        "documents": 124,
+        "mean_cer": 0.2591,
+        "mean_wer": 0.3327,
+        "mean_ocr_confidence": 0.9411
+      },
+      "noisy_blurred_scan": {
+        "documents": 139,
+        "mean_cer": 0.269,
+        "mean_wer": 0.3445,
+        "mean_ocr_confidence": 0.938
+      },
+      "obscured_amounts_scan": {
+        "documents": 9,
+        "mean_cer": 0.3835,
+        "mean_wer": 0.4778,
+        "mean_ocr_confidence": 0.8882
+      },
+      "skewed_scan": {
+        "documents": 127,
+        "mean_cer": 0.2626,
+        "mean_wer": 0.3361,
+        "mean_ocr_confidence": 0.9379
+      }
+    }
+  },
+  "expanded_core_compatible": {
+    "subset": "expanded_core_compatible",
+    "claims_total": 1880,
+    "claims_completed": 1880,
+    "executor_runtime_errors": 0,
+    "executor_failure_rate": 0.0,
+    "document_classification_accuracy": 1.0,
+    "overall_field_extraction_accuracy": 0.9991,
+    "field_extraction_accuracy_by_field": {
+      "claim_id": 1.0,
+      "consumables": 1.0,
+      "doctor_nursing": 0.9985,
+      "medicines": 0.9985,
+      "patient_id": 1.0,
+      "policy_id": 0.9985,
+      "printed_bill_total": 0.997,
+      "room_rent_per_day": 0.9993,
+      "stay_days": 1.0
+    },
+    "missing_document_detection_accuracy": 1.0,
+    "policy_validation_accuracy": 0.9964,
+    "medical_validation_accuracy": 0.9958,
+    "fraud_risk_exact_level_accuracy": 0.9585,
+    "fraud_risk_binary": {
+      "tp": 460,
+      "fp": 30,
+      "fn": 0,
+      "precision": 0.9388,
+      "recall": 1.0,
+      "f1": 0.9684
+    },
+    "confirmed_fraud_never_asserted": true,
+    "all_workflows_pending_human_decision": true,
+    "payout_exact_match_accuracy": 0.959,
+    "payout_mae_inr": 3169.28,
+    "human_escalation": {
+      "accuracy": 0.9819,
+      "precision": 0.9585,
+      "recall": 1.0,
+      "predicted_escalation_rate": 0.4356
+    },
+    "end_to_end_outcome_accuracy": 0.958,
+    "planner_valid_dag_rate": 1.0,
+    "ocr_by_scan_profile": {
+      "clean_scan": {
+        "documents": 429,
+        "mean_cer": 0.3488,
+        "mean_wer": 0.3564,
+        "mean_ocr_confidence": 0.939
+      },
+      "digital_clean": {
+        "documents": 7101,
+        "mean_cer": 0.0,
+        "mean_wer": 0.0,
+        "mean_ocr_confidence": 1.0
+      },
+      "faint_text_scan": {
+        "documents": 207,
+        "mean_cer": 0.3445,
+        "mean_wer": 0.3563,
+        "mean_ocr_confidence": 0.9386
+      },
+      "handwritten_annotated_scan": {
+        "documents": 107,
+        "mean_cer": 0.3615,
+        "mean_wer": 0.3914,
+        "mean_ocr_confidence": 0.9197
+      },
+      "low_res_scan": {
+        "documents": 402,
+        "mean_cer": 0.3475,
+        "mean_wer": 0.3568,
+        "mean_ocr_confidence": 0.9322
+      },
+      "noisy_blurred_scan": {
+        "documents": 320,
+        "mean_cer": 0.3537,
+        "mean_wer": 0.3612,
+        "mean_ocr_confidence": 0.9375
+      },
+      "obscured_amounts_scan": {
+        "documents": 45,
+        "mean_cer": 0.3903,
+        "mean_wer": 0.3835,
+        "mean_ocr_confidence": 0.8701
+      },
+      "rotated_scan": {
+        "documents": 306,
+        "mean_cer": 0.3411,
+        "mean_wer": 0.3541,
+        "mean_ocr_confidence": 0.928
+      },
+      "skewed_scan": {
+        "documents": 368,
+        "mean_cer": 0.3491,
+        "mean_wer": 0.3592,
+        "mean_ocr_confidence": 0.9337
+      }
+    }
+  },
+  "expanded_extended_policy_gap": {
+    "subset": "expanded_extended_policy_gap",
+    "claims_total": 370,
+    "claims_completed": 370,
+    "executor_runtime_errors": 0,
+    "executor_failure_rate": 0.0,
+    "document_classification_accuracy": 1.0,
+    "overall_field_extraction_accuracy": 0.9993,
+    "field_extraction_accuracy_by_field": {
+      "claim_id": 1.0,
+      "consumables": 1.0,
+      "doctor_nursing": 1.0,
+      "medicines": 0.9969,
+      "patient_id": 1.0,
+      "policy_id": 0.9969,
+      "printed_bill_total": 1.0,
+      "room_rent_per_day": 1.0,
+      "stay_days": 1.0
+    },
+    "missing_document_detection_accuracy": 1.0,
+    "policy_validation_accuracy": 0.7662,
+    "medical_validation_accuracy": 1.0,
+    "fraud_risk_exact_level_accuracy": 0.8892,
+    "fraud_risk_binary": {
+      "tp": 0,
+      "fp": 17,
+      "fn": 24,
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0
+    },
+    "confirmed_fraud_never_asserted": true,
+    "all_workflows_pending_human_decision": true,
+    "payout_exact_match_accuracy": 0.3784,
+    "payout_mae_inr": 33883.78,
+    "human_escalation": {
+      "accuracy": 0.6514,
+      "precision": 0.5045,
+      "recall": 0.4308,
+      "predicted_escalation_rate": 0.3
+    },
+    "end_to_end_outcome_accuracy": 0.1514,
+    "planner_valid_dag_rate": 1.0,
+    "ocr_by_scan_profile": {
+      "clean_scan": {
+        "documents": 84,
+        "mean_cer": 0.3467,
+        "mean_wer": 0.3541,
+        "mean_ocr_confidence": 0.9371
+      },
+      "digital_clean": {
+        "documents": 1424,
+        "mean_cer": 0.0,
+        "mean_wer": 0.0,
+        "mean_ocr_confidence": 1.0
+      },
+      "faint_text_scan": {
+        "documents": 33,
+        "mean_cer": 0.377,
+        "mean_wer": 0.3759,
+        "mean_ocr_confidence": 0.9361
+      },
+      "handwritten_annotated_scan": {
+        "documents": 15,
+        "mean_cer": 0.3821,
+        "mean_wer": 0.4105,
+        "mean_ocr_confidence": 0.9278
+      },
+      "low_res_scan": {
+        "documents": 63,
+        "mean_cer": 0.3343,
+        "mean_wer": 0.3447,
+        "mean_ocr_confidence": 0.9333
+      },
+      "noisy_blurred_scan": {
+        "documents": 66,
+        "mean_cer": 0.3705,
+        "mean_wer": 0.37,
+        "mean_ocr_confidence": 0.9347
+      },
+      "obscured_amounts_scan": {
+        "documents": 15,
+        "mean_cer": 0.3856,
+        "mean_wer": 0.3763,
+        "mean_ocr_confidence": 0.8671
+      },
+      "rotated_scan": {
+        "documents": 71,
+        "mean_cer": 0.3621,
+        "mean_wer": 0.3699,
+        "mean_ocr_confidence": 0.9282
+      },
+      "skewed_scan": {
+        "documents": 79,
+        "mean_cer": 0.3414,
+        "mean_wer": 0.3502,
+        "mean_ocr_confidence": 0.9357
+      }
+    }
+  },
+  "by_scenario_summary": {
+    "co_payment_applicable": {
+      "claims": 92,
+      "core_compatible": true,
+      "outcome_accuracy": 0.9891,
+      "payout_exact_accuracy": 0.9891,
+      "payout_mae_inr": 688.7
+    },
+    "complete_valid": {
+      "claims": 40,
+      "core_compatible": true,
+      "outcome_accuracy": 0.975,
+      "payout_exact_accuracy": 0.975,
+      "payout_mae_inr": 2182.5
+    },
+    "complete_valid_emergency": {
+      "claims": 90,
+      "core_compatible": true,
+      "outcome_accuracy": 0.9667,
+      "payout_exact_accuracy": 0.9667,
+      "payout_mae_inr": 3465.56
+    },
+    "complete_valid_long_stay": {
+      "claims": 70,
+      "core_compatible": true,
+      "outcome_accuracy": 0.9,
+      "payout_exact_accuracy": 0.9,
+      "payout_mae_inr": 12880.0
+    },
+    "complete_valid_planned_surgery": {
+      "claims": 110,
+      "core_compatible": true,
+      "outcome_accuracy": 0.9909,
+      "payout_exact_accuracy": 0.9909,
+      "payout_mae_inr": 344.55
+    },
+    "complete_valid_routine": {
+      "claims": 180,
+      "core_compatible": true,
+      "outcome_accuracy": 0.9889,
+      "payout_exact_accuracy": 0.9889,
+      "payout_mae_inr": 589.44
+    },
+    "conflicting_dates": {
+      "claims": 67,
+      "core_compatible": true,
+      "outcome_accuracy": 1.0,
+      "payout_exact_accuracy": 1.0,
+      "payout_mae_inr": 0.0
+    },
+    "deductible_applicable": {
+      "claims": 45,
+      "core_compatible": false,
+      "outcome_accuracy": 0.0,
+      "payout_exact_accuracy": 0.0,
+      "payout_mae_inr": 15793.33
+    },
+    "degraded_scan_ocr_challenge": {
+      "claims": 50,
+      "core_compatible": true,
+      "outcome_accuracy": 0.96,
+      "payout_exact_accuracy": 0.96,
+      "payout_mae_inr": 3118.0
+    },
+    "disease_sublimit_capped": {
+      "claims": 40,
+      "core_compatible": false,
+      "outcome_accuracy": 0.0,
+      "payout_exact_accuracy": 0.9,
+      "payout_mae_inr": 55.0
+    },
+    "duplicate_bill": {
+      "claims": 80,
+      "core_compatible": true,
+      "outcome_accuracy": 1.0,
+      "payout_exact_accuracy": 1.0,
+      "payout_mae_inr": 0.0
+    },
+    "duplicate_claim_attempt": {
+      "claims": 45,
+      "core_compatible": false,
+      "outcome_accuracy": 0.0,
+      "payout_exact_accuracy": 0.0,
+      "payout_mae_inr": 76351.11
+    },
+    "duplicate_procedures": {
+      "claims": 54,
+      "core_compatible": true,
+      "outcome_accuracy": 1.0,
+      "payout_exact_accuracy": 1.0,
+      "payout_mae_inr": 0.0
+    },
+    "excluded_consumables": {
+      "claims": 92,
+      "core_compatible": true,
+      "outcome_accuracy": 0.9783,
+      "payout_exact_accuracy": 0.9783,
+      "payout_mae_inr": 1185.87
+    },
+    "human_review_required": {
+      "claims": 59,
+      "core_compatible": true,
+      "outcome_accuracy": 0.9322,
+      "payout_exact_accuracy": 0.9322,
+      "payout_mae_inr": 5511.86
+    },
+    "icu_limit_exceeded": {
+      "claims": 40,
+      "core_compatible": false,
+      "outcome_accuracy": 0.0,
+      "payout_exact_accuracy": 0.0,
+      "payout_mae_inr": 8925.0
+    },
+    "inconsistent_diagnosis": {
+      "claims": 65,
+      "core_compatible": true,
+      "outcome_accuracy": 1.0,
+      "payout_exact_accuracy": 1.0,
+      "payout_mae_inr": 0.0
+    },
+    "incorrect_bill_totals": {
+      "claims": 57,
+      "core_compatible": true,
+      "outcome_accuracy": 1.0,
+      "payout_exact_accuracy": 1.0,
+      "payout_mae_inr": 0.0
+    },
+    "insufficient_sum_insured": {
+      "claims": 40,
+      "core_compatible": false,
+      "outcome_accuracy": 0.0,
+      "payout_exact_accuracy": 0.175,
+      "payout_mae_inr": 78225.0
+    },
+    "invalid_policy_number": {
+      "claims": 51,
+      "core_compatible": true,
+      "outcome_accuracy": 1.0,
+      "payout_exact_accuracy": 1.0,
+      "payout_mae_inr": 0.0
+    },
+    "mismatched_identifiers": {
+      "claims": 67,
+      "core_compatible": true,
+      "outcome_accuracy": 1.0,
+      "payout_exact_accuracy": 1.0,
+      "payout_mae_inr": 0.0
+    },
+    "missing_claim_form": {
+      "claims": 52,
+      "core_compatible": true,
+      "outcome_accuracy": 1.0,
+      "payout_exact_accuracy": 1.0,
+      "payout_mae_inr": 0.0
+    },
+    "missing_discharge_summary": {
+      "claims": 52,
+      "core_compatible": true,
+      "outcome_accuracy": 1.0,
+      "payout_exact_accuracy": 1.0,
+      "payout_mae_inr": 0.0
+    },
+    "missing_hospital_bill": {
+      "claims": 51,
+      "core_compatible": true,
+      "outcome_accuracy": 1.0,
+      "payout_exact_accuracy": 1.0,
+      "payout_mae_inr": 0.0
+    },
+    "missing_or_unreadable_amounts": {
+      "claims": 54,
+      "core_compatible": true,
+      "outcome_accuracy": 1.0,
+      "payout_exact_accuracy": 1.0,
+      "payout_mae_inr": 0.0
+    },
+    "missing_policy_information": {
+      "claims": 40,
+      "core_compatible": false,
+      "outcome_accuracy": 1.0,
+      "payout_exact_accuracy": 1.0,
+      "payout_mae_inr": 0.0
+    },
+    "missing_policy_schedule": {
+      "claims": 40,
+      "core_compatible": true,
+      "outcome_accuracy": 1.0,
+      "payout_exact_accuracy": 1.0,
+      "payout_mae_inr": 0.0
+    },
+    "multi_diagnosis_multi_procedure": {
+      "claims": 80,
+      "core_compatible": true,
+      "outcome_accuracy": 0.8875,
+      "payout_exact_accuracy": 0.8875,
+      "payout_mae_inr": 7776.25
+    },
+    "multi_doc_inconsistent_values": {
+      "claims": 66,
+      "core_compatible": true,
+      "outcome_accuracy": 1.0,
+      "payout_exact_accuracy": 1.0,
+      "payout_mae_inr": 0.0
+    },
+    "multi_restriction_compound": {
+      "claims": 65,
+      "core_compatible": true,
+      "outcome_accuracy": 0.9846,
+      "payout_exact_accuracy": 0.9846,
+      "payout_mae_inr": 373.48
+    },
+    "non_covered_procedure_exclusion": {
+      "claims": 35,
+      "core_compatible": false,
+      "outcome_accuracy": 0.0,
+      "payout_exact_accuracy": 0.0286,
+      "payout_mae_inr": 78831.43
+    },
+    "operational_failure_simulation": {
+      "claims": 45,
+      "core_compatible": false,
+      "outcome_accuracy": 0.3556,
+      "payout_exact_accuracy": 0.3556,
+      "payout_mae_inr": 47626.67
+    },
+    "package_based_billing": {
+      "claims": 45,
+      "core_compatible": true,
+      "outcome_accuracy": 0.9556,
+      "payout_exact_accuracy": 0.9556,
+      "payout_mae_inr": 3613.33
+    },
+    "policy_expired": {
+      "claims": 51,
+      "core_compatible": true,
+      "outcome_accuracy": 1.0,
+      "payout_exact_accuracy": 1.0,
+      "payout_mae_inr": 0.0
+    },
+    "room_rent_limit_exceeded": {
+      "claims": 92,
+      "core_compatible": true,
+      "outcome_accuracy": 0.9891,
+      "payout_exact_accuracy": 0.9891,
+      "payout_mae_inr": 765.28
+    },
+    "surgical_complication_stay": {
+      "claims": 40,
+      "core_compatible": true,
+      "outcome_accuracy": 0.925,
+      "payout_exact_accuracy": 0.925,
+      "payout_mae_inr": 7795.0
+    },
+    "suspicious_claim_patterns": {
+      "claims": 54,
+      "core_compatible": true,
+      "outcome_accuracy": 1.0,
+      "payout_exact_accuracy": 1.0,
+      "payout_mae_inr": 0.0
+    },
+    "unrecognized_medical_codes": {
+      "claims": 65,
+      "core_compatible": true,
+      "outcome_accuracy": 1.0,
+      "payout_exact_accuracy": 1.0,
+      "payout_mae_inr": 0.0
+    },
+    "unusually_high_billing": {
+      "claims": 54,
+      "core_compatible": true,
+      "outcome_accuracy": 0.9815,
+      "payout_exact_accuracy": 0.9815,
+      "payout_mae_inr": 8831.48
+    },
+    "waiting_period_violation": {
+      "claims": 40,
+      "core_compatible": false,
+      "outcome_accuracy": 0.0,
+      "payout_exact_accuracy": 1.0,
+      "payout_mae_inr": 0.0
+    },
+    "zero_payable_claim": {
+      "claims": 45,
+      "core_compatible": true,
+      "outcome_accuracy": 0.0,
+      "payout_exact_accuracy": 0.0444,
+      "payout_mae_inr": 68471.11
+    }
+  }
+}
