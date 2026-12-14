@@ -14,8 +14,15 @@ wheels/
 data/generated/
 data/annotations/
 data/raw/permitted_public_datasets/
+data/real/raw/
+data/real/processed/
+data/real_indian/raw/
+data/real_indian/processed/
 data/case_studies/C-7781/documents/
 data/case_studies/C-7781/C-7781_ground_truth.json
+data/synthetic/expanded/claims/
+data/synthetic/expanded/documents/
+data/synthetic/expanded/ground_truth/
 
 # OS, credentials, and temporary migration bundles
 .DS_Store
