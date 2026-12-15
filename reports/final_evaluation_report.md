@@ -1,5 +1,8 @@
 # Final Evaluation Report — Suraksha Health Insurance
 
+> [!NOTE]
+> **Point-in-Time Snapshot Notice:** Historical Dec 9, 2026 baseline report covering the `250`-claim legacy synthetic corpus (`75`-claim `validation+test` snapshot) and `56`-case Phase 3 runs. For the current `2,500`-claim post-fix benchmark (`94.72%` E2E, `96.24%` payout exact, `97.60%` `existing_250`), `299`-claim Groq validation eval, and full disambiguated metrics, see [PROJECT_METRICS_SOURCE_OF_TRUTH.md](file:///Users/vinit/Vinit/ITM/Agent%20AI%20Foundations/Major%20Project/suraksha-claim-processor/reports/PROJECT_METRICS_SOURCE_OF_TRUTH.md).
+
 **Date:** 2026-12-09
 
 ---

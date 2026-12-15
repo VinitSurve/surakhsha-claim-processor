@@ -1,5 +1,8 @@
 # Streamlit Demonstration Workbench — Implementation & Verification Report
 
+> [!NOTE]
+> **Point-in-Time Snapshot Notice:** Captures the initial Dec 2026 Streamlit workbench baseline prior to the live Stage-1 `groq` / `hybrid` integration ([groq_service.py](file:///Users/vinit/Vinit/ITM/Agent%20AI%20Foundations/Major%20Project/suraksha-claim-processor/src/suraksha_claim_processor/groq_service.py)) and `Overview Dashboard` synchronization to the `2,500`-claim and `299`-claim validated manifests. See [STREAMLIT_DASHBOARD.md](file:///Users/vinit/Vinit/ITM/Agent%20AI%20Foundations/Major%20Project/suraksha-claim-processor/docs/STREAMLIT_DASHBOARD.md) and [PROJECT_METRICS_SOURCE_OF_TRUTH.md](file:///Users/vinit/Vinit/ITM/Agent%20AI%20Foundations/Major%20Project/suraksha-claim-processor/reports/PROJECT_METRICS_SOURCE_OF_TRUTH.md).
+
 **Project:** Suraksha Health Insurance — Intelligent Cashless Claim Processing Using the Planner–Executor Pattern  
 **Repository:** `https://github.com/VinitSurve/surakhsha-claim-processor`  
 **Local Workspace:** `/Users/vinit/Vinit/ITM/Agent AI Foundations/Major Project/suraksha-claim-processor`  

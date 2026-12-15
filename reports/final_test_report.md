@@ -1,5 +1,8 @@
 # Final Test Verification Report — Suraksha Health Insurance
 
+> [!NOTE]
+> **Point-in-Time Snapshot Notice:** Historical Dec 9, 2026 baseline test log at commit `9af526b` (`11` test suites / `122` tests at that time). The current repository contains **`23` deterministic offline test modules** (plus `3` live local Ollama modules) and **`4` dataset validators**; see [TESTING.md](file:///Users/vinit/Vinit/ITM/Agent%20AI%20Foundations/Major%20Project/suraksha-claim-processor/docs/TESTING.md) and [PROJECT_METRICS_SOURCE_OF_TRUTH.md](file:///Users/vinit/Vinit/ITM/Agent%20AI%20Foundations/Major%20Project/suraksha-claim-processor/reports/PROJECT_METRICS_SOURCE_OF_TRUTH.md).
+
 **Date:** 2026-12-09  
 **Verified Commit Baseline:** `9af526b` (`main`)
 

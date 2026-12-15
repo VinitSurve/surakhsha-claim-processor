@@ -52,3 +52,12 @@
 ## DEC-010: Host Memory Guard Restored to `6.50 GB` for Local Ollama (`ded714c`, `60274a0`, `141d004`)
 - **Decision:** Temporarily raised `MAC_MAX_OLLAMA_TOTAL_RSS_GB` to `7.00` during bounded Phase 3 Track B-full batches (`--max-cases 1..2`), then restored production constant to `6.50 GB` in `141d004`.
 - **Reason:** Protects 16 GB MacBook Air M5 from severe swap pressure when Qwen3-8B runs locally.
+
+
+## DEC-011: Expanded `2,500`-Claim Remediation, Extended Rules & `ClaimHistoryStore` (`executor_evaluation.json`)
+- **Decision:** Remediated `100%` co-payment parsing, implemented deductible + initial waiting period + explicit procedure exclusions + in-memory `RLock` `ClaimHistoryStore`, calibrated scan-noise fraud guards, and re-rendered expanded ICU/disease-sublimit PDFs (`15,985` total PDFs across `2,500` claims).
+- **Result:** Expanded `2,500`-claim E2E outcome accuracy rose to **`94.72%`** (`96.24%` payout exact match, `0.9669` Fraud Binary F1, `0.8682` Macro-F1; `97.60%` on `existing_250`) without touching `held_out_test` (`375` claims) for development.
+
+## DEC-012: Separating Groq `299`-Claim Benchmark from Interactive Stage-1 Streamlit Modes & Centralizing Metrics
+- **Decision:** Keep `openai/gpt-oss-120b` **disabled as a blanket deterministic extractor replacement** after the `299`-claim `validation` eval (`89.83%` exact vs `95.76%` deterministic; `91.53%` null preservation vs `20.34%`), while wiring interactive Stage-1 `groq` (zero silent fallback) and `hybrid` (verified explicit fallback) modes into `groq_service.py`, `AgentOrchestrator`, and `scripts/streamlit_app.py`.
+- **Canonical Ledger:** Created [PROJECT_METRICS_SOURCE_OF_TRUTH.md](file:///Users/vinit/Vinit/ITM/Agent%20AI%20Foundations/Major%20Project/suraksha-claim-processor/reports/PROJECT_METRICS_SOURCE_OF_TRUTH.md) and compact [summary_metrics.json](file:///Users/vinit/Vinit/ITM/Agent%20AI%20Foundations/Major%20Project/suraksha-claim-processor/reports/groq_extraction_eval_299/summary_metrics.json) so documentation, Streamlit UI, and automated consistency tests stay synchronized cleanly without committing raw cache/shard dumps.

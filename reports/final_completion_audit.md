@@ -1,5 +1,8 @@
 # Suraksha Health Insurance — Final Completion Audit Report
 
+> [!NOTE]
+> **Point-in-Time Snapshot Notice:** This report reflects the Dec 9, 2026 audit snapshot at commit `e65c340`. Subsequent Dec 14–15 expansions (`2,500` synthetic claims, `299`-claim Groq validation benchmark, interactive Streamlit Stage-1 live Groq integration, and `23` offline test modules) are recorded in [PROJECT_METRICS_SOURCE_OF_TRUTH.md](file:///Users/vinit/Vinit/ITM/Agent%20AI%20Foundations/Major%20Project/suraksha-claim-processor/reports/PROJECT_METRICS_SOURCE_OF_TRUTH.md).
+
 **Audit timestamp:** 2026-12-09 (baseline HEAD `e65c340` on `main`)  
 **Repository:** `https://github.com/VinitSurve/surakhsha-claim-processor`  
 **Local workspace:** `/Users/vinit/Vinit/ITM/Agent AI Foundations/Major Project/suraksha-claim-processor`  

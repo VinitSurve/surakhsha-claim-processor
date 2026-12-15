@@ -1,5 +1,8 @@
 # Suraksha Health Insurance — Final Project Delivery Report
 
+> [!NOTE]
+> **Point-in-Time Snapshot Notice:** This report captures the Dec 9, 2026 baseline milestone prior to the Dec 14–15 expanded `2,500`-claim benchmark (`15,985` PDFs), `299`-claim Groq validation evaluation (`openai/gpt-oss-120b`), US CMS (`1,000`) / Indian statutory (`17`) reference acquisitions, and interactive Streamlit Stage-1 Groq/Hybrid workbench upgrade. Refer to [PROJECT_METRICS_SOURCE_OF_TRUTH.md](file:///Users/vinit/Vinit/ITM/Agent%20AI%20Foundations/Major%20Project/suraksha-claim-processor/reports/PROJECT_METRICS_SOURCE_OF_TRUTH.md) for current authoritative repository numbers.
+
 **Project:** Suraksha Health Insurance — Intelligent Cashless Claim Processing Using the Planner–Executor Pattern  
 **Repository:** `https://github.com/VinitSurve/surakhsha-claim-processor`  
 **Local Workspace:** `/Users/vinit/Vinit/ITM/Agent AI Foundations/Major Project/suraksha-claim-processor`  

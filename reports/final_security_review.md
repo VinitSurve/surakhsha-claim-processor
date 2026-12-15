@@ -1,5 +1,8 @@
 # Final Security & Privacy Review — Suraksha Health Insurance
 
+> [!NOTE]
+> **Point-in-Time Snapshot Notice:** This report captures the Dec 9, 2026 baseline security audit prior to the Dec 14–15 dataset expansion (`2,500` synthetic claims), interactive Streamlit live Stage-1 Groq integration ([groq_service.py](file:///Users/vinit/Vinit/ITM/Agent%20AI%20Foundations/Major%20Project/suraksha-claim-processor/src/suraksha_claim_processor/groq_service.py)), and `299`-claim Groq validation evaluation (`openai/gpt-oss-120b`). Note that local Ollama `MAC_MAX_OLLAMA_TOTAL_RSS_GB` was temporarily raised to `7.00` during bounded Track B-full batches and restored to `6.50 GB` in commit `141d004`. Refer to [PROJECT_METRICS_SOURCE_OF_TRUTH.md](file:///Users/vinit/Vinit/ITM/Agent%20AI%20Foundations/Major%20Project/suraksha-claim-processor/reports/PROJECT_METRICS_SOURCE_OF_TRUTH.md) for current authoritative figures.
+
 **Date:** 2026-12-09
 
 ---

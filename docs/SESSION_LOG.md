@@ -121,3 +121,21 @@
   - **`5 / 5` live Groq calls OK** across `groq-key-001`, `groq-key-002`, `groq-key-004` (`groq-key-003` excluded, `0` replans, `0` truncations, `0` Gemini/Ollama calls, `ollama ps` idle).
   - **Metrics vs Historical Baseline:** Wall time **`10,357.89 ms` (`10.36s`)** (vs `9.75s`), tokens **`8,740`** (`4,892` in + `3,848` out, `$0.004346` USD, vs `8,488` — `+70` prompt tokens on planner prompt clarification + `+182` normal completion variance), **`18 / 18` checks PASS**, gross **`₹76,000.00`**, **`₹49,300.00`** provisional payout (`-₹10,500` excess `-₹16,200` prop), `workflow_status="PENDING_HUMAN_DECISION"`, `final_decision=None`.
 - **Stage 4 — Demonstration Readiness Audit:** Verified Planner DAG cycle rejection, all 5 executors (`C-7781 = ₹63,000.00`), 6 Draft 2020-12 schemas, `tesseract 5.5.4`, `Decimal` shared-policy exhaustion (`₹80k -> ₹60k/₹20k`), `HumanDecisionAuditLog` (`AUTO` blocked, `OFFICER_PRIYA` written `0o600`), fail-closed `CloudPrivacyPolicy` + `HTTP 503` stop, CLI (`scenarios` & `process C-7781` rc `0`), `web_demo` (`10` claims), `scripts/streamlit_app.py` (`py_compile` + `dashboard_data` `250` claims & `C-7781 = ₹63,000.00`), and dataset manifests (`250` / `1,250`, `validation_passed=True`, `75`-claim `100%` outcome acc / `₹0.00` MAE).
+
+
+### Auxiliary Reference Datasets, `2,500`-Claim Expansion & Remediation (`2026-12-14` — **VERIFIED**)
+- **Genuine Auxiliary Datasets Audited (Zero Synthetic Mixing):**
+  - `data/real/` (`real_dataset_manifest.json`): `1,000` de-identified US CMS 2008 BSA Inpatient Claims PUF records (`700/150/150` splits, `0` PDFs, `NOT EVALUABLE` for Indian PDF adjudication).
+  - `data/real_indian/` (`real_indian_dataset_manifest.json`): `17` official IRDAI/NHCX/FHIR/CIO statutory/audit files (`38,085,637` bytes, `449` Ombudsman award narratives, `0` public itemized hospital PDF packets).
+- **Expanded `2,500`-Claim Synthetic Benchmark (`expanded_dataset_summary.json` & `executor_evaluation.json`):**
+  - Expanded corpus to **`2,500` unique synthetic claims** (`250` legacy preserved + `2,250` new, `15,985` total PDFs, `41` scenarios, leakage-free `1,750/375/375` splits).
+  - Remediated `100%` co-payment parsing, deductible/waiting-period/exclusion rules, `ClaimHistoryStore`, and fraud OCR guards -> post-fix **`2,500/2,500` completed**: `99.68%` policy, `99.68%` medical, `0.8682` Fraud Macro-F1, `0.9669` Fraud Binary F1, `96.24%` payout exact (`₹3,110.10` MAE), `94.72%` E2E outcome (`97.60%` `existing_250`, `94.80%/94.67%/94.40%` across `dev/val/held_out`), plus `9/9` replanning & `6/6` negative DAG tests passing.
+
+### Groq `299`-Claim Extraction Eval, Streamlit Stage-1 Live Integration & Full Metrics Audit (`2026-12-15` — **VERIFIED**)
+- **Groq `openai/gpt-oss-120b` `299`-Claim Validation Benchmark (`summary_metrics.json`):**
+  - Evaluated strictly across `299` scanned/multi-page `validation` claims (`held_out_test` `375` claims = `0` untouched): `100%` schema valid, `100%` classification/missing/dup match, `71.57%` inconsistency (vs `91.97%` det.), `99.27%` 14-field acc (vs `99.70%`), `89.83%` whole-claim exact (vs `95.76%`), **`91.53%` (`54/59`) null preservation** (vs `20.34%`), `0` ungrounded hallucinations, `$0.579246` est. cost (`3,691.29 ms` mean latency). Kept non-integrated as blanket batch extractor.
+- **Interactive Streamlit Live Groq Stage-1 Integration (`groq_service.py`, `dashboard_data.py`, `streamlit_app.py`):**
+  - Added interactive `groq` (strict Keychain Stage-1 live LLM, zero silent fallback, `openai/gpt-oss-120b` & `openai/gpt-oss-20b`) and `hybrid` (deterministic field checks + explicit fallback) workbench modes alongside `deterministic` and `orchestrated_local`, with deterministic `TASK-002..005` and secret/alias/`org_*` redaction.
+- **Full Repository Metrics Audit & Synchronization:**
+  - Created `reports/PROJECT_METRICS_SOURCE_OF_TRUTH.md` and `reports/groq_extraction_eval_299/summary_metrics.json`.
+  - Synchronized `dashboard_data.py`, `scripts/streamlit_app.py`, `README.md`, `docs/*`, `reports/*` Snapshot Notices, `reports/viva-preparation/*` deliverables, and `tests/test_metrics_consistency.py`.
