@@ -30,6 +30,14 @@ cloud = [
 dashboard = [
     "streamlit>=1.68.0",
 ]
+ml = [
+    "lightgbm>=4.6.0",
+    "mlx-lm>=0.20.0; sys_platform == 'darwin' and platform_machine == 'arm64'",
+    "numpy>=2.0.0",
+    "pandas>=2.2.0",
+    "scikit-learn>=1.6.0",
+    "scipy>=1.14.0",
+]
 
 [project.scripts]
 suraksha-claim-processor = "suraksha_claim_processor:main"

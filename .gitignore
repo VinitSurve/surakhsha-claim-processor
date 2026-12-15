@@ -40,3 +40,9 @@ reports/**/recovery_smoke_test.json
 reports/**/colab_*smoke_test*.json
 reports/**/track_*_results.json
 reports/two_claim_unseen_experiment_results.json
+reports/groq_extraction_eval/cache/
+reports/groq_extraction_eval/dev_sanity/
+reports/groq_extraction_eval/pilot_results.json
+reports/groq_extraction_eval_299/shards/
+reports/groq_extraction_eval_299/validation_299_results.json
+reports/viva-preparation/*.zip
