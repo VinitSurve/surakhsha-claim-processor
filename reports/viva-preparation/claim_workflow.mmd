@@ -1,0 +1,26 @@
+sequenceDiagram
+    actor Officer as Claims Officer / Examiner
+    participant Entry as CLI / Web Workbench
+    participant Runner as ClaimPipelineRunner / AgentOrchestrator
+    participant Plan as Planner + ExecutionPlan
+    participant Ingest as TASK-001 (PyMuPDF + Tesseract)
+    participant Stage5 as TASK-002 Policy / TASK-003 Med / TASK-004 Fraud
+    participant Payout as TASK-005 PayoutCalculatorExecutor
+    participant Audit as HumanDecisionAuditLog (0o600)
+
+    Officer->>Entry: Submit synthetic claim C-7781
+    Entry->>Runner: process_claim_directory("C-7781", docs_dir)
+    Runner->>Plan: create_plan("C-7781") -> Kahn acyclicity check
+    Plan-->>Runner: Valid 5-task DAG (TASK-001..TASK-005)
+    Runner->>Ingest: execute() -> ingest_claim_package(5 PDFs)
+    Note over Ingest: 3 digital PDFs via PyMuPDF+pdfplumber (conf=1.0)<br/>2 scanned PDFs via 220 DPI Tesseract (0.9271 / 0.9238)
+    Ingest-->>Runner: status="success", missing=[], issues=[]
+    Runner->>Stage5: Evaluate Policy, Medical Codes, Fraud Risk
+    Note over Stage5: Policy active (limit INR 5,000, copay 10%, cons Excluded)<br/>Medical J18.9 & PROC-PULM-118 valid | Fraud low (0.0, confirmed_fraud=False)
+    Stage5-->>Runner: Verified Policy, Medical, Fraud outputs
+    Runner->>Payout: calculate_payout() via Decimal ROUND_HALF_EVEN
+    Note over Payout: Gross INR 1,03,000 -> -12,000 Excess -15,000 Prop -6,000 Cons<br/>Eligible INR 70,000 -> -7,000 Copay -> Provisional INR 63,000.00
+    Payout-->>Entry: PENDING_HUMAN_DECISION, final_decision=None, TASK-005 expected_payout=0.0
+    Officer->>Entry: Attempt actor "AUTO-1" (Blocked) -> Sign off as "OFFICER-101"
+    Entry->>Audit: apply_decision(APPROVED_WITH_DEDUCTIONS, approved_payout=63000.0)
+    Audit-->>Entry: Append immutable 0o600 JSONL record & finalize workflow

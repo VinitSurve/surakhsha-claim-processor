@@ -1,0 +1,22 @@
+flowchart TD
+    UI["Local Web Workbench / Streamlit / CLI<br/>(cli.py, web_demo.py, streamlit_app.py)"] --> SEC["Input & Privacy Gate<br/>(claim_id regex, upload bounds, sensitive_local_only default)"]
+    SEC --> ORCH["Orchestrator / Runner<br/>(ClaimPipelineRunner or AgentOrchestrator)"]
+    ORCH --> PLAN["Planner<br/>(Deterministic Planner or QwenPlannerAgent -> PLANNER_PLAN_SCHEMA)"]
+    PLAN --> DAG["ExecutionPlan DAG Validator<br/>(Unique IDs, valid ExecutorName, Kahn cycle check)"]
+    DAG -->|"Valid 5-Task DAG"| T1["TASK-001: DocumentExtractionExecutor<br/>(PyMuPDF + pdfplumber + Tesseract / GLM-OCR + Interactive Groq Stage-1 / Qwen Audit)"]
+    T1 -->|"Missing doc or OCR failure"| REPLAN{"Bounded Replan (<= 2)<br/>(Stage 1 rerun only in qwen_full)"}
+    REPLAN -->|"Unresolved"| HOLD["PENDING_HUMAN_DECISION<br/>(RECOMMEND_REQUEST_DOCUMENTS / ESCALATION, INR 0.00)"]
+    T1 -->|"Success"| PAR["Stage 5 Dispatch<br/>(ThreadPoolExecutor(3) + copy_context / Runner BFS)"]
+    PAR --> T2["TASK-002: PolicyCheckExecutor<br/>(+ QwenPolicyCheckAgent)"]
+    PAR --> T3["TASK-003: MedicalCodeCheckExecutor<br/>(+ QwenMedicalCodeCheckAgent)"]
+    PAR --> T4["TASK-004: FraudScoreExecutor<br/>(+ QwenFraudAssessmentAgent; confirmed_fraud=False)"]
+    T2 --> GATE["Pre-Payout Gate<br/>(Contradictions, Missing Policy, Hallucinations)"]
+    T3 --> GATE
+    T4 -. "Awaited before Stage 6/7;<br/>omitted in PlanTask.depends_on" .-> GATE
+    GATE -->|"Clear"| T5["TASK-005: PayoutCalculatorExecutor<br/>(financials.py Decimal ROUND_HALF_EVEN)"]
+    GATE -->|"Blocked"| HOLD
+    T5 --> HITL["PENDING_HUMAN_DECISION<br/>(final_decision=None, approved_payout=None)"]
+    HITL --> OFFICER["Authorized Human Claims Officer<br/>(HumanDecisionAuditLog 0o600; Blocks AUTO/BOT/LLM)"]
+    ORCH -. "Privacy-gated LLM calls" .-> ROUTER["RoutedLLMClient<br/>(Gemini / Groq / Ollama 6.50 GB Guard + Keychain + AMBIGUOUS_OUTCOME Stop)"]
+    T2 -. "Prior SI" .-> HIST["ClaimHistoryStore (In-Memory RLock)"]
+    T4 -. "Overlaps" .-> HIST
