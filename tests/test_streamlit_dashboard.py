@@ -7,10 +7,17 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
+
+import pymupdf
 
 from suraksha_claim_processor.dashboard_data import (
+    build_claim_monitor_view,
+    build_claim_timeline_svg,
+    build_dag_svg,
     build_execution_trace_view,
     build_financial_analysis_view,
+    build_provisional_claim_report_pdf,
     list_available_synthetic_claims,
     load_json_safe,
     load_overview_metrics,
@@ -57,6 +64,47 @@ class TestDashboardDataPreparation(unittest.TestCase):
         self.assertEqual(ev["escalation_recall"], 1.0)
         self.assertEqual(len(overview["ocr_comparison"]), 2)
         self.assertEqual(len(overview["phase3_comparison"]), 4)
+
+        # Verify Expanded 2,500-Claim Dataset & Post-Fix Pipeline Metrics against validated JSONs
+        eds = overview["expanded_dataset"]
+        self.assertTrue(eds["available"])
+        self.assertEqual(eds["total_unique_claims"], 2500)
+        self.assertEqual(eds["total_synthetic_pdfs"], 15985)
+        self.assertEqual(eds["scenario_count"], 41)
+        self.assertEqual(
+            {r["split"]: r["claims"] for r in eds["splits"]},
+            {"development": 1750, "validation": 375, "held_out_test": 375},
+        )
+        eev = overview["expanded_evaluation"]
+        self.assertTrue(eev["available"])
+        ov = eev["overall"]
+        self.assertAlmostEqual(ov["policy_accuracy"], 0.9968, places=4)
+        self.assertAlmostEqual(ov["fraud_macro_f1"], 0.8682, places=4)
+        self.assertAlmostEqual(ov["fraud_binary_f1"], 0.9669, places=4)
+        self.assertAlmostEqual(ov["payout_exact_match_accuracy"], 0.9624, places=4)
+        self.assertAlmostEqual(ov["payout_mae_inr"], 3110.10, places=2)
+        self.assertAlmostEqual(ov["end_to_end_outcome_accuracy"], 0.9472, places=4)
+        self.assertAlmostEqual(eev["existing_250"]["end_to_end_outcome_accuracy"], 0.9760, places=4)
+        self.assertAlmostEqual(eev["existing_250"]["payout_exact_match_accuracy"], 0.9760, places=4)
+
+        # Verify Groq 299-Claim Validation Extraction Benchmark (strictly non-held-out)
+        g299 = overview["groq_validation_299"]
+        self.assertTrue(g299["available"])
+        self.assertEqual(g299["split"], "validation")
+        self.assertEqual(g299["cohort_claims_total"], 299)
+        self.assertFalse(g299["held_out_test_used"])
+        self.assertEqual(g299["held_out_test_claims_evaluated"], 0)
+        self.assertAlmostEqual(g299["groq_120b"]["overall_14_field_accuracy"], 0.9927, places=4)
+        self.assertAlmostEqual(g299["groq_120b"]["readable_claim_14_field_exact_match"], 0.8983, places=4)
+        self.assertAlmostEqual(g299["groq_120b"]["null_preservation_rate"], 0.9153, places=4)
+        self.assertAlmostEqual(g299["groq_120b"]["inconsistency_detection_accuracy"], 0.7157, places=4)
+        self.assertAlmostEqual(g299["deterministic_baseline"]["overall_14_field_accuracy"], 0.9970, places=4)
+
+        # Verify Auxiliary Real / Reference Dataset Boundaries
+        refs = overview["reference_datasets"]
+        self.assertEqual(refs["us_cms"]["total_verified_real_claims"], 1000)
+        self.assertEqual(refs["indian_reference"]["official_reference_artifacts"], 17)
+        self.assertEqual(refs["indian_reference"]["genuine_cashless_packets"], 0)
 
     def test_missing_or_malformed_reports_handled_gracefully(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
@@ -152,6 +200,125 @@ class TestDashboardDataPreparation(unittest.TestCase):
         self.assertAlmostEqual(ac["planner_executor"]["total_cost_per_claim_inr"], 2.254, places=4)
         self.assertAlmostEqual(ac["savings"]["percentage_savings"], 86.86, places=2)
 
+    def test_claim_monitor_view_svgs_pdf_and_no_fabricated_timings(self) -> None:
+        catalog = list_available_synthetic_claims(REPO_ROOT)
+        self.assertEqual(catalog[0]["claim_id"], "C-7781")
+        self.assertTrue(catalog[0]["featured"])
+
+        live_events: list[dict] = []
+        c7781 = run_synthetic_claim_pipeline("C-7781", repo_root=REPO_ROOT, progress_callback=live_events.append)
+        self.assertTrue(c7781["ok"])
+        self.assertEqual([e["event"] for e in live_events[:3]], ["planner_started", "planner_completed", "task_started"])
+        self.assertNotIn(str(REPO_ROOT), json.dumps(c7781))
+        for doc in c7781["task_outputs"]["TASK-001"]["ingestion"]["documents"]:
+            self.assertNotIn("path", doc)
+
+        monitor = build_claim_monitor_view(c7781)
+        self.assertTrue(monitor["available"])
+        self.assertEqual(monitor["workflow_status"], WORKFLOW_PENDING_HUMAN_DECISION)
+        self.assertIsNone(monitor["final_decision"])
+        self.assertIsNone(monitor["approved_payout"])
+        self.assertEqual(len(monitor["pipeline_stages"]), 5)
+        # Sequential runner must not fabricate per-executor timings
+        for st_item in monitor["pipeline_stages"]:
+            self.assertIsNone(st_item["timing_ms"])
+        self.assertEqual(monitor["documents_inventory"]["document_count"], 5)
+        self.assertEqual(monitor["policy_verification"]["policy_id"], "SUR-HLT-2025-7781")
+        self.assertTrue(monitor["medical_validation"]["valid"])
+        self.assertFalse(monitor["fraud_assessment"]["confirmed_fraud"])
+        self.assertFalse(monitor["fraud_assessment"]["fraud_established"])
+        self.assertEqual(monitor["financial_breakdown"]["provisional_payout_inr"], 63000.0)
+        self.assertEqual(monitor["financial_breakdown"]["pre_signoff_expected_payout_inr"], 0.0)
+
+        dag_svg = build_dag_svg(monitor)
+        tl_svg = build_claim_timeline_svg(monitor)
+        self.assertIn("<svg ", dag_svg)
+        self.assertIn("TASK-005", dag_svg)
+        self.assertIn("<svg ", tl_svg)
+        self.assertIn("PENDING_HUMAN_DECISION", tl_svg)
+
+        pdf_bytes = build_provisional_claim_report_pdf(c7781)
+        self.assertTrue(pdf_bytes.startswith(b"%PDF-"))
+        pdf_doc = pymupdf.open(stream=pdf_bytes, filetype="pdf")
+        pdf_text = "\n".join(page.get_text() for page in pdf_doc)
+        self.assertIn("PROVISIONAL", pdf_text)
+        self.assertIn("PENDING_HUMAN_DECISION", pdf_text)
+        self.assertIn("63,000.00", pdf_text)
+        self.assertIn("SUR-HLT-2025-7781", pdf_text)
+        self.assertNotIn(str(REPO_ROOT), pdf_text)
+
+        # Missing-document claim still skips downstream executors and exports cleanly
+        esc_events: list[dict] = []
+        esc = run_synthetic_claim_pipeline("CLM-0218", repo_root=REPO_ROOT, progress_callback=esc_events.append)
+        self.assertIn("task_skipped", {e["event"] for e in esc_events})
+        esc_mon = build_claim_monitor_view(esc)
+        self.assertEqual(esc_mon["workflow_status"], WORKFLOW_PENDING_HUMAN_DECISION)
+        self.assertIsNone(esc_mon["final_decision"])
+        self.assertEqual(esc_mon["recommended_action"], RecommendedAction.RECOMMEND_REQUEST_DOCUMENTS.value)
+        self.assertFalse(esc_mon["fraud_assessment"]["confirmed_fraud"])
+        self.assertEqual(esc_mon["financial_breakdown"]["provisional_payout_inr"], 0.0)
+        self.assertTrue(build_provisional_claim_report_pdf(esc).startswith(b"%PDF-"))
+
+        with self.assertRaises(ValueError):
+            build_provisional_claim_report_pdf({"ok": False, "error": "bad"})
+
+    def test_orchestrated_local_mode_checks_readiness_without_cloud_calls(self) -> None:
+        with patch(
+            "suraksha_claim_processor.dashboard_data.check_local_orchestrator_readiness",
+            return_value={
+                "ready": False,
+                "reachable": False,
+                "model_present": False,
+                "configured_model": "qwen3:8b",
+                "memory_ok": True,
+                "memory_breaches": [],
+                "memory_telemetry": {},
+                "reasons": ["Local Ollama unreachable in offline unit test"],
+            },
+        ):
+            blocked = run_synthetic_claim_pipeline(
+                "C-7781",
+                repo_root=REPO_ROOT,
+                execution_mode="orchestrated_local",
+            )
+            self.assertFalse(blocked["ok"])
+            self.assertIn("Local orchestrated mode unavailable", blocked["error"])
+
+        bad_mode = run_synthetic_claim_pipeline("C-7781", repo_root=REPO_ROOT, execution_mode="cloud_groq")
+        self.assertFalse(bad_mode["ok"])
+        self.assertIn("Unsupported execution_mode", bad_mode["error"])
+
+    def test_orchestrated_progress_callback_and_real_timings_view(self) -> None:
+        from suraksha_claim_processor.llm.privacy import PrivacyRequestContext
+        from suraksha_claim_processor.orchestrator import AgentOrchestrator
+        from tests.test_qwen_pipeline_mocked import _ollama_ok, _valid_plan_json
+
+        from suraksha_claim_processor.llm_client import OllamaClient
+
+        mock_client = OllamaClient(transport=lambda *_args, **_kw: _ollama_ok(_valid_plan_json("C-7781")))
+        orch = AgentOrchestrator(
+            mode="qwen_planner_deterministic_executors",
+            llm_client=mock_client,
+            privacy_context=PrivacyRequestContext.sensitive_local_only(),
+            audit_log_path=None,
+        )
+        events: list[dict] = []
+        raw_res = orch.process_claim("C-7781", REPO_ROOT / "data" / "case_studies" / "C-7781" / "documents", progress_callback=events.append)
+        raw_res["ok"] = True
+        event_names = [e["event"] for e in events]
+        self.assertIn("ocr_ingestion_completed", event_names)
+        self.assertIn("planner_completed", event_names)
+        self.assertIn("parallel_stage5_started", event_names)
+        self.assertIn("parallel_stage5_completed", event_names)
+
+        mon = build_claim_monitor_view(raw_res)
+        self.assertEqual(mon["financial_breakdown"]["provisional_payout_inr"], 63000.0)
+        self.assertEqual(mon["workflow_status"], WORKFLOW_PENDING_HUMAN_DECISION)
+        # In orchestrated mode, real Stage-5 per-executor timings recorded by orchestrator are preserved cleanly
+        for stage in mon["pipeline_stages"]:
+            self.assertIsNotNone(stage["timing_ms"])
+            self.assertGreaterEqual(float(stage["timing_ms"]), 0.0)
+
 
 class TestStreamlitAppSmoke(unittest.TestCase):
     """Verify Streamlit entry script renders cleanly via Streamlit AppTest when installed."""
@@ -165,10 +332,18 @@ class TestStreamlitAppSmoke(unittest.TestCase):
         app_path = REPO_ROOT / "scripts" / "streamlit_app.py"
         self.assertTrue(app_path.exists())
 
-        # Ensure streamlit app renders Page 1 (Overview) cleanly
+        # Ensure streamlit app renders Page 1 (Overview) cleanly with expanded & 299-claim metrics
         at = AppTest.from_file(str(app_path), default_timeout=20.0)
         at.run()
         self.assertFalse(at.exception, msg=str(at.exception))
+        ov_metrics = [str(m.value) for m in at.metric]
+        self.assertTrue(any("2,500" in v for v in ov_metrics), msg=ov_metrics)
+        self.assertTrue(any("15,985" in v for v in ov_metrics), msg=ov_metrics)
+        self.assertTrue(any("94.72%" in v for v in ov_metrics), msg=ov_metrics)
+        self.assertTrue(any("97.60%" in v for v in ov_metrics), msg=ov_metrics)
+        self.assertTrue(
+            any("held_out_test" in str(info.value) and "not integrated" in str(info.value).lower() for info in at.info)
+        )
 
         # Navigate across all 4 pages cleanly
         for page_label in ("Run a Synthetic Claim", "Execution Trace", "Financial Analysis", "Overview Dashboard"):
@@ -201,6 +376,40 @@ class TestStreamlitAppSmoke(unittest.TestCase):
         fin_metrics = [str(m.value) for m in at.metric]
         self.assertTrue(any("63,000" in v for v in fin_metrics), msg=fin_metrics)
         self.assertTrue(any("86.86%" in v for v in fin_metrics), msg=fin_metrics)
+
+    def test_streamlit_presentation_mode_pdf_download_and_missing_doc_claim(self) -> None:
+        try:
+            from streamlit.testing.v1 import AppTest
+        except ImportError:
+            self.skipTest("Optional [dashboard] extra (streamlit) is not installed")
+
+        app_path = REPO_ROOT / "scripts" / "streamlit_app.py"
+        at = AppTest.from_file(str(app_path), default_timeout=20.0)
+        at.run()
+        self.assertFalse(at.exception, msg=str(at.exception))
+
+        # Toggle Presentation / Demo Mode ON and navigate to Claim Processing Monitor
+        at.sidebar.toggle[0].set_value(True)
+        at.sidebar.radio[0].set_value("Run a Synthetic Claim")
+        at.run()
+        self.assertFalse(at.exception, msg=str(at.exception))
+
+        # Run featured C-7781 and check Provisional PDF download button appears
+        at.button[0].click()
+        at.run()
+        self.assertFalse(at.exception, msg=str(at.exception))
+        self.assertTrue(any("63,000" in str(m.value) for m in at.metric))
+        self.assertTrue(len(at.get("download_button")) >= 1)
+
+        # Select CLM-0218 (missing_hospital_bill) and verify safe escalation
+        missing_opt = next(o for o in at.selectbox[0].options if "CLM-0218" in o)
+        at.selectbox[0].set_value(missing_opt)
+        at.run()
+        at.button[0].click()
+        at.run()
+        self.assertFalse(at.exception, msg=str(at.exception))
+        self.assertTrue(any("RECOMMEND_REQUEST_DOCUMENTS" in str(m.value) for m in at.metric))
+        self.assertTrue(any("PENDING_HUMAN_DECISION" in str(s.value) for s in at.warning))
 
 
 if __name__ == "__main__":
