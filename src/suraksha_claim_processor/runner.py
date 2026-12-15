@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from collections import deque
 from pathlib import Path
-from typing import Any, Iterable
+from typing import Any, Callable, Iterable
 
 from suraksha_claim_processor.document_executor import DocumentExtractionExecutor
 from suraksha_claim_processor.executors import (
@@ -13,6 +13,7 @@ from suraksha_claim_processor.executors import (
     PayoutCalculatorExecutor,
     PolicyCheckExecutor,
 )
+from suraksha_claim_processor.history import ClaimHistoryStore
 from suraksha_claim_processor.human_review import (
     WORKFLOW_PENDING_HUMAN_DECISION,
     HumanDecisionAuditLog,
@@ -38,6 +39,7 @@ class ClaimPipelineRunner:
         *,
         authorized_officers: Iterable[str] | None = None,
         audit_log_path: str | Path | None = None,
+        history_store: ClaimHistoryStore | None = None,
     ) -> None:
         self.planner = Planner()
         self.doc_executor = DocumentExtractionExecutor()
@@ -45,6 +47,7 @@ class ClaimPipelineRunner:
         self.medical_executor = MedicalCodeCheckExecutor()
         self.fraud_executor = FraudScoreExecutor()
         self.payout_executor = PayoutCalculatorExecutor()
+        self.history_store = history_store
         self.audit_log = HumanDecisionAuditLog(
             authorized_officers=authorized_officers,
             log_path=audit_log_path,
@@ -58,9 +61,25 @@ class ClaimPipelineRunner:
         ocr_backend: str = "tesseract",
         glm_ocr_adapter: Any | None = None,
         unload_glm_after_ocr: bool = False,
+        precomputed_ingestion: dict[str, Any] | None = None,
+        progress_callback: Callable[[dict[str, Any]], None] | None = None,
     ) -> dict[str, Any]:
         """Create a Planner DAG and run all automated executors in dependency order."""
+
+        def _emit(payload: dict[str, Any]) -> None:
+            if progress_callback is not None:
+                progress_callback(payload)
+
+        _emit({"event": "planner_started", "claim_id": claim_id, "mode": "sequential"})
         plan = self.planner.create_plan(claim_id)
+        _emit(
+            {
+                "event": "planner_completed",
+                "claim_id": claim_id,
+                "task_count": len(plan.tasks),
+                "tasks": [t.task_id for t in plan.tasks],
+            }
+        )
         tasks_by_id = {t.task_id: t for t in plan.tasks}
         dependents: dict[str, list[str]] = {t.task_id: [] for t in plan.tasks}
         in_degree: dict[str, int] = {t.task_id: len(t.depends_on) for t in plan.tasks}
@@ -86,19 +105,36 @@ class ClaimPipelineRunner:
                         "reason": aborted_reason,
                     }
                 )
+                _emit(
+                    {
+                        "event": "task_skipped",
+                        "task_id": tid,
+                        "executor": task.executor.value,
+                        "reason": aborted_reason,
+                    }
+                )
                 for dep in dependents[tid]:
                     in_degree[dep] -= 1
                     if in_degree[dep] == 0:
                         ready.append(dep)
                 continue
 
+            _emit(
+                {
+                    "event": "task_started",
+                    "task_id": tid,
+                    "executor": task.executor.value,
+                    "depends_on": list(task.depends_on),
+                }
+            )
             if task.executor == ExecutorName.DOCUMENT_EXTRACTION:
                 res = self.doc_executor.execute(
                     claim_id,
-                    documents_dir=documents_dir,
+                    documents_dir=None if precomputed_ingestion is not None else documents_dir,
                     ocr_backend=ocr_backend,
                     glm_ocr_adapter=glm_ocr_adapter,
                     unload_glm_after_ocr=unload_glm_after_ocr,
+                    ingestion_report=precomputed_ingestion,
                 )
                 outputs[tid] = res
                 trace.append(
@@ -113,7 +149,14 @@ class ClaimPipelineRunner:
                     aborted_reason = res.get("failure_reason") or "document_extraction_failed"
             elif task.executor == ExecutorName.POLICY_CHECK:
                 claim_data = outputs["TASK-001"]["data"]
-                res = self.policy_executor.execute(claim_data)
+                pol_rec = claim_data.get("policy_record") or {}
+                pol_id = pol_rec.get("policy_id") or claim_data.get("policy_id")
+                prior_si = (
+                    self.history_store.get_utilized_sum_insured(pol_id, exclude_claim_id=claim_id)
+                    if self.history_store is not None
+                    else None
+                )
+                res = self.policy_executor.execute(claim_data, prior_utilized_sum_insured=prior_si)
                 outputs[tid] = res
                 trace.append(
                     {
@@ -146,10 +189,22 @@ class ClaimPipelineRunner:
             elif task.executor == ExecutorName.FRAUD_SCORE:
                 ext_out = outputs["TASK-001"]
                 ing = ext_out.get("ingestion", {})
+                c_data = ext_out["data"]
+                overlaps = (
+                    self.history_store.find_overlapping_claims(
+                        patient_id=c_data.get("patient_id"),
+                        admission_date=c_data.get("admission_date"),
+                        discharge_date=c_data.get("discharge_date"),
+                        exclude_claim_id=claim_id,
+                    )
+                    if self.history_store is not None
+                    else None
+                )
                 res = self.fraud_executor.execute(
-                    ext_out["data"],
+                    c_data,
                     consistency_issues=ing.get("consistency_issues", []),
                     duplicate_documents=ing.get("duplicate_documents", []),
+                    overlapping_claims=overlaps,
                 )
                 outputs[tid] = res
                 trace.append(
@@ -182,6 +237,15 @@ class ClaimPipelineRunner:
                         "provisional_payout": res["provisional_payout"],
                     }
                 )
+
+            _emit(
+                {
+                    "event": "task_completed",
+                    "task_id": tid,
+                    "executor": task.executor.value,
+                    "status": outputs[tid]["status"],
+                }
+            )
 
             for dep in dependents[tid]:
                 in_degree[dep] -= 1
@@ -227,6 +291,19 @@ class ClaimPipelineRunner:
             deduction_explanations = pay_out["deduction_explanations"]
             supporting_evidence = pay_out["supporting_evidence"]
 
+        if self.history_store is not None:
+            merged_d = ing_res.get("merged_data") or ext_res.get("data") or {}
+            pol_d = merged_d.get("policy_record") or {}
+            self.history_store.record_claim(
+                claim_id=claim_id,
+                patient_id=merged_d.get("patient_id"),
+                policy_id=pol_d.get("policy_id") or merged_d.get("policy_id"),
+                admission_date=merged_d.get("admission_date"),
+                discharge_date=merged_d.get("discharge_date"),
+                provisional_payout=float(provisional_payout or 0.0),
+                workflow_status=WORKFLOW_PENDING_HUMAN_DECISION,
+            )
+
         return {
             "claim_id": claim_id,
             "plan": plan.to_dict(),
@@ -263,7 +340,7 @@ class ClaimPipelineRunner:
         timestamp: str | None = None,
     ) -> dict[str, Any]:
         """Record an authorized human claims officer's decision in the audit log."""
-        return self.audit_log.apply_decision(
+        decided = self.audit_log.apply_decision(
             workflow_result,
             officer_id=officer_id,
             decision=decision,
@@ -272,3 +349,17 @@ class ClaimPipelineRunner:
             approved_payout=approved_payout,
             timestamp=timestamp,
         )
+        if self.history_store is not None:
+            ing_m = (workflow_result.get("task_outputs") or {}).get("TASK-001", {}).get("data", {})
+            pol_m = ing_m.get("policy_record") or {}
+            self.history_store.record_claim(
+                claim_id=str(workflow_result.get("claim_id") or ""),
+                patient_id=ing_m.get("patient_id"),
+                policy_id=pol_m.get("policy_id") or ing_m.get("policy_id"),
+                admission_date=ing_m.get("admission_date"),
+                discharge_date=ing_m.get("discharge_date"),
+                provisional_payout=float(workflow_result.get("provisional_payout") or 0.0),
+                approved_payout=decided.get("approved_payout"),
+                workflow_status=str(decided.get("workflow_status") or WORKFLOW_PENDING_HUMAN_DECISION),
+            )
+        return decided

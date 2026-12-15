@@ -384,6 +384,9 @@ def calculate_payout(
     policy_status: str = "active",
     other_exclusions_deduction: float = 0.0,
     prior_utilized_sum_insured: float = 0.0,
+    deductible: float = 0.0,
+    icu_excess_deduction: float = 0.0,
+    disease_sublimit: float | None = None,
     hold_or_reject: bool = False,
 ) -> dict[str, float]:
     """Deterministically compute claim deductions, eligible amount, and payout in INR.
@@ -414,10 +417,19 @@ def calculate_payout(
         "co_payment_pct": co_payment_pct,
         "other_exclusions_deduction": other_exclusions_deduction,
         "prior_utilized_sum_insured": prior_utilized_sum_insured,
+        "deductible": deductible,
+        "icu_excess_deduction": icu_excess_deduction,
     }
     for name, val in numeric_checks.items():
         if isinstance(val, bool) or not isinstance(val, (int, float)) or float(val) < 0:
             raise ValueError(f"{name} must be a non-negative number")
+
+    if disease_sublimit is not None and (
+        isinstance(disease_sublimit, bool)
+        or not isinstance(disease_sublimit, (int, float))
+        or float(disease_sublimit) < 0
+    ):
+        raise ValueError("disease_sublimit must be a non-negative number or None")
 
     if float(co_payment_pct) > 100.0:
         raise ValueError("co_payment_pct cannot exceed 100")
@@ -435,6 +447,8 @@ def calculate_payout(
     d_copay_pct = Decimal(str(co_payment_pct))
     d_other = _q2(Decimal(str(other_exclusions_deduction)))
     d_prior_si = _q2(Decimal(str(prior_utilized_sum_insured)))
+    d_deductible = _q2(Decimal(str(deductible)))
+    d_icu_excess = _q2(Decimal(str(icu_excess_deduction)))
     d_available_si = _q2(max(Decimal("0.00"), d_si - d_prior_si))
 
     d_room_total = _q2(d_days * d_room)
@@ -456,11 +470,22 @@ def calculate_payout(
     d_raw_eligible = _q2(
         max(
             Decimal("0.00"),
-            d_reconciled - d_room_excess - d_prop_ded - d_excl_cons - d_other_clamped,
+            d_reconciled - d_room_excess - d_prop_ded - d_excl_cons - d_icu_excess - d_other_clamped,
         )
     )
-    d_capped_eligible = _q2(min(d_raw_eligible, d_available_si))
-    d_si_cap_ded = _q2(max(Decimal("0.00"), d_raw_eligible - d_capped_eligible))
+    d_deductible_applied = _q2(min(d_raw_eligible, d_deductible))
+    d_after_deductible = _q2(max(Decimal("0.00"), d_raw_eligible - d_deductible_applied))
+
+    if disease_sublimit is not None:
+        d_sublimit = _q2(Decimal(str(disease_sublimit)))
+        d_after_sublimit = _q2(min(d_after_deductible, d_sublimit))
+        d_sublimit_ded = _q2(max(Decimal("0.00"), d_after_deductible - d_after_sublimit))
+    else:
+        d_after_sublimit = d_after_deductible
+        d_sublimit_ded = Decimal("0.00")
+
+    d_capped_eligible = _q2(min(d_after_sublimit, d_available_si))
+    d_si_cap_ded = _q2(max(Decimal("0.00"), d_after_sublimit - d_capped_eligible))
 
     clamped_pct = max(Decimal("0.0"), min(Decimal("100.0"), d_copay_pct))
     d_copay_ded = _q2(d_capped_eligible * (clamped_pct / Decimal("100")))
@@ -485,7 +510,10 @@ def calculate_payout(
         "room_rent_excess_deduction": float(d_room_excess),
         "proportionate_deduction": float(d_prop_ded),
         "excluded_consumables_deduction": float(d_excl_cons),
+        "icu_excess_deduction": float(d_icu_excess),
         "other_exclusions_deduction": float(d_other_clamped),
+        "deductible_deduction": float(d_deductible_applied),
+        "disease_sublimit_deduction": float(d_sublimit_ded),
         "eligible_amount_before_copay": float(d_raw_eligible),
         "sum_insured_cap_deduction": float(d_si_cap_ded),
         "expected_eligible_amount": float(d_exp_eligible),
@@ -536,6 +564,9 @@ def calculate_shared_policy_payouts(
             consumables_covered=bool(item.get("consumables_covered", consumables_covered)),
             policy_status=str(item.get("policy_status", policy_status)),
             other_exclusions_deduction=float(item.get("other_exclusions_deduction", 0.0)),
+            deductible=float(item.get("deductible", 0.0)),
+            icu_excess_deduction=float(item.get("icu_excess_deduction", 0.0)),
+            disease_sublimit=float(item["disease_sublimit"]) if item.get("disease_sublimit") is not None else None,
             hold_or_reject=bool(item.get("hold_or_reject", False)),
         )
         paid = Decimal(str(calc["expected_payout"])).quantize(Decimal("0.01"), rounding=ROUND_HALF_EVEN)

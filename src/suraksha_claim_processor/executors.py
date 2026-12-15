@@ -43,6 +43,8 @@ class PolicyCheckExecutor:
         self,
         claim_data: dict[str, Any],
         policy_record: dict[str, Any] | None = None,
+        *,
+        prior_utilized_sum_insured: float | None = None,
     ) -> dict[str, Any]:
         policy = policy_record if policy_record is not None else (claim_data.get("policy_record") or {})
         if not isinstance(policy, dict) or not policy:
@@ -53,11 +55,18 @@ class PolicyCheckExecutor:
                 "policy_status": "missing",
                 "policy_id": "",
                 "sum_insured": 0.0,
+                "prior_utilized_sum_insured": 0.0,
                 "room_rent_limit": 0.0,
+                "icu_limit_per_day": None,
+                "icu_excess_deduction": 0.0,
+                "disease_sublimit": None,
+                "deductible": 0.0,
                 "co_payment_pct": 0.0,
                 "consumables_covered": False,
                 "exclusions": [],
                 "ped_review_required": False,
+                "waiting_period_violated": False,
+                "non_covered_exclusion": False,
                 "issue_categories": [
                     IssueCategory.MISSING_POLICY_INFORMATION.value,
                     IssueCategory.POLICY_VALIDATION_FAILED.value,
@@ -76,6 +85,8 @@ class PolicyCheckExecutor:
         valid = True
         is_expired = False
         is_missing = False
+        parsed_adm_date: dt.date | None = None
+        parsed_p_start: dt.date | None = None
 
         if not policy_id:
             valid = False
@@ -106,6 +117,8 @@ class PolicyCheckExecutor:
                 adm = dt.date.fromisoformat(adm_date_str)
                 p_start = dt.date.fromisoformat(pol_start_str)
                 p_end = dt.date.fromisoformat(pol_end_str)
+                parsed_adm_date = adm
+                parsed_p_start = p_start
                 if adm > p_end:
                     valid = False
                     is_expired = True
@@ -138,17 +151,75 @@ class PolicyCheckExecutor:
         consumables_covered = bool(policy.get("consumables_covered", True))
         exclusions = [str(x) for x in (policy.get("exclusions") or [])]
 
+        deductible = float(policy.get("deductible") or 0.0)
+        icu_limit = float(policy["icu_limit_per_day"]) if policy.get("icu_limit_per_day") is not None else None
+        disease_sublimit = float(policy["disease_sublimit"]) if policy.get("disease_sublimit") is not None else None
+        prior_si = (
+            float(prior_utilized_sum_insured)
+            if prior_utilized_sum_insured is not None
+            else float(policy.get("prior_utilized_sum_insured") or claim_data.get("prior_utilized_sum_insured") or 0.0)
+        )
+        icu_days = int(claim_data.get("icu_days") or 0)
+        icu_charge_per_day = float(claim_data.get("icu_charge_per_day") or 0.0)
+        icu_excess = (
+            round((icu_charge_per_day - icu_limit) * icu_days, 2)
+            if valid and icu_limit is not None and icu_days > 0 and icu_charge_per_day > icu_limit
+            else 0.0
+        )
+
+        # Initial waiting-period enforcement (distinct from PED escalation)
+        waiting_period_violated = bool(policy.get("waiting_period_violated", False))
+        has_initial_wait = any(
+            "initial waiting period" in ex.lower() or "30-day" in ex.lower()
+            for ex in exclusions
+        )
+        if has_initial_wait and parsed_adm_date is not None and parsed_p_start is not None:
+            elapsed_days = (parsed_adm_date - parsed_p_start).days
+            if 0 <= elapsed_days < 30:
+                waiting_period_violated = True
+        if waiting_period_violated:
+            valid = False
+            days_note = (
+                f"{(parsed_adm_date - parsed_p_start).days} days"
+                if parsed_adm_date is not None and parsed_p_start is not None
+                else "under 30 days"
+            )
+            reasons.append(f"30-day initial waiting period violated (elapsed: {days_note})")
+
+        # Explicit procedure/treatment exclusion (distinct from standard consumables/cosmetic boilerplate)
+        explicit_excl_matches = [
+            ex for ex in exclusions
+            if any(tok in ex.lower() for tok in ("explicit policy exclusion", "non-payable elective", "unproven"))
+        ]
+        non_covered_excl = bool(explicit_excl_matches)
+        if non_covered_excl:
+            valid = False
+            reasons.append(f"Excluded non-covered treatment: {'; '.join(explicit_excl_matches)}")
+
         if valid and room_limit > 0 and room_rent > room_limit:
             reasons.append(
                 f"Room rent INR {room_rent:,.2f}/day exceeds limit INR {room_limit:,.2f}/day; proportionate deduction applies"
             )
+        if valid and icu_excess > 0 and icu_limit is not None:
+            reasons.append(
+                f"ICU charge INR {icu_charge_per_day:,.2f}/day exceeds limit INR {icu_limit:,.2f}/day ({icu_days} day(s))"
+            )
+        if valid and deductible > 0:
+            reasons.append(f"Annual deductible of INR {deductible:,.2f} applies")
+        if valid and disease_sublimit is not None:
+            reasons.append(f"Disease sub-limit cap of INR {disease_sublimit:,.2f} applies")
+        if valid and prior_si > 0 and raw_si is not None:
+            rem_si = max(0.0, float(raw_si) - prior_si)
+            reasons.append(f"Prior utilized sum insured INR {prior_si:,.2f} leaves remaining balance INR {rem_si:,.2f}")
         if valid and co_pay > 0:
             reasons.append(f"Co-payment of {co_pay:.0f}% applies")
         if valid and not consumables_covered:
             reasons.append("Non-medical consumables excluded per policy schedule")
 
         ped_review = any(
-            "waiting period" in ex.lower() or "ped" in ex.lower()
+            "ped" in ex.lower()
+            or "pre-existing" in ex.lower()
+            or ("waiting period" in ex.lower() and "initial" not in ex.lower() and "30-day" not in ex.lower())
             for ex in exclusions
         )
         if ped_review:
@@ -174,11 +245,18 @@ class PolicyCheckExecutor:
             "policy_status": effective_status,
             "policy_id": policy_id,
             "sum_insured": float(raw_si) if raw_si is not None else 0.0,
+            "prior_utilized_sum_insured": prior_si,
             "room_rent_limit": room_limit,
+            "icu_limit_per_day": icu_limit,
+            "icu_excess_deduction": icu_excess,
+            "disease_sublimit": disease_sublimit,
+            "deductible": deductible,
             "co_payment_pct": co_pay,
             "consumables_covered": consumables_covered,
             "exclusions": exclusions,
             "ped_review_required": ped_review,
+            "waiting_period_violated": waiting_period_violated,
+            "non_covered_exclusion": non_covered_excl,
             "issue_categories": _dedup_preserve(issue_categories),
             "reasons": reasons,
         }
@@ -229,16 +307,23 @@ class FraudScoreExecutor:
         claim_data: dict[str, Any],
         consistency_issues: list[dict[str, Any]] | None = None,
         duplicate_documents: list[str] | None = None,
+        *,
+        overlapping_claims: list[dict[str, Any]] | None = None,
     ) -> dict[str, Any]:
         indicators: list[str] = []
         score = 0.0
 
         issues = consistency_issues or []
         issue_types = {i.get("issue_type") for i in issues}
+        is_unreadable = bool(claim_data.get("unreadable_amounts")) or ("unreadable_bill_amounts" in issue_types)
 
         if "hospital_bill" in (duplicate_documents or []) or "duplicate_bill" in issue_types:
             indicators.append("duplicate_hospital_bill_submitted")
             score += 0.35
+
+        if overlapping_claims:
+            indicators.append("overlapping_admission_duplicate_claim_attempt")
+            score += 0.65
 
         if claim_data.get("duplicate_procedure_codes") or "duplicate_procedure_line_item" in issue_types:
             indicators.append("duplicate_procedure_line_item")
@@ -267,27 +352,29 @@ class FraudScoreExecutor:
         cons = float(claim_data.get("consumables") or 0.0)
         reconciled = room_per_day * stay_days + doc_nurs + meds + cons
 
-        diag_codes = claim_data.get("diagnosis_codes") or []
-        if diag_codes and diag_codes[0] in TEMPLATE_BY_ICD10:
-            tpl = TEMPLATE_BY_ICD10[diag_codes[0]]
-            expected_typical = (
-                tpl.typical_room_rate * stay_days
-                + tpl.typical_doctor_nursing
-                + tpl.typical_medicines
-                + tpl.typical_consumables
-            )
-            if reconciled >= expected_typical * 2.1:
-                indicators.append("statistical_billing_outlier_above_benchmark")
-                score += 0.45
+        # Guard monetary benchmark / ratio / rounding heuristics when core bill amounts are unreadable
+        if not is_unreadable:
+            diag_codes = claim_data.get("diagnosis_codes") or []
+            if diag_codes and diag_codes[0] in TEMPLATE_BY_ICD10:
+                tpl = TEMPLATE_BY_ICD10[diag_codes[0]]
+                expected_typical = (
+                    tpl.typical_room_rate * stay_days
+                    + tpl.typical_doctor_nursing
+                    + tpl.typical_medicines
+                    + tpl.typical_consumables
+                )
+                if reconciled >= expected_typical * 2.1:
+                    indicators.append("statistical_billing_outlier_above_benchmark")
+                    score += 0.45
 
-        if reconciled > 0 and (cons / reconciled) > 0.30:
-            indicators.append("high_consumables_ratio_over_30pct")
-            score += 0.35
+            if reconciled > 0 and (cons / reconciled) > 0.30:
+                indicators.append("high_consumables_ratio_over_30pct")
+                score += 0.35
 
-        monetary_vals = [room_per_day, doc_nurs, meds, cons]
-        if all(v >= 5000 and abs(v % 5000) < 1e-6 for v in monetary_vals):
-            indicators.append("exact_round_thousand_amounts")
-            score += 0.25
+            monetary_vals = [room_per_day, doc_nurs, meds, cons]
+            if all(v >= 5000 and abs(v % 5000) < 1e-6 for v in monetary_vals):
+                indicators.append("exact_round_thousand_amounts")
+                score += 0.25
 
         score = round(min(1.0, score), 3)
         if score >= 0.55:
@@ -328,6 +415,18 @@ def _explain_deductions(
     if calc["excluded_consumables_deduction"] > 0:
         explanations.append(
             f"Non-medical consumables excluded: INR {calc['excluded_consumables_deduction']:,.2f}"
+        )
+    if calc.get("icu_excess_deduction", 0.0) > 0:
+        explanations.append(
+            f"ICU sub-limit excess deduction: INR {calc['icu_excess_deduction']:,.2f}"
+        )
+    if calc.get("deductible_deduction", 0.0) > 0:
+        explanations.append(
+            f"Annual policy deductible applied: INR {calc['deductible_deduction']:,.2f}"
+        )
+    if calc.get("disease_sublimit_deduction", 0.0) > 0:
+        explanations.append(
+            f"Disease sub-limit cap deduction: INR {calc['disease_sublimit_deduction']:,.2f}"
         )
     if calc["sum_insured_cap_deduction"] > 0:
         explanations.append(
@@ -514,6 +613,7 @@ class PayoutCalculatorExecutor:
         hold_provisional = (not policy_valid) or has_escalation_flags
 
         try:
+            raw_sublimit = policy_result.get("disease_sublimit")
             calc = calculate_payout(
                 stay_days=stay_days,
                 room_rent_per_day=room_rent,
@@ -521,10 +621,14 @@ class PayoutCalculatorExecutor:
                 medicines=meds,
                 consumables=cons,
                 sum_insured=float(policy_result["sum_insured"]),
+                prior_utilized_sum_insured=float(policy_result.get("prior_utilized_sum_insured") or 0.0),
                 room_rent_limit=float(policy_result["room_rent_limit"]),
                 co_payment_pct=float(policy_result["co_payment_pct"]),
                 consumables_covered=bool(policy_result["consumables_covered"]),
                 policy_status=str(policy_result["policy_status"]),
+                deductible=float(policy_result.get("deductible") or 0.0),
+                icu_excess_deduction=float(policy_result.get("icu_excess_deduction") or 0.0),
+                disease_sublimit=float(raw_sublimit) if raw_sublimit is not None else None,
                 hold_or_reject=hold_provisional,
             )
         except ValueError as exc:

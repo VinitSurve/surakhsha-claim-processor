@@ -1,5 +1,5 @@
 {
-  "generated_at_utc": "2026-12-14T15:52:58.802882+00:00",
+  "generated_at_utc": "2026-12-14T16:39:48.284141+00:00",
   "generation_strategy": "100% deterministic Python + Decimal + ReportLab + PyMuPDF + Pillow (zero LLM calls needed for record synthesis)",
   "groq_api_calls_made": 0,
   "gemini_api_calls_made": 0,

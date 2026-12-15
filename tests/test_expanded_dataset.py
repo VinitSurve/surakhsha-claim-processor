@@ -88,6 +88,9 @@ class TestExpandedDatasetIntegrityAndPlanner(unittest.TestCase):
             ev["expanded_core_compatible"]["claims_total"] + ev["expanded_extended_policy_gap"]["claims_total"],
             2250,
         )
+        for metric_k in ("fraud_macro_f1", "fraud_pr_auc", "fraud_brier_score"):
+            self.assertIn(metric_k, ov)
+            self.assertGreaterEqual(float(ov[metric_k]), 0.0)
 
 
 if __name__ == "__main__":

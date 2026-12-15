@@ -1,5 +1,5 @@
 {
-  "generated_at_utc": "2026-12-14T15:52:58.802882+00:00",
+  "generated_at_utc": "2026-12-14T16:39:48.284141+00:00",
   "is_synthetic": true,
   "methodology": "Preserves exact legacy splits for CLM-0001..CLM-0250 and partitions CLM-0251..CLM-2500 by family/patient group ID (zero cross-split leakage).",
   "ratios_achieved": {

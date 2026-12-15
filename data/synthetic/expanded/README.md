@@ -51,11 +51,11 @@ data/synthetic/expanded/
 ## 3. Verified Summary Metrics (`2,500` Claims)
 
 - **Integrity & Financial Validation:** `validation_passed = true` (`0` schema errors, `0` independent `Decimal` `ROUND_HALF_EVEN` errors, `0` PyMuPDF read errors across `14,735` new PDFs, `0` cross-split leaks).
-- **Combined 5-Executor Evaluation (`2,500` claims, `0` runtime errors):**
+- **Combined 5-Executor Evaluation (`2,500` claims, `0` runtime errors, [before_after_evaluation_report.md](file:///Users/vinit/Vinit/ITM/Agent%20AI%20Foundations/Major%20Project/suraksha-claim-processor/reports/before_after_evaluation_report.md)):**
   - `100.0%` valid Planner DAGs (`2,500/2,500`) + `6/6` negative DAG rejections + `9/9` operational failure / bounded `max_replans=2` stress tests + human-only approval authority enforced (`AUTO-EXECUTOR-01` blocked).
-  - `100.0%` document classification, `99.90%` field extraction, `100.0%` missing-document detection, `96.23%` policy validation, `99.68%` medical validation, `0.9375` fraud binary F1 (`precision = 0.9184, recall = 0.9575`), `confirmed_fraud = false` across all `2,500` claims, `PENDING_HUMAN_DECISION` preserved across all `2,500` claims.
-  - **Expanded Core-Compatible Subset (`1,880` claims):** `95.80%` end-to-end outcome match (`95.90%` exact payout match, `Rs. 3,169.28` MAE).
-  - **Expanded Extended-Policy-Gap Subset (`370` claims):** `15.14%` outcome match (`37.84%` payout exact match, `Rs. 33,883.78` MAE) — honestly reflecting unimplemented policy rules (deductibles, ICU caps, disease sub-limits, waiting periods, prior utilized sum insured, and cross-claim duplicate detection) plus the discovered `100%` co-payment parser regex bug in [ingestion.py](file:///Users/vinit/Vinit/ITM/Agent%20AI%20Foundations/Major%20Project/suraksha-claim-processor/src/suraksha_claim_processor/ingestion.py#L669) affecting `zero_payable_claim`.
+  - `100.0%` document classification, `99.70%` field extraction (`13` fields), `100.0%` missing-document detection, `99.68%` policy validation, `99.68%` medical validation, **`94.72%`** overall end-to-end outcome match (`96.24%` exact payout match, `Rs. 3,110.10` MAE), `0.9669` fraud binary F1 (`precision = 0.9419, recall = 0.9932`), `0.8682` fraud 3-class Macro-F1, `0.9581` fraud PR-AUC, `0.1070` Brier score, `confirmed_fraud = false` across all `2,500` claims, and `PENDING_HUMAN_DECISION` preserved across all `2,500` claims.
+  - **Expanded Core-Compatible Subset (`1,880` claims):** **`98.09%`** end-to-end outcome match (`98.19%` exact payout match, `Rs. 1,530.34` MAE) after resolving the `100%` co-payment parser bug on `zero_payable_claim`.
+  - **Expanded Extended-Policy-Gap Subset (`370` claims):** **`75.68%`** outcome match (`85.41%` payout exact match, `Rs. 10,834.59` MAE, `99.69%` policy validation, `0.8750` fraud binary F1, `0.8831` PR-AUC) after implementing deductibles, ICU caps, disease sub-limits, waiting periods, explicit exclusions, `ClaimHistoryStore`, Option 1 PDF parity, and fraud calibration fixes.
 
 ## 4. Detailed Reports & Reproduction
 

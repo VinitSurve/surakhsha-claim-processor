@@ -456,6 +456,8 @@ def _build_one_claim_and_pdfs(task: dict[str, Any]) -> dict[str, Any]:
     disease_sublimit = float(cond.typical_sublimit or 50000.0) if scenario == "disease_sublimit_capped" else None
     icu_limit = 8000.0 if scenario == "icu_limit_exceeded" else None
     icu_excess = float(rng.choice([6000, 9000, 12000])) if scenario == "icu_limit_exceeded" else 0.0
+    icu_days = 1 if icu_limit is not None else 0
+    icu_charge_per_day = float(icu_limit + icu_excess) if (icu_limit is not None and icu_days == 1) else 0.0
     other_excl_amt = 0.0
 
     prior_utilized_si = 0.0
@@ -502,8 +504,19 @@ def _build_one_claim_and_pdfs(task: dict[str, Any]) -> dict[str, Any]:
         consumables = 4200.0
 
     if scenario == "insufficient_sum_insured":
-        doctor_nursing = max(doctor_nursing, 78200.0)
-        medicines = max(medicines, 26400.0)
+        # Ensure bill exceeds remaining SI (50,000) while staying well below the 2.1x clinical fraud outlier benchmark
+        est_typical = (
+            cond.typical_room_rate * stay_days
+            + cond.typical_doctor_nursing
+            + cond.typical_medicines
+            + cond.typical_consumables
+        )
+        max_non_outlier_total = round(est_typical * 1.85, -2)
+        min_si_exceeding_total = 64000.0
+        target_total = max(min_si_exceeding_total, min(max_non_outlier_total, 118000.0))
+        rem_non_room = max(48000.0, target_total - stay_days * room_rent_per_day - consumables)
+        doctor_nursing = round(rem_non_room * 0.72, -2) + 200.0
+        medicines = round(rem_non_room * 0.28, -2) + 100.0
 
     if scenario == "unusually_high_billing":
         factor = rng.uniform(3.1, 3.6)
@@ -785,6 +798,8 @@ def _build_one_claim_and_pdfs(task: dict[str, Any]) -> dict[str, Any]:
             "line_items": line_items,
             "is_package_billed": scenario == "package_based_billing",
             "is_multipage_bill": is_multipage,
+            "icu_days": icu_days,
+            "icu_charge_per_day": icu_charge_per_day,
         },
     }
 
@@ -903,11 +918,15 @@ def _build_one_claim_and_pdfs(task: dict[str, Any]) -> dict[str, Any]:
             "line_items": line_items,
             "printed_bill_total": printed_bill_total,
             "claimed_total": line_items_total,
+            "icu_days": icu_days,
+            "icu_charge_per_day": icu_charge_per_day,
             "policy_start_date": pol_start.isoformat(),
             "policy_end_date": pol_end.isoformat(),
             "policy_status": pol_status,
             "sum_insured": sum_insured,
             "room_rent_limit": base_room_limit,
+            "icu_limit_per_day": icu_limit,
+            "disease_sublimit": disease_sublimit,
             "co_payment_pct": co_pay,
             "consumables_covered": consumables_covered,
             "exclusions": exclusions,

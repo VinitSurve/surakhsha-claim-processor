@@ -130,7 +130,7 @@
     "approved_payout": 72100.0,
     "passed": true
   },
-  "generated_at_utc": "2026-12-14T16:04:10.531757+00:00",
+  "generated_at_utc": "2026-12-14T17:10:08.179079+00:00",
   "valid_dag_across_2500_claims": {
     "total": 2500,
     "valid_dags": 2500,

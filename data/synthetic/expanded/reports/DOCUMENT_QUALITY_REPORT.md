@@ -21,18 +21,18 @@ All PDFs across both the legacy primary benchmark (`1,250` PDFs) and the expande
 | Scan Profile | New PDFs (`CLM-0251`–`CLM-2500`) | Combined Docs (`2,500` Claims) | Mean CER | Mean WER | Mean OCR Confidence |
 |---|---:|---:|---:|---:|---:|
 | `digital_clean` | `8,525` | `9,110` | `0.0000` | `0.0000` | `1.0000` |
-| `clean_scan` | `513` | `675` | `0.3251` | `0.3480` | `0.9391` |
+| `clean_scan` | `513` | `675` | `0.3251` | `0.3479` | `0.9391` |
 | `low_res_scan` | `465` | `589` | `0.3275` | `0.3504` | `0.9342` |
-| `skewed_scan` | `447` | `574` | `0.3289` | `0.3528` | `0.9349` |
-| `noisy_blurred_scan` | `386` | `525` | `0.3334` | `0.3579` | `0.9373` |
-| `rotated_scan` | `377` | `377` | `0.3451` | `0.3570` | `0.9280` |
-| `faint_text_scan` | `240` | `344` | `0.3258` | `0.3560` | `0.9389` |
-| `handwritten_annotated_scan` | `122` | `122` | `0.3640` | `0.3938` | `0.9207` |
+| `skewed_scan` | `447` | `574` | `0.3288` | `0.3527` | `0.9349` |
+| `noisy_blurred_scan` | `386` | `525` | `0.3333` | `0.3579` | `0.9373` |
+| `rotated_scan` | `377` | `377` | `0.3450` | `0.3569` | `0.9280` |
+| `faint_text_scan` | `240` | `344` | `0.3256` | `0.3558` | `0.9389` |
+| `handwritten_annotated_scan` | `122` | `122` | `0.3637` | `0.3933` | `0.9207` |
 | `obscured_amounts_scan` | `60` | `69` | `0.3884` | `0.3942` | `0.8718` |
 
 ## 3. Downstream Extraction & Resilience Findings
 
 1. **Document Classification Accuracy:** **`100.0%` (`1.0000`)** across all `2,500` claims (`existing_250`, `expanded_core_compatible`, and `expanded_extended_policy_gap`).
-2. **Structured Field Extraction (`2,500` claims):** **`99.90%` (`0.9990`)** overall (`claim_id`, `patient_id`, `stay_days`, `consumables` at `100.0%`; `room_rent_per_day` at `99.94%`; `medicines` at `99.83%`; `doctor_nursing`, `policy_id`, `printed_bill_total` at `99.78%`).
+2. **Structured Field Extraction (`2,500` claims, `13` fields):** **`99.70%` (`0.9970`)** overall (`claim_id`, `patient_id`, `stay_days`, `consumables`, `deductible`, `icu_limit_per_day`, `disease_sublimit` at `100.0%`; `room_rent_per_day` at `99.94%`; `medicines` at `99.89%`; `doctor_nursing`, `policy_id`, `printed_bill_total` at `99.78%`; `co_payment_pct` at `97.56%`, `100.0%` on legacy and `99.78%` on core claims, with `40` expected blanks on `missing_policy_information`).
 3. **Stress-Test Robustness (`degraded_scan_ocr_challenge`):** On `50` deliberately stressed scanned packets combining low resolution, noise/blur, faint contrast, skew, and rotation (`2.5°–4.0°`), `ClaimPipelineRunner` achieved **`96.0%` (`48/50`)** exact outcome and payout match (`2` escalated cases arose from genuine Tesseract space-insertion around INR comma grouping such as `Rs 85, 900/-`).
 4. **Unreadable Amount Detection (`missing_or_unreadable_amounts`):** `obscured_amounts_scan` drove OCR confidence down to `0.8718` (and missing monetary fields), yielding **`100.0%` (`54/54`)** escalation accuracy.

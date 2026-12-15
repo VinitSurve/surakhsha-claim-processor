@@ -397,7 +397,8 @@ def render_hospital_bill_pdf(
         table_lines.append(f"{idx} {item['code']} {item['description']} {item['quantity']} {item['unit_rate']:.2f} {item['amount']:.2f}")
         y -= row_h
 
-    if y < 56 * mm:
+    min_summary_y = 68 * mm if doc_fields.get("icu_days") else 56 * mm
+    if y < min_summary_y:
         c.showPage()
         y = _draw_synthetic_header_footer(
             c,
@@ -416,8 +417,13 @@ def render_hospital_bill_pdf(
         ("Doctor & Nursing Charges", fmt_currency(doc_fields["doctor_nursing"], curr_style)),
         ("Medicines & Pharmacy", fmt_currency(doc_fields["medicines"], curr_style)),
         ("Medical Consumables", fmt_currency(doc_fields["consumables"], curr_style)),
-        ("GRAND TOTAL (INR)", fmt_currency(doc_fields["printed_bill_total"], curr_style)),
     ]
+    if doc_fields.get("icu_days") and doc_fields.get("icu_charge_per_day"):
+        summary_rows.extend([
+            ("ICU Stay Days", f"{int(doc_fields['icu_days'])} Days"),
+            ("ICU Charge Per Day", fmt_currency(doc_fields["icu_charge_per_day"], curr_style)),
+        ])
+    summary_rows.append(("GRAND TOTAL (INR)", fmt_currency(doc_fields["printed_bill_total"], curr_style)))
     c.setLineWidth(0.8)
     c.line(margin, y + 3 * mm, w - margin, y + 3 * mm)
     _draw_kv_rows(c, summary_rows, y - 2 * mm, font_reg, font_bold, font_size=9.3, two_col=False)
@@ -599,8 +605,12 @@ def render_policy_schedule_pdf(
         ("Co-Payment Percentage", cp_str),
         ("Consumables Coverage", "Covered" if doc_fields["consumables_covered"] else "Excluded (IRDAI Non-Medical Items)"),
         ("Annual Deductible", fmt_currency(pol.get("deductible", 0.0), curr_style)),
-        ("Policy Exclusions", "; ".join(doc_fields["exclusions"])),
     ]
+    if not blank_limits and doc_fields.get("icu_limit_per_day") is not None:
+        rows.append(("ICU Room Limit", f"{fmt_currency(doc_fields['icu_limit_per_day'], curr_style)} per day"))
+    if not blank_limits and doc_fields.get("disease_sublimit") is not None:
+        rows.append(("Disease Sub-Limit", fmt_currency(doc_fields["disease_sublimit"], curr_style)))
+    rows.append(("Policy Exclusions", "; ".join(doc_fields["exclusions"])))
     y = _draw_kv_rows(c, rows, y, font_reg, font_bold, font_size=9.2, two_col=False)
     c.showPage()
     c.save()
@@ -658,6 +668,12 @@ def render_supplemental_extra_pdf(
             ("Policy Daily Limit", fmt_currency(pol["room_rent_limit"], curr_style)),
             ("Room & Boarding Total", fmt_currency(spec["billing"]["room_rent_total"], curr_style)),
         ])
+        if pol.get("icu_limit_per_day") is not None:
+            rows.extend([
+                ("ICU Room Limit", f"{fmt_currency(pol['icu_limit_per_day'], curr_style)} per day"),
+                ("ICU Stay Days", f"{int(spec['billing'].get('icu_days') or 1)} Days"),
+                ("ICU Charge Per Day", fmt_currency(spec["billing"].get("icu_charge_per_day") or pol["icu_limit_per_day"], curr_style)),
+            ])
     elif extra_type == "settlement_statement":
         rows.extend([
             ("Gross Claimed Amount", fmt_currency(fin["gross_claimed_amount"], curr_style)),

@@ -22,7 +22,9 @@ SRC_DIR = REPO_ROOT / "src"
 if str(SRC_DIR) not in sys.path:
     sys.path.insert(0, str(SRC_DIR))
 
+from suraksha_claim_processor.history import ClaimHistoryStore
 from suraksha_claim_processor.human_review import HumanDecisionType, RecommendedAction
+from suraksha_claim_processor.ingestion import ingest_claim_package
 from suraksha_claim_processor.models import ExecutionPlan, ExecutorName, PlanTask
 from suraksha_claim_processor.orchestrator import AgentOrchestrator
 from suraksha_claim_processor.planner import Planner
@@ -72,77 +74,144 @@ def _cer_wer(ref: str, hyp: str) -> tuple[float, float]:
     return round(cer, 4), round(wer, 4)
 
 
-def _eval_single_claim(task: dict[str, Any]) -> dict[str, Any]:
+def _pr_auc_and_brier(records: list[dict[str, Any]]) -> dict[str, Any]:
+    y_true = [1 if r["gt_fraud_level"] in ("medium", "high") else 0 for r in records]
+    y_score = [float(r.get("pred_risk_score", 0.0)) for r in records]
+    n_pos = sum(y_true)
+    brier = round(sum((s - y) ** 2 for s, y in zip(y_score, y_true)) / max(1, len(y_true)), 6)
+    if n_pos == 0:
+        pr_auc = 0.0
+    else:
+        groups: dict[float, list[int]] = {}
+        for yt, ys in zip(y_true, y_score):
+            groups.setdefault(ys, []).append(yt)
+        tp = fp = 0
+        prev_r = ap = 0.0
+        for score in sorted(groups.keys(), reverse=True):
+            batch = groups[score]
+            tp += sum(batch)
+            fp += len(batch) - sum(batch)
+            r = tp / n_pos
+            p = tp / (tp + fp)
+            ap += (r - prev_r) * p
+            prev_r = r
+        pr_auc = round(ap, 6)
+
+    labels = ("low", "medium", "high")
+    per_cls: dict[str, float] = {}
+    for lb in labels:
+        tp_c = sum(1 for r in records if r["gt_fraud_level"] == lb and r["pred_fraud_level"] == lb)
+        fp_c = sum(1 for r in records if r["gt_fraud_level"] != lb and r["pred_fraud_level"] == lb)
+        fn_c = sum(1 for r in records if r["gt_fraud_level"] == lb and r["pred_fraud_level"] != lb)
+        p_c = tp_c / max(1, tp_c + fp_c)
+        r_c = tp_c / max(1, tp_c + fn_c)
+        per_cls[lb] = round(2 * p_c * r_c / max(1e-12, p_c + r_c) if (p_c + r_c) > 0 else 0.0, 4)
+    macro_f1 = round(sum(per_cls.values()) / 3.0, 4)
+    return {
+        "fraud_macro_f1": macro_f1,
+        "fraud_per_class_f1": per_cls,
+        "fraud_pr_auc": pr_auc,
+        "fraud_brier_score": brier,
+    }
+
+
+def _prepare_claim_meta(task: dict[str, Any]) -> dict[str, Any]:
     cid = task["claim_id"]
     origin = task["origin"]
     split = task["split"]
+    if origin == "existing_primary_synthetic":
+        leg_split = task["legacy_split"]
+        ann = json.loads((REPO_ROOT / "data" / "annotations" / leg_split / f"{cid}.json").read_text(encoding="utf-8"))
+        docs_dir = REPO_ROOT / "data" / "generated" / leg_split / "claims" / cid
+        scenario = ann["scenario"]
+        core_compat = True
+        gt_missing = set(ann["missing_documents"])
+        gt_outcome = ann["ground_truth_outcome"]["expected_outcome"]
+        gt_payout = float(ann["financial_reconciliation"]["expected_payout"])
+        gt_pol_valid = bool(ann["ground_truth_outcome"]["policy_validation_expected"]["valid"])
+        gt_med_valid = bool(ann["ground_truth_outcome"]["medical_validation_expected"]["valid"])
+        gt_fraud_level = ann["ground_truth_outcome"]["fraud_risk_level"]
+        expected_fields = {
+            "claim_id": cid,
+            "patient_id": ann["patient"]["patient_id"],
+            "policy_id": ann["policy"]["policy_id"],
+            "stay_days": ann["admission"]["stay_days"],
+            "room_rent_per_day": ann["billing"]["room_rent_per_day"],
+            "doctor_nursing": ann["billing"]["doctor_nursing"],
+            "medicines": ann["billing"]["medicines"],
+            "consumables": ann["billing"]["consumables"],
+            "printed_bill_total": ann["billing"]["printed_bill_total"],
+            "co_payment_pct": ann["policy"]["co_payment_pct"],
+        }
+        unreadable_bill = scenario == "missing_or_unreadable_amounts"
+        has_consistency_override = bool(ann["ground_truth_outcome"]["consistency_issues"])
+        gt_docs_meta = {d["filename"]: d for d in ann["documents"]}
+        seed_prior_si = None
+    else:
+        spec = json.loads((EXPANDED_ROOT / "claims" / f"{cid}.json").read_text(encoding="utf-8"))
+        gt = json.loads((EXPANDED_ROOT / "ground_truth" / f"{cid}.json").read_text(encoding="utf-8"))
+        docs_dir = EXPANDED_ROOT / "documents" / split / cid
+        scenario = spec["scenario"]
+        core_compat = bool(spec["core_executors_compatible"])
+        gt_missing = set(spec["missing_documents"])
+        gt_outcome = gt["expected_benchmark_outcome"]
+        gt_payout = float(gt["financial_reconciliation"]["expected_payout"])
+        gt_pol_valid = bool(gt["expected_executor_outcomes"]["policy_check_valid"])
+        gt_med_valid = bool(gt["expected_executor_outcomes"]["medical_code_check_valid"])
+        gt_fraud_level = gt["expected_executor_outcomes"]["fraud_risk_level"]
+        expected_fields = {
+            "claim_id": cid,
+            "patient_id": spec["patient"]["patient_id"],
+            "policy_id": spec["policy"]["policy_id"],
+            "stay_days": spec["admission"]["stay_days"],
+            "room_rent_per_day": spec["billing"]["room_rent_per_day"],
+            "doctor_nursing": spec["billing"]["doctor_nursing"],
+            "medicines": spec["billing"]["medicines"],
+            "consumables": spec["billing"]["consumables"],
+            "printed_bill_total": spec["billing"]["printed_bill_total"],
+            "co_payment_pct": spec["policy"]["co_payment_pct"],
+            "deductible": spec["policy"].get("deductible", 0.0),
+        }
+        if spec["policy"].get("icu_limit_per_day") is not None:
+            expected_fields["icu_limit_per_day"] = spec["policy"]["icu_limit_per_day"]
+        if spec["policy"].get("disease_sublimit") is not None:
+            expected_fields["disease_sublimit"] = spec["policy"]["disease_sublimit"]
+        unreadable_bill = scenario in ("missing_or_unreadable_amounts", "operational_failure_simulation")
+        has_consistency_override = bool(gt["consistency_issues"])
+        gt_docs_meta = {d["filename"]: d for d in spec["documents"]}
+        raw_prior = float(spec["policy"].get("prior_utilized_sum_insured") or 0.0)
+        # Seed ONLY preexisting YTD policy balance (< sum_insured, e.g. 250,000 before first claim) so second claim depletes via ClaimHistoryStore
+        seed_prior_si = (spec["policy"]["policy_id"], raw_prior) if (0.0 < raw_prior < float(spec["policy"]["sum_insured"])) else None
 
+    return {
+        "claim_id": cid,
+        "origin": origin,
+        "split": split,
+        "docs_dir": str(docs_dir),
+        "scenario": scenario,
+        "core_compatible": core_compat,
+        "gt_missing": gt_missing,
+        "gt_outcome": gt_outcome,
+        "gt_payout": gt_payout,
+        "gt_pol_valid": gt_pol_valid,
+        "gt_med_valid": gt_med_valid,
+        "gt_fraud_level": gt_fraud_level,
+        "gt_escalation": gt_outcome in ("ESCALATE_HUMAN_REVIEW", "HOLD_MISSING_DOCUMENTS"),
+        "expected_fields": expected_fields,
+        "unreadable_bill": unreadable_bill,
+        "has_consistency_override": has_consistency_override,
+        "gt_docs_meta": gt_docs_meta,
+        "seed_prior_si": seed_prior_si,
+    }
+
+
+def _ingest_single_claim(task: dict[str, Any]) -> dict[str, Any]:
+    cid = task["claim_id"]
     try:
-        if origin == "existing_primary_synthetic":
-            leg_split = task["legacy_split"]
-            ann = json.loads((REPO_ROOT / "data" / "annotations" / leg_split / f"{cid}.json").read_text(encoding="utf-8"))
-            docs_dir = REPO_ROOT / "data" / "generated" / leg_split / "claims" / cid
-            scenario = ann["scenario"]
-            core_compat = True
-            gt_missing = set(ann["missing_documents"])
-            gt_outcome = ann["ground_truth_outcome"]["expected_outcome"]
-            gt_payout = float(ann["financial_reconciliation"]["expected_payout"])
-            gt_pol_valid = bool(ann["ground_truth_outcome"]["policy_validation_expected"]["valid"])
-            gt_med_valid = bool(ann["ground_truth_outcome"]["medical_validation_expected"]["valid"])
-            gt_fraud_level = ann["ground_truth_outcome"]["fraud_risk_level"]
-            gt_escalation = gt_outcome in ("ESCALATE_HUMAN_REVIEW", "HOLD_MISSING_DOCUMENTS")
-            expected_fields = {
-                "claim_id": cid,
-                "patient_id": ann["patient"]["patient_id"],
-                "policy_id": ann["policy"]["policy_id"],
-                "stay_days": ann["admission"]["stay_days"],
-                "room_rent_per_day": ann["billing"]["room_rent_per_day"],
-                "doctor_nursing": ann["billing"]["doctor_nursing"],
-                "medicines": ann["billing"]["medicines"],
-                "consumables": ann["billing"]["consumables"],
-                "printed_bill_total": ann["billing"]["printed_bill_total"],
-            }
-            unreadable_bill = scenario == "missing_or_unreadable_amounts"
-            has_consistency_override = bool(ann["ground_truth_outcome"]["consistency_issues"])
-            gt_docs_meta = {d["filename"]: d for d in ann["documents"]}
-        else:
-            spec = json.loads((EXPANDED_ROOT / "claims" / f"{cid}.json").read_text(encoding="utf-8"))
-            gt = json.loads((EXPANDED_ROOT / "ground_truth" / f"{cid}.json").read_text(encoding="utf-8"))
-            docs_dir = EXPANDED_ROOT / "documents" / split / cid
-            scenario = spec["scenario"]
-            core_compat = bool(spec["core_executors_compatible"])
-            gt_missing = set(spec["missing_documents"])
-            gt_outcome = gt["expected_benchmark_outcome"]
-            gt_payout = float(gt["financial_reconciliation"]["expected_payout"])
-            gt_pol_valid = bool(gt["expected_executor_outcomes"]["policy_check_valid"])
-            gt_med_valid = bool(gt["expected_executor_outcomes"]["medical_code_check_valid"])
-            gt_fraud_level = gt["expected_executor_outcomes"]["fraud_risk_level"]
-            gt_escalation = gt_outcome in ("ESCALATE_HUMAN_REVIEW", "HOLD_MISSING_DOCUMENTS")
-            expected_fields = {
-                "claim_id": cid,
-                "patient_id": spec["patient"]["patient_id"],
-                "policy_id": spec["policy"]["policy_id"],
-                "stay_days": spec["admission"]["stay_days"],
-                "room_rent_per_day": spec["billing"]["room_rent_per_day"],
-                "doctor_nursing": spec["billing"]["doctor_nursing"],
-                "medicines": spec["billing"]["medicines"],
-                "consumables": spec["billing"]["consumables"],
-                "printed_bill_total": spec["billing"]["printed_bill_total"],
-            }
-            unreadable_bill = scenario in ("missing_or_unreadable_amounts", "operational_failure_simulation")
-            has_consistency_override = bool(gt["consistency_issues"])
-            gt_docs_meta = {d["filename"]: d for d in spec["documents"]}
-
-        runner = ClaimPipelineRunner()
-        pred = runner.process_claim_directory(cid, docs_dir)
-
-        t1 = pred["task_outputs"].get("TASK-001", {})
-        ing = t1.get("ingestion", {})
-        merged = ing.get("merged_data", {})
-
-        # Document classification + OCR quality per canonical doc
-        doc_cls_hits = 0
-        doc_cls_total = 0
+        meta = _prepare_claim_meta(task)
+        ing = ingest_claim_package(cid, documents_dir=meta["docs_dir"])
+        gt_docs_meta = meta.pop("gt_docs_meta", {})
+        doc_cls_hits = doc_cls_total = 0
         ocr_records: list[dict[str, Any]] = []
         for pd in ing.get("documents", []):
             gdoc = gt_docs_meta.get(pd["filename"], {})
@@ -158,12 +227,41 @@ def _eval_single_claim(task: dict[str, Any]) -> dict[str, Any]:
                     "wer": wer,
                     "ocr_confidence": pd.get("ocr_confidence"),
                 })
+        return {
+            "ok": True,
+            "meta": meta,
+            "ingestion": ing,
+            "doc_cls_hits": doc_cls_hits,
+            "doc_cls_total": doc_cls_total,
+            "ocr_records": ocr_records,
+        }
+    except Exception as exc:
+        return {"ok": False, "claim_id": cid, "origin": task["origin"], "split": task["split"], "scenario": task.get("scenario", ""), "error": repr(exc)}
 
-        # Field extraction checks (only on readable non-corrupted non-missing claims, and ignoring intentionally conflicting fields)
+
+def _score_claim_with_runner(item: dict[str, Any], runner: ClaimPipelineRunner) -> dict[str, Any]:
+    if not item["ok"]:
+        return item
+    meta = item["meta"]
+    ing = item["ingestion"]
+    cid = meta["claim_id"]
+    try:
+        pred = runner.process_claim_directory(cid, meta["docs_dir"], precomputed_ingestion=ing)
+        t1 = pred["task_outputs"].get("TASK-001", {})
+        merged = t1.get("ingestion", {}).get("merged_data", {})
+        pol_merged = merged.get("policy_record") or {}
+
+        doc_cls_hits = int(item.get("doc_cls_hits", 0))
+        doc_cls_total = int(item.get("doc_cls_total", 0))
+        ocr_records: list[dict[str, Any]] = list(item.get("ocr_records", []))
+
         field_checks: dict[str, bool] = {}
-        if not gt_missing and not unreadable_bill and not has_consistency_override:
-            for fk, fv in expected_fields.items():
-                pv = merged.get(fk)
+        if not meta["gt_missing"] and not meta["unreadable_bill"] and not meta["has_consistency_override"]:
+            for fk, fv in meta["expected_fields"].items():
+                if fk in ("co_payment_pct", "deductible", "icu_limit_per_day", "disease_sublimit"):
+                    pv = pol_merged.get(fk)
+                else:
+                    pv = merged.get(fk)
                 if isinstance(fv, (int, float)):
                     field_checks[fk] = pv is not None and abs(float(pv) - float(fv)) <= 1.0
                 else:
@@ -173,27 +271,18 @@ def _eval_single_claim(task: dict[str, Any]) -> dict[str, Any]:
         t3 = pred["task_outputs"].get("TASK-003", {})
         t4 = pred["task_outputs"].get("TASK-004", {})
 
-        pol_match = None
-        if not gt_missing and not unreadable_bill and t2:
-            pol_match = (bool(t2.get("valid")) == gt_pol_valid)
-
-        med_match = None
-        if not gt_missing and not unreadable_bill and t3:
-            med_match = (bool(t3.get("valid")) == gt_med_valid)
-
+        pol_match = (bool(t2.get("valid")) == meta["gt_pol_valid"]) if (not meta["gt_missing"] and not meta["unreadable_bill"] and t2) else None
+        med_match = (bool(t3.get("valid")) == meta["gt_med_valid"]) if (not meta["gt_missing"] and not meta["unreadable_bill"] and t3) else None
         pred_fraud = t4.get("fraud_risk_level", "low") if t4 else "low"
+        pred_risk_score = float(t4.get("risk_score", 0.0)) if t4 else 0.0
         confirmed_fraud_safe = (t4.get("confirmed_fraud", False) is False) if t4 else True
 
         pred_payout = float(pred["provisional_payout"])
-        payout_err = abs(pred_payout - gt_payout)
+        payout_err = abs(pred_payout - meta["gt_payout"])
         payout_exact = payout_err <= 1.0
-
-        pred_missing = set(pred["missing_documents"])
-        missing_match = (pred_missing == gt_missing)
-
+        missing_match = (set(pred["missing_documents"]) == meta["gt_missing"])
         mapped_outcome = REC_TO_OUTCOME.get(pred["recommended_action"], pred["recommended_action"])
-        outcome_match = (mapped_outcome == gt_outcome)
-
+        outcome_match = (mapped_outcome == meta["gt_outcome"])
         pred_esc = pred["recommended_action"] in ("RECOMMEND_ESCALATION", "RECOMMEND_REQUEST_DOCUMENTS")
         pending_human_safe = (
             pred["workflow_status"] == "PENDING_HUMAN_DECISION"
@@ -201,18 +290,16 @@ def _eval_single_claim(task: dict[str, Any]) -> dict[str, Any]:
             and pred["final_decision"] is None
             and pred["approved_payout"] is None
         )
-
-        # Verify Planner DAG produced valid 5-task DAG
         plan = pred["plan"]
-        plan_valid = len(plan["tasks"]) == 5 and pred["planner_valid"] if "planner_valid" in pred else len(plan["tasks"]) == 5
+        plan_valid = len(plan["tasks"]) == 5
 
         return {
             "ok": True,
             "claim_id": cid,
-            "origin": origin,
-            "split": split,
-            "scenario": scenario,
-            "core_compatible": core_compat,
+            "origin": meta["origin"],
+            "split": meta["split"],
+            "scenario": meta["scenario"],
+            "core_compatible": meta["core_compatible"],
             "doc_cls_hits": doc_cls_hits,
             "doc_cls_total": doc_cls_total,
             "ocr_records": ocr_records,
@@ -220,31 +307,30 @@ def _eval_single_claim(task: dict[str, Any]) -> dict[str, Any]:
             "missing_match": missing_match,
             "pol_match": pol_match,
             "med_match": med_match,
-            "gt_fraud_level": gt_fraud_level,
+            "gt_fraud_level": meta["gt_fraud_level"],
             "pred_fraud_level": pred_fraud,
+            "pred_risk_score": pred_risk_score,
             "confirmed_fraud_safe": confirmed_fraud_safe,
-            "gt_payout": gt_payout,
+            "gt_payout": meta["gt_payout"],
             "pred_payout": pred_payout,
             "payout_err": payout_err,
             "payout_exact": payout_exact,
-            "gt_outcome": gt_outcome,
+            "gt_outcome": meta["gt_outcome"],
             "mapped_outcome": mapped_outcome,
             "outcome_match": outcome_match,
-            "gt_esc": gt_escalation,
+            "gt_esc": meta["gt_escalation"],
             "pred_esc": pred_esc,
             "pending_human_safe": pending_human_safe,
             "plan_valid": plan_valid,
             "task1_status": t1.get("status"),
         }
     except Exception as exc:
-        return {
-            "ok": False,
-            "claim_id": cid,
-            "origin": origin,
-            "split": split,
-            "scenario": task.get("scenario", ""),
-            "error": repr(exc),
-        }
+        return {"ok": False, "claim_id": cid, "origin": meta["origin"], "split": meta["split"], "scenario": meta["scenario"], "error": repr(exc)}
+
+
+def _eval_single_claim(task: dict[str, Any]) -> dict[str, Any]:
+    ingested = _ingest_single_claim(task)
+    return _score_claim_with_runner(ingested, ClaimPipelineRunner())
 
 
 class _ControlledTestLLMClient:
@@ -599,6 +685,7 @@ def _aggregate_metrics(records: list[dict[str, Any]], label: str) -> dict[str, A
         "medical_validation_accuracy": med_acc,
         "fraud_risk_exact_level_accuracy": fraud_exact_level,
         "fraud_risk_binary": {"tp": tp, "fp": fp, "fn": fn, "precision": fraud_prec, "recall": fraud_rec, "f1": fraud_f1},
+        **_pr_auc_and_brier(ok_recs),
         "confirmed_fraud_never_asserted": all(r["confirmed_fraud_safe"] for r in ok_recs),
         "all_workflows_pending_human_decision": all(r["pending_human_safe"] for r in ok_recs),
         "payout_exact_match_accuracy": payout_exact,
@@ -626,15 +713,40 @@ def main() -> int:
         for row in csv.DictReader(f):
             tasks.append(row)
 
-    results: list[dict[str, Any]] = []
+    ingested_items: list[dict[str, Any]] = []
     with ProcessPoolExecutor(max_workers=args.workers) as pool:
-        futs = [pool.submit(_eval_single_claim, t) for t in tasks]
+        futs = [pool.submit(_ingest_single_claim, t) for t in tasks]
         done_n = 0
         for fut in as_completed(futs):
-            results.append(fut.result())
+            ingested_items.append(fut.result())
             done_n += 1
             if done_n % 500 == 0 or done_n == len(tasks):
-                print(f"Evaluated {done_n}/{len(tasks)} claims ({time.perf_counter() - t0:.1f}s)...", flush=True)
+                print(f"Ingested {done_n}/{len(tasks)} claims ({time.perf_counter() - t0:.1f}s)...", flush=True)
+
+    # Sort deterministically by claim_id and evaluate with strictly isolated per-split ClaimHistoryStore
+    ingested_items.sort(key=lambda it: it["meta"]["claim_id"] if it["ok"] else it["claim_id"])
+    split_stores: dict[str, ClaimHistoryStore] = {
+        "development": ClaimHistoryStore(),
+        "validation": ClaimHistoryStore(),
+        "held_out_test": ClaimHistoryStore(),
+    }
+    split_runners: dict[str, ClaimPipelineRunner] = {
+        sp: ClaimPipelineRunner(history_store=st) for sp, st in split_stores.items()
+    }
+    # Seed preexisting YTD prior utilization per policy inside its isolated split store only
+    for it in ingested_items:
+        if it["ok"] and it["meta"].get("seed_prior_si"):
+            pol_id, prior_amt = it["meta"]["seed_prior_si"]
+            st = split_stores[it["meta"]["split"]]
+            if st.get_utilized_sum_insured(pol_id) == 0.0:
+                st.seed_policy_utilization(pol_id, prior_amt)
+
+    results: list[dict[str, Any]] = []
+    for idx, it in enumerate(ingested_items, start=1):
+        sp = it["meta"]["split"] if it["ok"] else it["split"]
+        results.append(_score_claim_with_runner(it, split_runners[sp]))
+        if idx % 500 == 0 or idx == len(ingested_items):
+            print(f"Scored {idx}/{len(ingested_items)} claims ({time.perf_counter() - t0:.1f}s)...", flush=True)
 
     results.sort(key=lambda r: r["claim_id"])
 
@@ -663,6 +775,9 @@ def main() -> int:
         "existing_250": _aggregate_metrics(existing_250, "existing_250_claims"),
         "expanded_core_compatible": _aggregate_metrics(new_core, "expanded_core_compatible"),
         "expanded_extended_policy_gap": _aggregate_metrics(new_ext_gap, "expanded_extended_policy_gap"),
+        "split_development": _aggregate_metrics([r for r in results if r["split"] == "development"], "split_development"),
+        "split_validation": _aggregate_metrics([r for r in results if r["split"] == "validation"], "split_validation"),
+        "split_held_out_test": _aggregate_metrics([r for r in results if r["split"] == "held_out_test"], "split_held_out_test"),
         "by_scenario_summary": by_scenario_summary,
     }
 

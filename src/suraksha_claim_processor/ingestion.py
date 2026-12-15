@@ -398,6 +398,38 @@ def parse_inr_amount(raw: str) -> float | None:
         return None
 
 
+def parse_percentage(raw: Any) -> float | None:
+    """Parse a bounded policy percentage in [0.0, 100.0], including '100%' and OCR O/0 glitches."""
+    if raw is None or isinstance(raw, bool):
+        return None
+    if isinstance(raw, (int, float)):
+        val = float(raw)
+        return round(val, 2) if 0.0 <= val <= 100.0 else None
+    if not isinstance(raw, str):
+        return None
+
+    text = raw.strip()
+    if not text:
+        return None
+
+    # Normalize O/o -> 0 only inside numeric tokens ending in '%', avoiding words like 'No' or 'TBD'
+    def _clean_pct_tok(match: re.Match[str]) -> str:
+        num = match.group(1).replace("O", "0").replace("o", "0")
+        return f"{num}%"
+
+    normalized = re.sub(r"(-?(?:[0-9][0-9Oo]*(?:\.[0-9Oo]+)?|O+(?:\.O+)?))\s*%", _clean_pct_tok, text)
+    m = re.search(r"(?<![A-Za-z0-9.])(-?\d+(?:\.\d+)?)\s*%", normalized)
+    if not m:
+        return None
+    try:
+        val = float(m.group(1))
+    except ValueError:
+        return None
+    if not (0.0 <= val <= 100.0):
+        return None
+    return round(val, 2)
+
+
 def _normalize_id_token(token: str, prefix: str) -> str:
     """Fix common OCR O/0 or l/1 ambiguities inside numeric ID suffixes."""
     t = token.strip().upper().rstrip(".,;:")
@@ -421,17 +453,23 @@ def _line_value_after_label(text: str, label_patterns: list[str]) -> str | None:
             # PyMuPDF often puts single-column label on one line and value on the next line(s)
             if not val and idx + 1 < len(lines):
                 parts = []
-                for j in range(idx + 1, min(len(lines), idx + 4)):
+                max_cont = 180 if pat == r"Policy Exclusions" else 60
+                for j in range(idx + 1, min(len(lines), idx + 5)):
                     nxt = lines[j].strip()
-                    if not nxt or ":" in nxt:
+                    is_footer_or_kv = (
+                        not nxt
+                        or ("SYNTHETIC DATA" in nxt)
+                        or (":" in nxt and not (pat == r"Policy Exclusions" and "exclusion" in nxt.lower()))
+                    )
+                    if is_footer_or_kv:
                         break
                     parts.append(nxt)
-                    if len(" ".join(parts)) > 60:
+                    if len(" ".join(parts)) > max_cont:
                         break
                 val = " ".join(parts).strip()
             elif val:
                 stop_m = re.search(
-                    r"\s+(?:Claim ID|Patient ID|Patient|Policy No|Policy Number|Adm\.? Date|Dis\.? Date|Stay Days|ICD-?10|Proc Code)\s*:",
+                    r"\s+(?:Claim ID|Patient ID|Patient|Policy No|Policy Number|Adm\.? Date|Dis\.? Date|Stay Days|ICU Stay Days|ICU Charge Per Day|ICU Room Limit|Disease Sub-Limit|Annual Deductible|ICD-?10|Proc Code)\s*:",
                     val,
                     re.I,
                 )
@@ -542,11 +580,18 @@ def extract_document_fields(extracted: dict[str, Any], doc_type: str) -> dict[st
             ("medicines", [r"Medicines\s*[&]\s*Pharmacy"]),
             ("consumables", [r"Medical Consumables"]),
             ("printed_bill_total", [r"GRAND TOTAL(?:\s*\(INR\))?"]),
+            ("icu_charge_per_day", [r"ICU\s*(?:Charge|Tariff)\s*Per\s*Day"]),
         ]:
             raw = _line_value_after_label(text, pats)
             amt = parse_inr_amount(raw or "")
             if amt is not None:
                 record(key, amt)
+
+        icu_days_raw = _line_value_after_label(text, [r"ICU\s*Stay\s*(?:Days|Duration)"])
+        if icu_days_raw:
+            m_icu_d = re.search(r"\b(\d{1,2})\s*Days?(?:\(s\))?\b|\b(\d{1,2})\s*Day\(s\)\b", icu_days_raw, re.I)
+            if m_icu_d:
+                record("icu_days", int(m_icu_d.group(1) or m_icu_d.group(2)))
 
         # Parse itemized bill line items from pdfplumber tables, single-line OCR, or multi-line PDF blocks
         parsed_items: list[dict[str, Any]] = []
@@ -664,11 +709,20 @@ def extract_document_fields(extracted: dict[str, Any], doc_type: str) -> dict[st
         rl_raw = _line_value_after_label(text, [r"Room Rent Limit"])
         if rl_raw and parse_inr_amount(rl_raw) is not None:
             record("room_rent_limit", parse_inr_amount(rl_raw))
+        icu_rl_raw = _line_value_after_label(text, [r"ICU(?:\s*Room)?\s*Limit(?:\s*Per\s*Day)?"])
+        if icu_rl_raw and parse_inr_amount(icu_rl_raw) is not None:
+            record("icu_limit_per_day", parse_inr_amount(icu_rl_raw))
+        sublimit_raw = _line_value_after_label(text, [r"Disease\s*Sub[-\s]?Limit", r"Condition\s*Sub[-\s]?Limit"])
+        if sublimit_raw and parse_inr_amount(sublimit_raw) is not None:
+            record("disease_sublimit", parse_inr_amount(sublimit_raw))
         cp_raw = _line_value_after_label(text, [r"Co-Payment Percentage"])
         if cp_raw:
-            m_cp = re.search(r"(\d{1,2}(?:\.\d+)?)\s*%", cp_raw)
-            if m_cp:
-                record("co_payment_pct", float(m_cp.group(1)))
+            pct = parse_percentage(cp_raw)
+            if pct is not None:
+                record("co_payment_pct", pct)
+        ded_raw = _line_value_after_label(text, [r"Annual Deductible", r"Policy Deductible"])
+        if ded_raw and parse_inr_amount(ded_raw) is not None:
+            record("deductible", parse_inr_amount(ded_raw))
         cons_cov = _line_value_after_label(text, [r"Consumables Coverage"])
         if cons_cov:
             record("consumables_covered", "excluded" not in cons_cov.lower())
@@ -907,6 +961,8 @@ def ingest_claim_package(
         "printed_bill_total": bill_f.get("printed_bill_total") if bill_f.get("printed_bill_total") is not None else claim_form_f.get("claimed_total"),
         "line_items_sum": bill_f.get("line_items_sum"),
         "line_items_count": bill_f.get("line_items_count"),
+        "icu_days": bill_f.get("icu_days"),
+        "icu_charge_per_day": bill_f.get("icu_charge_per_day"),
         "diagnosis_codes": claim_form_f.get("diagnosis_codes") or ds_f.get("diagnosis_codes") or bill_f.get("diagnosis_codes") or [],
         "procedure_codes": ds_f.get("procedure_codes") or claim_form_f.get("procedure_codes") or bill_f.get("procedure_codes") or [],
         "policy_record": {
@@ -916,6 +972,9 @@ def ingest_claim_package(
             "policy_end_date": pol_f.get("policy_end_date"),
             "sum_insured": pol_f.get("sum_insured"),
             "room_rent_limit": pol_f.get("room_rent_limit"),
+            "icu_limit_per_day": pol_f.get("icu_limit_per_day"),
+            "disease_sublimit": pol_f.get("disease_sublimit"),
+            "deductible": pol_f.get("deductible", 0.0),
             "co_payment_pct": pol_f.get("co_payment_pct"),
             "consumables_covered": pol_f.get("consumables_covered"),
             "exclusions": pol_f.get("exclusions", []),

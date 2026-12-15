@@ -1,6 +1,6 @@
 {
-  "generated_at_utc": "2026-12-14T16:04:10.531757+00:00",
-  "duration_sec": 642.8,
+  "generated_at_utc": "2026-12-14T17:10:08.179079+00:00",
+  "duration_sec": 651.28,
   "overall_2500": {
     "subset": "all_2500_claims",
     "claims_total": 2500,
@@ -8,12 +8,16 @@
     "executor_runtime_errors": 0,
     "executor_failure_rate": 0.0,
     "document_classification_accuracy": 1.0,
-    "overall_field_extraction_accuracy": 0.999,
+    "overall_field_extraction_accuracy": 0.997,
     "field_extraction_accuracy_by_field": {
       "claim_id": 1.0,
+      "co_payment_pct": 0.9756,
       "consumables": 1.0,
+      "deductible": 1.0,
+      "disease_sublimit": 1.0,
       "doctor_nursing": 0.9978,
-      "medicines": 0.9983,
+      "icu_limit_per_day": 1.0,
+      "medicines": 0.9989,
       "patient_id": 1.0,
       "policy_id": 0.9978,
       "printed_bill_total": 0.9978,
@@ -21,34 +25,42 @@
       "stay_days": 1.0
     },
     "missing_document_detection_accuracy": 1.0,
-    "policy_validation_accuracy": 0.9623,
+    "policy_validation_accuracy": 0.9968,
     "medical_validation_accuracy": 0.9968,
-    "fraud_risk_exact_level_accuracy": 0.9472,
+    "fraud_risk_exact_level_accuracy": 0.9612,
     "fraud_risk_binary": {
-      "tp": 563,
-      "fp": 50,
-      "fn": 25,
-      "precision": 0.9184,
-      "recall": 0.9575,
-      "f1": 0.9375
+      "tp": 584,
+      "fp": 36,
+      "fn": 4,
+      "precision": 0.9419,
+      "recall": 0.9932,
+      "f1": 0.9669
     },
+    "fraud_macro_f1": 0.8682,
+    "fraud_per_class_f1": {
+      "low": 0.9895,
+      "medium": 0.9076,
+      "high": 0.7075
+    },
+    "fraud_pr_auc": 0.958097,
+    "fraud_brier_score": 0.106997,
     "confirmed_fraud_never_asserted": true,
     "all_workflows_pending_human_decision": true,
-    "payout_exact_match_accuracy": 0.8748,
-    "payout_mae_inr": 7753.86,
+    "payout_exact_match_accuracy": 0.9624,
+    "payout_mae_inr": 3110.1,
     "human_escalation": {
-      "accuracy": 0.9324,
-      "precision": 0.9165,
-      "recall": 0.926,
-      "predicted_escalation_rate": 0.4312
+      "accuracy": 0.9624,
+      "precision": 0.9656,
+      "recall": 0.9456,
+      "predicted_escalation_rate": 0.418
     },
-    "end_to_end_outcome_accuracy": 0.8404,
+    "end_to_end_outcome_accuracy": 0.9472,
     "planner_valid_dag_rate": 1.0,
     "ocr_by_scan_profile": {
       "clean_scan": {
         "documents": 675,
         "mean_cer": 0.3251,
-        "mean_wer": 0.348,
+        "mean_wer": 0.3479,
         "mean_ocr_confidence": 0.9391
       },
       "digital_clean": {
@@ -59,14 +71,14 @@
       },
       "faint_text_scan": {
         "documents": 344,
-        "mean_cer": 0.3258,
-        "mean_wer": 0.356,
+        "mean_cer": 0.3256,
+        "mean_wer": 0.3558,
         "mean_ocr_confidence": 0.9389
       },
       "handwritten_annotated_scan": {
         "documents": 122,
-        "mean_cer": 0.364,
-        "mean_wer": 0.3938,
+        "mean_cer": 0.3637,
+        "mean_wer": 0.3933,
         "mean_ocr_confidence": 0.9207
       },
       "low_res_scan": {
@@ -77,7 +89,7 @@
       },
       "noisy_blurred_scan": {
         "documents": 525,
-        "mean_cer": 0.3334,
+        "mean_cer": 0.3333,
         "mean_wer": 0.3579,
         "mean_ocr_confidence": 0.9373
       },
@@ -89,14 +101,14 @@
       },
       "rotated_scan": {
         "documents": 377,
-        "mean_cer": 0.3451,
-        "mean_wer": 0.357,
+        "mean_cer": 0.345,
+        "mean_wer": 0.3569,
         "mean_ocr_confidence": 0.928
       },
       "skewed_scan": {
         "documents": 574,
-        "mean_cer": 0.3289,
-        "mean_wer": 0.3528,
+        "mean_cer": 0.3288,
+        "mean_wer": 0.3527,
         "mean_ocr_confidence": 0.9349
       }
     }
@@ -108,9 +120,10 @@
     "executor_runtime_errors": 0,
     "executor_failure_rate": 0.0,
     "document_classification_accuracy": 1.0,
-    "overall_field_extraction_accuracy": 0.9977,
+    "overall_field_extraction_accuracy": 0.9979,
     "field_extraction_accuracy_by_field": {
       "claim_id": 1.0,
+      "co_payment_pct": 1.0,
       "consumables": 1.0,
       "doctor_nursing": 0.9861,
       "medicines": 1.0,
@@ -132,6 +145,14 @@
       "recall": 0.9904,
       "f1": 0.981
     },
+    "fraud_macro_f1": 0.8487,
+    "fraud_per_class_f1": {
+      "low": 0.9862,
+      "medium": 0.9392,
+      "high": 0.6207
+    },
+    "fraud_pr_auc": 0.963758,
+    "fraud_brier_score": 0.1926,
     "confirmed_fraud_never_asserted": true,
     "all_workflows_pending_human_decision": true,
     "payout_exact_match_accuracy": 0.976,
@@ -196,10 +217,12 @@
     "executor_runtime_errors": 0,
     "executor_failure_rate": 0.0,
     "document_classification_accuracy": 1.0,
-    "overall_field_extraction_accuracy": 0.9991,
+    "overall_field_extraction_accuracy": 0.999,
     "field_extraction_accuracy_by_field": {
       "claim_id": 1.0,
+      "co_payment_pct": 0.9978,
       "consumables": 1.0,
+      "deductible": 1.0,
       "doctor_nursing": 0.9985,
       "medicines": 0.9985,
       "patient_id": 1.0,
@@ -209,7 +232,7 @@
       "stay_days": 1.0
     },
     "missing_document_detection_accuracy": 1.0,
-    "policy_validation_accuracy": 0.9964,
+    "policy_validation_accuracy": 0.997,
     "medical_validation_accuracy": 0.9958,
     "fraud_risk_exact_level_accuracy": 0.9585,
     "fraud_risk_binary": {
@@ -220,17 +243,25 @@
       "recall": 1.0,
       "f1": 0.9684
     },
+    "fraud_macro_f1": 0.8485,
+    "fraud_per_class_f1": {
+      "low": 0.9893,
+      "medium": 0.9039,
+      "high": 0.6522
+    },
+    "fraud_pr_auc": 0.960339,
+    "fraud_brier_score": 0.113608,
     "confirmed_fraud_never_asserted": true,
     "all_workflows_pending_human_decision": true,
-    "payout_exact_match_accuracy": 0.959,
-    "payout_mae_inr": 3169.28,
+    "payout_exact_match_accuracy": 0.9819,
+    "payout_mae_inr": 1530.34,
     "human_escalation": {
       "accuracy": 0.9819,
       "precision": 0.9585,
       "recall": 1.0,
       "predicted_escalation_rate": 0.4356
     },
-    "end_to_end_outcome_accuracy": 0.958,
+    "end_to_end_outcome_accuracy": 0.9809,
     "planner_valid_dag_rate": 1.0,
     "ocr_by_scan_profile": {
       "clean_scan": {
@@ -296,12 +327,16 @@
     "executor_runtime_errors": 0,
     "executor_failure_rate": 0.0,
     "document_classification_accuracy": 1.0,
-    "overall_field_extraction_accuracy": 0.9993,
+    "overall_field_extraction_accuracy": 0.9885,
     "field_extraction_accuracy_by_field": {
       "claim_id": 1.0,
+      "co_payment_pct": 0.8738,
       "consumables": 1.0,
+      "deductible": 1.0,
+      "disease_sublimit": 1.0,
       "doctor_nursing": 1.0,
-      "medicines": 0.9969,
+      "icu_limit_per_day": 1.0,
+      "medicines": 1.0,
       "patient_id": 1.0,
       "policy_id": 0.9969,
       "printed_bill_total": 1.0,
@@ -309,35 +344,43 @@
       "stay_days": 1.0
     },
     "missing_document_detection_accuracy": 1.0,
-    "policy_validation_accuracy": 0.7662,
+    "policy_validation_accuracy": 0.9969,
     "medical_validation_accuracy": 1.0,
-    "fraud_risk_exact_level_accuracy": 0.8892,
+    "fraud_risk_exact_level_accuracy": 0.9838,
     "fraud_risk_binary": {
-      "tp": 0,
-      "fp": 17,
-      "fn": 24,
-      "precision": 0.0,
-      "recall": 0.0,
-      "f1": 0.0
+      "tp": 21,
+      "fp": 3,
+      "fn": 3,
+      "precision": 0.875,
+      "recall": 0.875,
+      "f1": 0.875
     },
+    "fraud_macro_f1": 0.6415,
+    "fraud_per_class_f1": {
+      "low": 0.9913,
+      "medium": 0.0,
+      "high": 0.9333
+    },
+    "fraud_pr_auc": 0.883108,
+    "fraud_brier_score": 0.015568,
     "confirmed_fraud_never_asserted": true,
     "all_workflows_pending_human_decision": true,
-    "payout_exact_match_accuracy": 0.3784,
-    "payout_mae_inr": 33883.78,
+    "payout_exact_match_accuracy": 0.8541,
+    "payout_mae_inr": 10834.59,
     "human_escalation": {
-      "accuracy": 0.6514,
-      "precision": 0.5045,
-      "recall": 0.4308,
-      "predicted_escalation_rate": 0.3
+      "accuracy": 0.8541,
+      "precision": 0.9872,
+      "recall": 0.5923,
+      "predicted_escalation_rate": 0.2108
     },
-    "end_to_end_outcome_accuracy": 0.1514,
+    "end_to_end_outcome_accuracy": 0.7568,
     "planner_valid_dag_rate": 1.0,
     "ocr_by_scan_profile": {
       "clean_scan": {
         "documents": 84,
-        "mean_cer": 0.3467,
-        "mean_wer": 0.3541,
-        "mean_ocr_confidence": 0.9371
+        "mean_cer": 0.3462,
+        "mean_wer": 0.3535,
+        "mean_ocr_confidence": 0.937
       },
       "digital_clean": {
         "documents": 1424,
@@ -347,15 +390,15 @@
       },
       "faint_text_scan": {
         "documents": 33,
-        "mean_cer": 0.377,
-        "mean_wer": 0.3759,
+        "mean_cer": 0.3753,
+        "mean_wer": 0.3741,
         "mean_ocr_confidence": 0.9361
       },
       "handwritten_annotated_scan": {
         "documents": 15,
-        "mean_cer": 0.3821,
-        "mean_wer": 0.4105,
-        "mean_ocr_confidence": 0.9278
+        "mean_cer": 0.3792,
+        "mean_wer": 0.4069,
+        "mean_ocr_confidence": 0.9281
       },
       "low_res_scan": {
         "documents": 63,
@@ -365,9 +408,9 @@
       },
       "noisy_blurred_scan": {
         "documents": 66,
-        "mean_cer": 0.3705,
-        "mean_wer": 0.37,
-        "mean_ocr_confidence": 0.9347
+        "mean_cer": 0.3702,
+        "mean_wer": 0.3698,
+        "mean_ocr_confidence": 0.9345
       },
       "obscured_amounts_scan": {
         "documents": 15,
@@ -377,15 +420,351 @@
       },
       "rotated_scan": {
         "documents": 71,
-        "mean_cer": 0.3621,
-        "mean_wer": 0.3699,
-        "mean_ocr_confidence": 0.9282
+        "mean_cer": 0.3615,
+        "mean_wer": 0.3694,
+        "mean_ocr_confidence": 0.9279
       },
       "skewed_scan": {
         "documents": 79,
-        "mean_cer": 0.3414,
-        "mean_wer": 0.3502,
+        "mean_cer": 0.3406,
+        "mean_wer": 0.3494,
         "mean_ocr_confidence": 0.9357
+      }
+    }
+  },
+  "split_development": {
+    "subset": "split_development",
+    "claims_total": 1750,
+    "claims_completed": 1750,
+    "executor_runtime_errors": 0,
+    "executor_failure_rate": 0.0,
+    "document_classification_accuracy": 1.0,
+    "overall_field_extraction_accuracy": 0.997,
+    "field_extraction_accuracy_by_field": {
+      "claim_id": 1.0,
+      "co_payment_pct": 0.9748,
+      "consumables": 1.0,
+      "deductible": 1.0,
+      "disease_sublimit": 1.0,
+      "doctor_nursing": 0.9968,
+      "icu_limit_per_day": 1.0,
+      "medicines": 0.9984,
+      "patient_id": 1.0,
+      "policy_id": 0.9992,
+      "printed_bill_total": 0.9976,
+      "room_rent_per_day": 1.0,
+      "stay_days": 1.0
+    },
+    "missing_document_detection_accuracy": 1.0,
+    "policy_validation_accuracy": 0.9968,
+    "medical_validation_accuracy": 0.9968,
+    "fraud_risk_exact_level_accuracy": 0.9629,
+    "fraud_risk_binary": {
+      "tp": 406,
+      "fp": 22,
+      "fn": 2,
+      "precision": 0.9486,
+      "recall": 0.9951,
+      "f1": 0.9713
+    },
+    "fraud_macro_f1": 0.8691,
+    "fraud_per_class_f1": {
+      "low": 0.991,
+      "medium": 0.9096,
+      "high": 0.7067
+    },
+    "fraud_pr_auc": 0.963367,
+    "fraud_brier_score": 0.105217,
+    "confirmed_fraud_never_asserted": true,
+    "all_workflows_pending_human_decision": true,
+    "payout_exact_match_accuracy": 0.964,
+    "payout_mae_inr": 2996.95,
+    "human_escalation": {
+      "accuracy": 0.9629,
+      "precision": 0.9682,
+      "recall": 0.9434,
+      "predicted_escalation_rate": 0.4131
+    },
+    "end_to_end_outcome_accuracy": 0.948,
+    "planner_valid_dag_rate": 1.0,
+    "ocr_by_scan_profile": {
+      "clean_scan": {
+        "documents": 475,
+        "mean_cer": 0.3224,
+        "mean_wer": 0.3462,
+        "mean_ocr_confidence": 0.9388
+      },
+      "digital_clean": {
+        "documents": 6401,
+        "mean_cer": 0.0,
+        "mean_wer": 0.0,
+        "mean_ocr_confidence": 1.0
+      },
+      "faint_text_scan": {
+        "documents": 230,
+        "mean_cer": 0.3209,
+        "mean_wer": 0.3528,
+        "mean_ocr_confidence": 0.9395
+      },
+      "handwritten_annotated_scan": {
+        "documents": 84,
+        "mean_cer": 0.3636,
+        "mean_wer": 0.3945,
+        "mean_ocr_confidence": 0.9203
+      },
+      "low_res_scan": {
+        "documents": 396,
+        "mean_cer": 0.3301,
+        "mean_wer": 0.3525,
+        "mean_ocr_confidence": 0.9342
+      },
+      "noisy_blurred_scan": {
+        "documents": 362,
+        "mean_cer": 0.3323,
+        "mean_wer": 0.3558,
+        "mean_ocr_confidence": 0.9375
+      },
+      "obscured_amounts_scan": {
+        "documents": 48,
+        "mean_cer": 0.3868,
+        "mean_wer": 0.3943,
+        "mean_ocr_confidence": 0.8732
+      },
+      "rotated_scan": {
+        "documents": 271,
+        "mean_cer": 0.3457,
+        "mean_wer": 0.3576,
+        "mean_ocr_confidence": 0.9284
+      },
+      "skewed_scan": {
+        "documents": 404,
+        "mean_cer": 0.329,
+        "mean_wer": 0.3533,
+        "mean_ocr_confidence": 0.9347
+      }
+    }
+  },
+  "split_validation": {
+    "subset": "split_validation",
+    "claims_total": 375,
+    "claims_completed": 375,
+    "executor_runtime_errors": 0,
+    "executor_failure_rate": 0.0,
+    "document_classification_accuracy": 1.0,
+    "overall_field_extraction_accuracy": 0.997,
+    "field_extraction_accuracy_by_field": {
+      "claim_id": 1.0,
+      "co_payment_pct": 0.9779,
+      "consumables": 1.0,
+      "deductible": 1.0,
+      "disease_sublimit": 1.0,
+      "doctor_nursing": 1.0,
+      "icu_limit_per_day": 1.0,
+      "medicines": 1.0,
+      "patient_id": 1.0,
+      "policy_id": 0.9926,
+      "printed_bill_total": 0.9963,
+      "room_rent_per_day": 1.0,
+      "stay_days": 1.0
+    },
+    "missing_document_detection_accuracy": 1.0,
+    "policy_validation_accuracy": 0.9939,
+    "medical_validation_accuracy": 1.0,
+    "fraud_risk_exact_level_accuracy": 0.9573,
+    "fraud_risk_binary": {
+      "tp": 86,
+      "fp": 7,
+      "fn": 1,
+      "precision": 0.9247,
+      "recall": 0.9885,
+      "f1": 0.9555
+    },
+    "fraud_macro_f1": 0.865,
+    "fraud_per_class_f1": {
+      "low": 0.986,
+      "medium": 0.8993,
+      "high": 0.7097
+    },
+    "fraud_pr_auc": 0.95224,
+    "fraud_brier_score": 0.105353,
+    "confirmed_fraud_never_asserted": true,
+    "all_workflows_pending_human_decision": true,
+    "payout_exact_match_accuracy": 0.9573,
+    "payout_mae_inr": 4178.07,
+    "human_escalation": {
+      "accuracy": 0.9627,
+      "precision": 0.962,
+      "recall": 0.95,
+      "predicted_escalation_rate": 0.4213
+    },
+    "end_to_end_outcome_accuracy": 0.9467,
+    "planner_valid_dag_rate": 1.0,
+    "ocr_by_scan_profile": {
+      "clean_scan": {
+        "documents": 103,
+        "mean_cer": 0.3315,
+        "mean_wer": 0.354,
+        "mean_ocr_confidence": 0.9393
+      },
+      "digital_clean": {
+        "documents": 1333,
+        "mean_cer": 0.0,
+        "mean_wer": 0.0,
+        "mean_ocr_confidence": 1.0
+      },
+      "faint_text_scan": {
+        "documents": 61,
+        "mean_cer": 0.353,
+        "mean_wer": 0.383,
+        "mean_ocr_confidence": 0.9361
+      },
+      "handwritten_annotated_scan": {
+        "documents": 21,
+        "mean_cer": 0.3472,
+        "mean_wer": 0.3806,
+        "mean_ocr_confidence": 0.9193
+      },
+      "low_res_scan": {
+        "documents": 99,
+        "mean_cer": 0.3271,
+        "mean_wer": 0.3525,
+        "mean_ocr_confidence": 0.9342
+      },
+      "noisy_blurred_scan": {
+        "documents": 86,
+        "mean_cer": 0.339,
+        "mean_wer": 0.367,
+        "mean_ocr_confidence": 0.9385
+      },
+      "obscured_amounts_scan": {
+        "documents": 11,
+        "mean_cer": 0.3885,
+        "mean_wer": 0.3944,
+        "mean_ocr_confidence": 0.8664
+      },
+      "rotated_scan": {
+        "documents": 52,
+        "mean_cer": 0.3356,
+        "mean_wer": 0.3508,
+        "mean_ocr_confidence": 0.9259
+      },
+      "skewed_scan": {
+        "documents": 91,
+        "mean_cer": 0.329,
+        "mean_wer": 0.3489,
+        "mean_ocr_confidence": 0.9343
+      }
+    }
+  },
+  "split_held_out_test": {
+    "subset": "split_held_out_test",
+    "claims_total": 375,
+    "claims_completed": 375,
+    "executor_runtime_errors": 0,
+    "executor_failure_rate": 0.0,
+    "document_classification_accuracy": 1.0,
+    "overall_field_extraction_accuracy": 0.9972,
+    "field_extraction_accuracy_by_field": {
+      "claim_id": 1.0,
+      "co_payment_pct": 0.9774,
+      "consumables": 1.0,
+      "deductible": 1.0,
+      "disease_sublimit": 1.0,
+      "doctor_nursing": 1.0,
+      "icu_limit_per_day": 1.0,
+      "medicines": 1.0,
+      "patient_id": 1.0,
+      "policy_id": 0.9962,
+      "printed_bill_total": 1.0,
+      "room_rent_per_day": 0.9962,
+      "stay_days": 1.0
+    },
+    "missing_document_detection_accuracy": 1.0,
+    "policy_validation_accuracy": 1.0,
+    "medical_validation_accuracy": 0.9939,
+    "fraud_risk_exact_level_accuracy": 0.9573,
+    "fraud_risk_binary": {
+      "tp": 92,
+      "fp": 7,
+      "fn": 1,
+      "precision": 0.9293,
+      "recall": 0.9892,
+      "f1": 0.9583
+    },
+    "fraud_macro_f1": 0.8674,
+    "fraud_per_class_f1": {
+      "low": 0.9857,
+      "medium": 0.9068,
+      "high": 0.7097
+    },
+    "fraud_pr_auc": 0.941135,
+    "fraud_brier_score": 0.116947,
+    "confirmed_fraud_never_asserted": true,
+    "all_workflows_pending_human_decision": true,
+    "payout_exact_match_accuracy": 0.96,
+    "payout_mae_inr": 2570.13,
+    "human_escalation": {
+      "accuracy": 0.96,
+      "precision": 0.9573,
+      "recall": 0.9515,
+      "predicted_escalation_rate": 0.4373
+    },
+    "end_to_end_outcome_accuracy": 0.944,
+    "planner_valid_dag_rate": 1.0,
+    "ocr_by_scan_profile": {
+      "clean_scan": {
+        "documents": 97,
+        "mean_cer": 0.3312,
+        "mean_wer": 0.3498,
+        "mean_ocr_confidence": 0.9405
+      },
+      "digital_clean": {
+        "documents": 1376,
+        "mean_cer": 0.0,
+        "mean_wer": 0.0,
+        "mean_ocr_confidence": 1.0
+      },
+      "faint_text_scan": {
+        "documents": 53,
+        "mean_cer": 0.3144,
+        "mean_wer": 0.3378,
+        "mean_ocr_confidence": 0.9398
+      },
+      "handwritten_annotated_scan": {
+        "documents": 17,
+        "mean_cer": 0.3842,
+        "mean_wer": 0.4035,
+        "mean_ocr_confidence": 0.9247
+      },
+      "low_res_scan": {
+        "documents": 94,
+        "mean_cer": 0.3168,
+        "mean_wer": 0.3394,
+        "mean_ocr_confidence": 0.9341
+      },
+      "noisy_blurred_scan": {
+        "documents": 77,
+        "mean_cer": 0.3319,
+        "mean_wer": 0.3571,
+        "mean_ocr_confidence": 0.935
+      },
+      "obscured_amounts_scan": {
+        "documents": 10,
+        "mean_cer": 0.3961,
+        "mean_wer": 0.3933,
+        "mean_ocr_confidence": 0.8714
+      },
+      "rotated_scan": {
+        "documents": 54,
+        "mean_cer": 0.3502,
+        "mean_wer": 0.3598,
+        "mean_ocr_confidence": 0.9279
+      },
+      "skewed_scan": {
+        "documents": 79,
+        "mean_cer": 0.3275,
+        "mean_wer": 0.3542,
+        "mean_ocr_confidence": 0.9365
       }
     }
   },
@@ -442,9 +821,9 @@
     "deductible_applicable": {
       "claims": 45,
       "core_compatible": false,
-      "outcome_accuracy": 0.0,
-      "payout_exact_accuracy": 0.0,
-      "payout_mae_inr": 15793.33
+      "outcome_accuracy": 0.9778,
+      "payout_exact_accuracy": 0.9778,
+      "payout_mae_inr": 460.0
     },
     "degraded_scan_ocr_challenge": {
       "claims": 50,
@@ -456,9 +835,9 @@
     "disease_sublimit_capped": {
       "claims": 40,
       "core_compatible": false,
-      "outcome_accuracy": 0.0,
-      "payout_exact_accuracy": 0.9,
-      "payout_mae_inr": 55.0
+      "outcome_accuracy": 0.1,
+      "payout_exact_accuracy": 1.0,
+      "payout_mae_inr": 0.0
     },
     "duplicate_bill": {
       "claims": 80,
@@ -470,9 +849,9 @@
     "duplicate_claim_attempt": {
       "claims": 45,
       "core_compatible": false,
-      "outcome_accuracy": 0.0,
-      "payout_exact_accuracy": 0.0,
-      "payout_mae_inr": 76351.11
+      "outcome_accuracy": 0.4667,
+      "payout_exact_accuracy": 0.4667,
+      "payout_mae_inr": 40997.78
     },
     "duplicate_procedures": {
       "claims": 54,
@@ -498,9 +877,9 @@
     "icu_limit_exceeded": {
       "claims": 40,
       "core_compatible": false,
-      "outcome_accuracy": 0.0,
-      "payout_exact_accuracy": 0.0,
-      "payout_mae_inr": 8925.0
+      "outcome_accuracy": 1.0,
+      "payout_exact_accuracy": 1.0,
+      "payout_mae_inr": 0.0
     },
     "inconsistent_diagnosis": {
       "claims": 65,
@@ -519,9 +898,9 @@
     "insufficient_sum_insured": {
       "claims": 40,
       "core_compatible": false,
-      "outcome_accuracy": 0.0,
-      "payout_exact_accuracy": 0.175,
-      "payout_mae_inr": 78225.0
+      "outcome_accuracy": 1.0,
+      "payout_exact_accuracy": 1.0,
+      "payout_mae_inr": 0.0
     },
     "invalid_policy_number": {
       "claims": 51,
@@ -603,9 +982,9 @@
     "non_covered_procedure_exclusion": {
       "claims": 35,
       "core_compatible": false,
-      "outcome_accuracy": 0.0,
-      "payout_exact_accuracy": 0.0286,
-      "payout_mae_inr": 78831.43
+      "outcome_accuracy": 1.0,
+      "payout_exact_accuracy": 1.0,
+      "payout_mae_inr": 0.0
     },
     "operational_failure_simulation": {
       "claims": 45,
@@ -666,16 +1045,16 @@
     "waiting_period_violation": {
       "claims": 40,
       "core_compatible": false,
-      "outcome_accuracy": 0.0,
+      "outcome_accuracy": 1.0,
       "payout_exact_accuracy": 1.0,
       "payout_mae_inr": 0.0
     },
     "zero_payable_claim": {
       "claims": 45,
       "core_compatible": true,
-      "outcome_accuracy": 0.0,
-      "payout_exact_accuracy": 0.0444,
-      "payout_mae_inr": 68471.11
+      "outcome_accuracy": 0.9556,
+      "payout_exact_accuracy": 1.0,
+      "payout_mae_inr": 0.0
     }
   }
 }

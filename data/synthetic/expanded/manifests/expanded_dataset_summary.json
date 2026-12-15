@@ -1,6 +1,6 @@
 {
   "schema_version": "2.0",
-  "generated_at_utc": "2026-12-14T15:52:58.802882+00:00",
+  "generated_at_utc": "2026-12-14T16:39:48.284141+00:00",
   "seed": 20261214,
   "is_synthetic": true,
   "existing_claims_preserved": 250,
@@ -135,5 +135,5 @@
     "skewed_scan": 447
   },
   "multipage_bill_claims_new": 190,
-  "generation_duration_sec": 36.05
+  "generation_duration_sec": 34.39
 }
