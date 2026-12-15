@@ -1838,3 +1838,18 @@ def build_financial_analysis_view(
         "assignment_cost_comparison": assignment_cost,
         "measured_phase3_tokens": measured_tokens,
     }
+
+
+_DASHBOARD_PKG_DIR = Path(__file__).resolve().parent
+_WATCHED_BACKEND_FILES: tuple[str, ...] = ("groq_service.py", "runner.py", "orchestrator.py", "dashboard_data.py")
+
+
+def compute_backend_mtimes_ns() -> tuple[int, ...]:
+    """Return nanosecond mtimes of backend modules for safe live Streamlit hot-reload checks."""
+    return tuple(
+        (_DASHBOARD_PKG_DIR / name).stat().st_mtime_ns if (_DASHBOARD_PKG_DIR / name).exists() else 0
+        for name in _WATCHED_BACKEND_FILES
+    )
+
+
+_MODULE_LOADED_MTIME_NS: tuple[int, ...] = compute_backend_mtimes_ns()

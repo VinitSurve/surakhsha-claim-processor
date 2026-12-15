@@ -24,14 +24,19 @@ SRC_DIR = REPO_ROOT / "src"
 if str(SRC_DIR) not in sys.path:
     sys.path.insert(0, str(SRC_DIR))
 
-# Recover gracefully during live Streamlit hot-reloads if dashboard_data was cached before an edit
+# Auto-reload backend modules in leaf-first order only if disk mtimes advanced since import
+_HOT_RELOAD_MODULES: tuple[tuple[str, Path], ...] = (
+    ("suraksha_claim_processor.groq_service", SRC_DIR / "suraksha_claim_processor" / "groq_service.py"),
+    ("suraksha_claim_processor.runner", SRC_DIR / "suraksha_claim_processor" / "runner.py"),
+    ("suraksha_claim_processor.orchestrator", SRC_DIR / "suraksha_claim_processor" / "orchestrator.py"),
+    ("suraksha_claim_processor.dashboard_data", SRC_DIR / "suraksha_claim_processor" / "dashboard_data.py"),
+)
+_CURRENT_MODULE_MTIMES: tuple[int, ...] = tuple(
+    p.stat().st_mtime_ns if p.exists() else 0 for _, p in _HOT_RELOAD_MODULES
+)
 _cached_dd = sys.modules.get("suraksha_claim_processor.dashboard_data")
-if _cached_dd is not None and not hasattr(_cached_dd, "GROQ_SELECTABLE_MODELS"):
-    for _mod_name in (
-        "suraksha_claim_processor.runner",
-        "suraksha_claim_processor.orchestrator",
-        "suraksha_claim_processor.dashboard_data",
-    ):
+if _cached_dd is not None and getattr(_cached_dd, "_MODULE_LOADED_MTIME_NS", None) != _CURRENT_MODULE_MTIMES:
+    for _mod_name, _ in _HOT_RELOAD_MODULES:
         _mod_obj = sys.modules.get(_mod_name)
         if _mod_obj is not None:
             importlib.reload(_mod_obj)
@@ -142,9 +147,33 @@ def _status_class_and_pill(status: str) -> tuple[str, str]:
     return "fail", "pill-fail"
 
 
+_OVERVIEW_STAMP_PATHS: tuple[str, ...] = (
+    "src/suraksha_claim_processor/dashboard_data.py",
+    "data/manifests/dataset_summary.json",
+    "data/manifests/validation_report.json",
+    "data/manifests/evaluation_report.json",
+    "data/synthetic/expanded/manifests/expanded_dataset_summary.json",
+    "data/synthetic/expanded/reports/executor_evaluation.json",
+    "data/synthetic/expanded/reports/planner_replanning_evaluation.json",
+    "reports/groq_extraction_eval_299/summary_metrics.json",
+    "reports/groq_extraction_eval_299/validation_299_results.json",
+    "reports/glm_ocr/ocr_metrics.json",
+    "reports/phase3_semantic_evaluation/comparison_metrics.json",
+    "reports/phase3_semantic_evaluation/track_c_counterfactual_metrics.json",
+    "data/real/manifests/real_dataset_manifest.json",
+    "data/real_indian/manifests/real_indian_dataset_manifest.json",
+)
+
+
+def _overview_cache_stamp(repo_root: Path) -> tuple[int, ...]:
+    """Return mtime fingerprint so @st.cache_data invalidates automatically on code or manifest updates."""
+    return tuple((repo_root / rel).stat().st_mtime_ns if (repo_root / rel).exists() else 0 for rel in _OVERVIEW_STAMP_PATHS)
+
+
 @st.cache_data(show_spinner=False)
-def _cached_overview_metrics(repo_root_str: str) -> dict[str, Any]:
-    """Cache read-only manifest and evaluation summaries; never claim runs."""
+def _cached_overview_metrics(repo_root_str: str, cache_stamp: tuple[int, ...]) -> dict[str, Any]:
+    """Cache read-only manifest and evaluation summaries keyed by artifact mtimes; never claim runs."""
+    _ = cache_stamp
     return load_overview_metrics(Path(repo_root_str))
 
 
@@ -1165,7 +1194,7 @@ def main() -> None:
             "- `PENDING_HUMAN_DECISION` always enforced"
         )
 
-    overview = _cached_overview_metrics(str(REPO_ROOT))
+    overview = _cached_overview_metrics(str(REPO_ROOT), _overview_cache_stamp(REPO_ROOT))
     if page == "Overview Dashboard":
         _render_overview_page(overview, presentation_mode=presentation_mode)
     elif page == "Run a Synthetic Claim":

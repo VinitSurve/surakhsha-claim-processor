@@ -332,15 +332,23 @@ class TestStreamlitAppSmoke(unittest.TestCase):
         app_path = REPO_ROOT / "scripts" / "streamlit_app.py"
         self.assertTrue(app_path.exists())
 
+        # Simulate a stale pre-edit running server process; Streamlit must reload leaf-first and bust @st.cache_data
+        import suraksha_claim_processor.dashboard_data as dd_mod
+
+        dd_mod._MODULE_LOADED_MTIME_NS = (0, 0, 0, 0)
+
         # Ensure streamlit app renders Page 1 (Overview) cleanly with expanded & 299-claim metrics
         at = AppTest.from_file(str(app_path), default_timeout=20.0)
         at.run()
         self.assertFalse(at.exception, msg=str(at.exception))
+        self.assertEqual(dd_mod._MODULE_LOADED_MTIME_NS, dd_mod.compute_backend_mtimes_ns())
         ov_metrics = [str(m.value) for m in at.metric]
         self.assertTrue(any("2,500" in v for v in ov_metrics), msg=ov_metrics)
         self.assertTrue(any("15,985" in v for v in ov_metrics), msg=ov_metrics)
         self.assertTrue(any("94.72%" in v for v in ov_metrics), msg=ov_metrics)
         self.assertTrue(any("97.60%" in v for v in ov_metrics), msg=ov_metrics)
+        self.assertFalse(any(v in ("Unavailable", "N/A") for v in ov_metrics), msg=ov_metrics)
+        self.assertFalse(any("unavailable" in str(msg.value).lower() for msg in [*at.warning, *at.info]))
         self.assertTrue(
             any("held_out_test" in str(info.value) and "not integrated" in str(info.value).lower() for info in at.info)
         )
