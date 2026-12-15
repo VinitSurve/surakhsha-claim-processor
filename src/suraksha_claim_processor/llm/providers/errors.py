@@ -138,6 +138,35 @@ def _looks_like_auth_failure(combined_lower: str) -> bool:
 
 
 def _looks_like_quota_exhausted(status_text: str, combined_lower: str) -> bool:
+    # Transient TPM/RPM 429s from Groq append a promotional "settings/billing" URL; never
+    # treat that marketing URL as permanent billing/daily quota exhaustion.
+    cleaned_lower = combined_lower.replace("https://console.groq.com/settings/billing", "")
+    is_transient_rate_msg = any(
+        marker in cleaned_lower
+        for marker in (
+            "rate_limit_exceeded",
+            "rate limit reached",
+            "tokens per minute",
+            "requests per minute",
+            "try again in ",
+        )
+    )
+    if is_transient_rate_msg and not any(
+        hard in cleaned_lower
+        for hard in (
+            "limit: 0",
+            "quota_limit_value",
+            "insufficient_quota",
+            "daily quota",
+            "monthly quota",
+            "tokens per day",
+            "(tpd)",
+            "requests per day",
+            "(rpd)",
+        )
+    ):
+        return False
+
     quota_markers = (
         "insufficient_quota",
         "quota exceeded",
@@ -148,11 +177,15 @@ def _looks_like_quota_exhausted(status_text: str, combined_lower: str) -> bool:
         "limit: 0",
         "daily quota",
         "monthly quota",
+        "tokens per day",
+        "(tpd)",
+        "requests per day",
+        "(rpd)",
         "resource has been exhausted",
     )
-    if status_text == "RESOURCE_EXHAUSTED" and ("quota" in combined_lower or "billing" in combined_lower):
+    if status_text == "RESOURCE_EXHAUSTED" and ("quota" in cleaned_lower or "billing" in cleaned_lower):
         return True
-    return any(marker in combined_lower for marker in quota_markers)
+    return any(marker in cleaned_lower for marker in quota_markers)
 
 
 def _looks_like_invalid_model(combined_lower: str) -> bool:
